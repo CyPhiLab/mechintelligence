@@ -21,7 +21,9 @@ the findings recorded here.
   [sources appendix](appendices/sources.qmd).
 - **Prose.** All text (chapters, notes, this page, the changelog and commit messages)
   is written and edited with the humanizer skill: no staged contrasts, closers or
-  inflated claims, no em dashes in prose, plain verbs.
+  inflated claims, no em dashes in prose, plain verbs. It is also written in plain
+  textbook language: define each term before using it, prefer common words to jargon,
+  and explain each step so that a student new to the subject can follow it.
 - **Releases.** Dated tags (`v0.1`, `v0.2`, ...) with a changelog entry. Before a result
   goes to a venue, check that venue's preprint policy.
 - **Scope.** The subject is information in the mechanism: what the body holds about the
@@ -223,6 +225,8 @@ written up.
 - **2026-11-21.** Two-tier publishing: dated research notes, and chapters that absorb them
   once stable.
 - **2026-11-21.** All prose goes through the humanizer skill.
+- **2026-12-03.** All prose is also written in plain textbook language, so that a student
+  new to the subject can follow it.
 - **2026-11-21.** Branch workflow: direct pushes to `main` for book content; pull
   requests for other repositories.
 - **2026-11-21.** The book is live at `mechintelligence.cyphilab.com`, tagged `v0.1`. The
