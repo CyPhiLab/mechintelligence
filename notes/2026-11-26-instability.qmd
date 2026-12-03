@@ -4,9 +4,8 @@
 **Status:** exploratory · **Thread:** T12 · **Checked by:** `tests/test_bench_unstable.py`
 :::
 
-**Question.** Several bodies of interest are unstable on their own: a bird gliding with its
-elbow flexed (a negative static margin), an inverted pendulum on a weak spring, a robot
-balancing. An unstable body has no stationary law, so every measure in the book that starts
+**Question.** Several bodies of interest are unstable on their own: a gull gliding with its
+wrist extended (a negative static margin), a robot balancing. An unstable body has no stationary law, so every measure in the book that starts
 from the Gibbs law, or from any stationary distribution, is undefined. Is there a general
 way to handle such bodies?
 
@@ -32,27 +31,33 @@ problem smaller than it looks.
 
 ## Setting
 
-A new benchmark, `pendulum`: an inverted pendulum held up by a torsional spring $k$, with
-$m l^2\ddot\theta+b\dot\theta+(k-mgl)\theta=\tau+lf$ for small angles. The net stiffness
-$k-mgl$ plays the part of a static margin: positive, the pendulum returns upright; negative,
-it falls. Inputs: a push $f$ on the mass (the environment) and a torque $\tau$ (the actuator).
-With $m=l=1$, $b=0.5$ and $g=9.81$, the pendulum is unstable for $k<9.81$. Code:
-`mibook.bench.linear` (`prior_rest`, `steady_white_rate`, `mirror_stabilize`) and
-`mibook.bench.sampling` (`mirror_feedback`).
+The gliding gull of Harvey and Inman (2022), benchmark `gull_glider`: their four-state
+longitudinal model about a trimmed glide, with the elbow at 130°, the wing swept 15° forward
+and 20° of dihedral, as in their Fig. 6. Morphing the wrist moves the static margin across
+zero: wrist angles of 106° to 146° trim to stable glides, while at 156° and 166° the bird
+is unstable, with a divergent root at +2.09 and +11.39 s$^{-1}$. Inputs: a vertical gust
+(the environment) and a pitching moment about the centre of gravity (the actuator). The
+resolution is a declared white disturbance on the three dynamic rows, since a rigid glider
+has no damper of its own to set a thermal noise. Code: `mibook.bench.linear`
+(`prior_rest`, `steady_white_rate`, `mirror_stabilize`) and `mibook.bench.sampling`
+(`mirror_feedback`).
+
+An earlier version of this note used an inverted pendulum on a torsional spring; it is
+kept only as a test body.
 
 ## The tools
 
 **Windows from a prior.** For an unstable body, `white_input_bits`, `profile_bits` and
 `window_fisher` refuse to run without a prior, and run with one. From rest, the window
-information about a white push on the unstable pendulum ($k=5$) grows at 2.2909 bits per
-sample, the steady-state rate below.
+information about a white vertical gust on the unstable gull (wrist 166°), read from the
+whole state at 3.2 kHz, grows at 0.8037 bits per sample, the steady-state rate below.
 
 **Steady-state rates.** The innovation covariance of the steady-state predictor solves the
 discrete algebraic Riccati equation, which has a stabilizing solution for any body whose
 unstable modes are detectable through the readout and stabilizable by the noise. The rate
 is half the log-ratio of the innovation covariances with and without the input. For stable
 bodies it equals the slope of the window information (checked on the SEA to $10^{-4}$); for
-the unstable pendulum it equals the slope from rest to $10^{-6}$.
+the unstable gull it equals the slope from rest to $10^{-6}$.
 
 ::: {#prp-mirror name="Least-energy stabilization reflects the unstable eigenvalues"}
 Let $(A,B)$ be stabilizable with no eigenvalues of $A$ on the imaginary axis. Among the linear
@@ -72,16 +77,18 @@ unstable ones, which come from the $-A^\top$ block. The code computes $X$ from t
 Schur form of the Hamiltonian.
 :::
 
-The feedback is canonical: there is nothing to tune. For a stable body it is zero. Its
-costs measure the instability. The mean control power under the body's own noise rises from
-$1.4\times10^{-4}$ to $5.8\times10^{-4}$ (N m)$^2$ as $k$ falls from 9 to 0. The data-rate theorem
+The feedback is canonical: there is nothing to tune. For a stable body it is zero. On the
+gull at wrist 166° it moves the divergent root from $+11.39$ to $-11.39$ s$^{-1}$ and leaves the
+others in place. Its costs measure the instability. The mean squared pitching moment it
+needs under the declared disturbance is $2.2\times10^{-8}$ (N m)$^2$ at 156° and
+$3.0\times10^{-7}$ at 166°, and zero at every stable wrist angle. The data-rate theorem
 [@nair2004stabilizability] adds an information cost: any controller, of any design, must
 receive information about the body at a rate of at least the sum of the unstable growth
-rates divided by $\ln 2$, here 0.99 to 4.2 bits per second.
+rates divided by $\ln 2$, here 3.0 bits per second at 156° and 16.4 at 166°.
 
 **Nonlinear bodies.** `mirror_feedback` linearizes a simulated body at an equilibrium,
-computes the same gain, and feeds it back during simulation. On the nonlinear pendulum
-with $k=5$, every open-loop trajectory falls; with the feedback, every trajectory stays up,
+computes the same gain, and feeds it back during simulation. The gull model is linear, so
+this is checked on a test body, a nonlinear inverted pendulum on a weak spring: every open-loop trajectory falls; with the feedback, every trajectory stays up,
 and the variance of the angle is $2.33\times10^{-4}$ rad², against the linear prediction
 $2.35\times10^{-4}$.
 
@@ -100,22 +107,22 @@ hold form of $B_d$, and the Cauchy–Schwarz inequality. Stability entered only 
 $Q_d$ with $P-A_dPA_d^\top$ through the stationary law $P$, which is not needed.
 :::
 
-On the pendulum, the steady-state rate about the push, read through the angle, is 2.2909
-bits per sample at 200 Hz for $k=20$, 12, 10.5, 9, 5 and 0, which spans stable, nearly
-neutral and strongly unstable. The values differ by less than $10^{-5}$, and the difference
-shrinks about threefold per doubling of the sampling rate. A body that is falling over
-records a push exactly as well as one that stands, because the push competes with the same
-thermal force of the same damper. What instability changes is the price of staying upright:
-control power, and information flowing to a controller.
+On the gull, the steady-state rate about the vertical gust, read from the whole state, is
+the same for the unstable bird and for the same bird held up by the canonical feedback,
+in the limit of fine sampling: at 3.2 kHz the two agree to $4\times10^{-5}$ (wrist 156°) and
+$5\times10^{-4}$ (166°); at 200 Hz they differ by 0.3% and 3%, because the sampling step is
+then not small against the 0.09 s it takes the 166° bird to diverge by a factor $e$.
+A bird that is falling out of its glide records a gust as well as one held steady, because
+the gust competes with the same disturbance. What instability changes is the price of
+staying in the glide: control moment, and information flowing to a controller.
 
 ## What this means
 
 Unstable bodies fit into the book with one addition to what must be declared: a prior on
 the initial state for window measures, or the canonical stabilization for stationary ones.
-For the gliding bird of Harvey and colleagues, where morphing moves the static margin
-across zero, this means the information about gusts can be compared directly across the
-stable and unstable configurations, and the cost of instability reported separately, as
-control power and as a data rate.
+For the gliding gull, where morphing moves the static margin across zero, this means the
+information about gusts can be compared directly across stable and unstable wing shapes,
+with the cost of instability reported separately, as control moment and as a data rate.
 
 *What is not settled here.* The canonical feedback assumes the controller sees the whole
 state with no delay; real sensing and delays raise the cost, and the data-rate bound is the

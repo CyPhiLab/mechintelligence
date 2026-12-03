@@ -39,6 +39,10 @@ Inputs (environment channels):
   aerodynamic angle of attack by w_g / U0 (Etkin and Reid, Dynamics of Flight, ch. 7):
   the aerodynamic terms of the alpha column of A. The paper's transverse gust is the free
   response from a 2 degree offset in alpha.
+- "pitch_moment": an external pitching moment about the centre of gravity (N m), entering
+  q' as M / Iyy (rigid-body pitch equation). The paper models no controls; this channel
+  stands for any moment the bird or the air applies, and is the actuator for the
+  canonical stabilization of unstable configurations.
 Noise: the rigid glider has no internal damper, so no thermal noise follows from the model.
 A white disturbance of intensity sigma_T2 on the three dynamic rows is declared as the
 resolution, as an assumption (the open modeling question of thread T12).
@@ -297,7 +301,9 @@ def gull_glider(elbow: float = 130.0, wrist: float = 126.0, sweep: float = -15.0
                   U0=float(tr.U0), gamma0=float(tr.gamma), alpha0=float(tr.alpha),
                   CL=float(tr.CL), CD=float(tr.CD), sigma_T2=sigma_T2,
                   **{k: float(v) for k, v in der.items()})
-    return StateSpaceBody(A_=A, Bs={"streamwise_gust": B_u[:, None], "vertical_gust": B_w[:, None]},
+    B_m = np.array([0.0, 0.0, 1.0 / float(der["Iyy"]), 0.0])      # pitching moment (N m)
+    return StateSpaceBody(A_=A, Bs={"streamwise_gust": B_u[:, None], "vertical_gust": B_w[:, None],
+                                    "pitch_moment": B_m[:, None]},
                           GG_=GG, parts={"speed": sel(0), "angle_of_attack": sel(1),
                                          "pitch_rate": sel(2), "pitch": sel(3)},
                           positions=sel(0, 1, 2), sigma_T2=sigma_T2,

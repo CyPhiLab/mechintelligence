@@ -372,7 +372,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `agents`, `bird` (old suspension
-    model), `whisker` (old beam), `pendulum` (instability note; redo it on `gull_glider`),
+    model), `whisker` (old beam), `pendulum` (kept as a test body; the instability note now uses `gull_glider`),
     `bistable_chain` (nonlinear-comparisons note), `gripper` (until the Fin Ray model),
     `many_legged` (side-view model; the MuJoCo robot is parked).
   - *Sources requested (2026-11-27):* gull aerodynamic data (figshare c.5275490 and
@@ -414,8 +414,9 @@ written up.
   least-energy stabilization (unstable eigenvalues reflected) with its control power and
   the data-rate bound, for stationary measures; the same feedback for nonlinear bodies at an
   equilibrium. @prp-contact holds without stability, so the whole body's information about a
-  push is the same for stable and unstable bodies (pendulum: 2.2909 bits per sample across
-  $k$, to $10^{-5}$). `tests/test_bench_unstable.py`;
+  push is the same for stable and unstable bodies. Redone 2026-12-03 on the gull glider:
+  the unstable bird and the same bird under the canonical feedback hold the same
+  information about a vertical gust, to $5\times10^{-4}$ at 3.2 kHz. `tests/test_bench_unstable.py`;
   [note](notes/2026-11-26-instability.qmd).
 - **2026-11-25.** Nonlinear comparisons: the soft arm's degree-2 capacity comes mainly from
   large deflections (0.37 at 0.1 N with linear springs, 0.51 with strong stiffening, about

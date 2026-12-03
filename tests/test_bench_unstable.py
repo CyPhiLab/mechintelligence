@@ -1,4 +1,5 @@
-"""General handling of unstable bodies (thread T12)."""
+"""General handling of unstable bodies (thread T12), on the gull glider; the nonlinear
+wrapper on a test body (a nonlinear inverted pendulum)."""
 import numpy as np
 import pytest
 
@@ -6,21 +7,30 @@ from mibook import bench
 from mibook.bench import linear as L, sampling as S
 
 
+def gull(wrist):
+    return bench.make("gull_glider", elbow=130, wrist=wrist, sweep=-15, dihedral=20)
+
+
+FS = 3200.0
+Q = 1e-6 * 200 / FS
+
+
 def test_mirror_stabilization_reflects_unstable_poles_only():
-    b = bench.make("pendulum", k=5.0)
-    ev = np.sort(np.linalg.eigvals(b.A).real)
-    cl = L.mirror_stabilize(b, "motor")
-    evc = np.sort(np.linalg.eigvals(cl.A).real)
-    np.testing.assert_allclose(evc, np.sort(-np.abs(ev)), rtol=1e-8)
-    assert cl.min_data_rate == pytest.approx(ev.max() / np.log(2), rel=1e-9)
-    stable = L.mirror_stabilize(bench.make("pendulum", k=20.0), "motor")
-    assert np.abs(stable.gain).max() < 1e-9 and stable.control_power < 1e-12
+    b = gull(166)
+    ev = np.sort_complex(np.linalg.eigvals(b.A))
+    cl = L.mirror_stabilize(b, "pitch_moment")
+    evc = np.sort_complex(np.linalg.eigvals(cl.A))
+    expect = np.sort_complex(np.where(ev.real > 0, -ev.conj(), ev))
+    np.testing.assert_allclose(evc, expect, rtol=1e-8)
+    assert cl.min_data_rate == pytest.approx(ev.real.max() / np.log(2), rel=1e-9)
+    assert round(cl.min_data_rate, 1) == 16.4 and round(L.mirror_stabilize(gull(156), "pitch_moment").min_data_rate, 1) == 3.0
+    stable = L.mirror_stabilize(gull(126), "pitch_moment")
+    assert np.abs(stable.gain).max() < 1e-9 and stable.control_power < 1e-20
 
 
 def test_unstable_body_needs_a_prior():
-    b = bench.make("pendulum", k=5.0)
     with pytest.raises(ValueError):
-        L.white_input_bits(b, "angle", q=1.0, n_t=50, fs=200.0, eps=1e-9)
+        L.white_input_bits(gull(166), "whole", channel="vertical_gust", q=Q, n_t=50, fs=FS, eps=1e-9)
 
 
 def test_steady_rate_matches_windows_for_stable_and_unstable_bodies():
@@ -28,17 +38,22 @@ def test_steady_rate_matches_windows_for_stable_and_unstable_bodies():
     a = L.white_input_bits(sea, "rotor", q=1e4, n_t=200, eps=1e-9)
     c = L.white_input_bits(sea, "rotor", q=1e4, n_t=400, eps=1e-9)
     assert L.steady_white_rate(sea, "rotor", q=1e4) == pytest.approx((c - a) / 200, rel=1e-4)
-    p = bench.make("pendulum", k=5.0)
-    w = [L.white_input_bits(p, "angle", q=1.0, n_t=n, fs=200.0, eps=1e-9, prior=L.prior_rest(p))
-         for n in (200, 400)]
-    assert L.steady_white_rate(p, "angle", q=1.0, fs=200.0) == pytest.approx((w[1] - w[0]) / 200, rel=1e-6)
+    b = gull(166)
+    w = [L.white_input_bits(b, "whole", channel="vertical_gust", q=Q, n_t=n, fs=FS, eps=1e-9,
+                            prior=L.prior_rest(b)) for n in (400, 800)]
+    r = L.steady_white_rate(b, "whole", "vertical_gust", q=Q, fs=FS)
+    assert r == pytest.approx((w[1] - w[0]) / 400, rel=1e-6)
+    assert round(r, 4) == 0.8037
 
 
-def test_instability_does_not_change_what_the_body_holds_about_a_push():
-    rates = [L.steady_white_rate(bench.make("pendulum", k=k), "angle", q=1.0, fs=200.0)
-             for k in (20.0, 10.5, 9.0, 0.0)]
-    # Equal up to higher-order terms in the sampling step (exact as dt -> 0).
-    assert max(rates) - min(rates) < 1e-4 * max(rates)
+def test_instability_does_not_change_what_the_body_holds_about_a_gust():
+    """The unstable gull and the same gull under the canonical feedback hold the same
+    information about a vertical gust (whole state), to the sampling step."""
+    for wrist, tol in ((156, 1e-4), (166, 1e-3)):
+        b = gull(wrist)
+        cl = L.mirror_stabilize(b, "pitch_moment")
+        r = [L.steady_white_rate(x, "whole", "vertical_gust", q=Q, fs=FS) for x in (b, cl)]
+        assert abs(r[0] - r[1]) < tol * r[1]
 
 
 def test_nonlinear_body_is_held_up_by_mirror_feedback():
