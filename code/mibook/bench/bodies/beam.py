@@ -1,4 +1,7 @@
-"""A whisker-like beam: a slender cantilever touched somewhere along its length.
+"""Test body, not from the literature (the benchmark whisker is `vibrissa`). Kept for the
+comparison note.
+
+A whisker-like beam: a slender cantilever touched somewhere along its length.
 
 Euler-Bernoulli finite elements (cubic Hermite) on a beam of length L. The base sits in a
 follicle, modelled as a rotational spring k_f with damper b_f, so the base angle is a

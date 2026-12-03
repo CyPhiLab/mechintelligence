@@ -884,11 +884,61 @@ def walker(path):
     return _write(fig, update, path)
 
 
+def vibrissa(path):
+    """Quist and Hartmann (2012) C2 vibrissa (35 mm, 163 um base, taper 15, 3 GPa, intrinsic
+    curvature A = 0.0233/mm) rotated 0 to 20 deg against a point object at 30% and at 70%
+    of its length; base moment against Birdwell et al.'s small-angle Eq. 6."""
+    from .bodies.vibrissa import Vibrissa, birdwell_moment
+    v = Vibrissa()
+    th = np.radians(np.linspace(0, 20, N_FRAMES))
+    cases = [(0.3, C1), (0.7, C2)]
+    runs = []
+    for frac, col in cases:
+        rs = [v.push(frac * v.length, t) if t > 0 else None for t in th]
+        pts0, _ = v.shape(v.rest)
+        shapes = [pts0 if r is None else r["shape"] for r in rs]
+        M = np.array([0.0 if r is None else abs(r["Mz"]) for r in rs])
+        obj = v.point(pts0, frac * v.length)[0]
+        runs.append(dict(frac=frac, col=col, shapes=shapes, M=M, obj=obj))
+    fig = plt.figure(figsize=(7.0, 6.0))
+    ax = fig.add_axes([0.05, 0.40, 0.9, 0.56])
+    ax2 = fig.add_axes([0.12, 0.08, 0.83, 0.24])
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_xlim(-2, 37)
+    ax.set_ylim(-3, 22)
+    lines = []
+    for r in runs:
+        ax.plot(*(r["obj"] * 1e3), "o", color=r["col"], ms=7)
+        lines.append(ax.plot([], [], color=r["col"], lw=2)[0])
+    ax.plot([0], [0], "s", color=INK, ms=8)
+    _label(ax, "C2 rat vibrissa (Quist and Hartmann 2012), real scale in mm\n"
+               "rotated against a point object at 30% (blue) and 70% (orange) of its length")
+    for r in runs:
+        ax2.semilogy(np.degrees(th[1:]), r["M"][1:] * 1e6, color=r["col"], lw=1.5,
+                     label=f"contact at {r['frac']:.0%}: rigid-link model")
+        ax2.semilogy(np.degrees(th[1:]), birdwell_moment(th[1:], r["frac"] * v.length, v.E,
+                     v.d_base / 2, v.length) * 1e6, color=r["col"], lw=1, ls="--")
+    ax2.set_xlabel("rotation against the object (deg)", fontsize=8)
+    ax2.set_ylabel("base moment (uN m)", fontsize=8)
+    ax2.tick_params(labelsize=7)
+    ax2.legend(fontsize=7, frameon=False, title="dashed: Birdwell Eq. 6 (straight cone)", title_fontsize=7)
+    cursor = ax2.axvline(0, color=INK, lw=0.8)
+
+    def update(k):
+        for ln, r in zip(lines, runs):
+            P = r["shapes"][k] * 1e3
+            ln.set_data(P[:, 0], P[:, 1])
+        cursor.set_xdata([np.degrees(th[k])] * 2)
+    return _write(fig, update, path)
+
+
 DEMOS = dict(legs=legs, network=network, whisker=whisker, agents=agents, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
              rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,
-             gull_glider=gull_glider, walker=walker)
+             gull_glider=gull_glider, walker=walker,
+             vibrissa=vibrissa)
 
 
 def render(outdir, names=None):

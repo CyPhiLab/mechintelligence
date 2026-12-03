@@ -351,7 +351,16 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     period-one gaits for 0 < gamma < 0.0151 (computed threshold 0.01509, an eigenvalue
     leaving through -1), the unstable short-period gait, the gamma^(1/3) law of Fig. 3
     (within 0.2% at small slopes), limping at 0.017, and falling above 0.019.
-  - *Owed:* whisker, pendulum, foil,
+  - *Pendulum, awaiting the video check:* standard checks (stable iff k > m g l, damped
+    eigenvalues, equipartition), named without a source as agreed.
+  - *Vibrissa, awaiting the video check:* `vibrissa` follows Birdwell et al. (2007) and Quist
+    and Hartmann (2012): C2 geometry, a large-deflection rigid-link model and Birdwell's
+    closed forms. It reproduces Birdwell's E2 area moment, his Eqs. 4, 6 and 8 at small
+    angles (within 1.5%), and Quist's three claims (more curvature, more axial force; base
+    forces spanning about three orders of magnitude with contact location; larger force
+    with the concave side facing the object). The old `whisker` is now a test body (it backs
+    the comparison note).
+  - *Owed:* foil,
     bistable chain (textbook or published checks); gripper (ground it in a published
     model or drop it). Standard results may be named without a source (author, 2026-12-03).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are

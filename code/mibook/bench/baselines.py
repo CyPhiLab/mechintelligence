@@ -42,6 +42,10 @@ def _rows(rng):
     wc = make("walker", gamma=0.009).cycle()
     yield "walker", "simplest walker at slope 0.009: stance angle, step time (sqrt(l/g)), max |eigenvalue|", (
         float(wc["theta"]), float(wc["tau"]), float(np.max(np.abs(wc["eig"]))))
+    from .bodies.vibrissa import Vibrissa
+    vr = Vibrissa().push(0.6 * 0.035, np.radians(5))
+    yield "vibrissa", "C2 vibrissa, 5 deg push at 60% length: base axial, transverse force (N), moment (N m)", (
+        vr["Fx"], vr["Fy"], vr["Mz"])
     w = make("whisker")
     I = L.fisher_rate(w, "contact", "follicle", log=False, channel="force", level=1e-8, band_hz=200)
     yield "whisker", "contact-point error after 1 s, from the follicle (mm)", 1e3 / np.sqrt(I)

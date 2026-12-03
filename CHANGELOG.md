@@ -4,6 +4,10 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New benchmark body `vibrissa`: a rat whisker after Birdwell et al. (2007) and Quist and
+  Hartmann (2012), with a large-deflection quasi-static model, Birdwell's closed forms,
+  tapered finite elements for the dynamics, and a video demo. The pendulum gains standard
+  checks. The earlier `whisker` becomes a test body.
 - New benchmark body `walker`: the simplest walking model of Garcia, Chatterjee, Ruina and
   Coleman (1998), with its stride map, gait cycles and their stability, and a video demo.
   It reproduces the paper's stability range, scaling law, limping and falling.
