@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- The foil gains Theodorsen's exact function and an exact flutter solver, tested against
+  his Table II; the bistable chain gains tests of its critical force and return-point
+  memory.
 - New benchmark body `vibrissa`: a rat whisker after Birdwell et al. (2007) and Quist and
   Hartmann (2012), with a large-deflection quasi-static model, Birdwell's closed forms,
   tapered finite elements for the dynamics, and a video demo. The pendulum gains standard

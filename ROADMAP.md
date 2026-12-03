@@ -360,9 +360,19 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     forces spanning about three orders of magnitude with contact location; larger force
     with the concave side facing the object). The old `whisker` is now a test body (it backs
     the comparison note).
-  - *Owed:* foil,
-    bistable chain (textbook or published checks); gripper (ground it in a published
-    model or drop it). Standard results may be named without a source (author, 2026-12-03).
+  - *Foil, awaiting the video check:* Theodorsen's typical section (NACA Report 496). The
+    exact C(k) reproduces his Table II except three entries where the printed values
+    differ from the exact function (F at k = 0.5; k = 0.1 and 0.025); the R. T. Jones lags
+    the state-space model uses are within 0.015 of it; the model's flutter speed is within
+    1% of the exact-Theodorsen flutter determinant (9.08 against 9.16 m/s, default section).
+    An unchecked flutter number credited to Hodges and Pierce was removed.
+  - *Bistable chain, awaiting the video check:* one element snaps at the standard critical
+    force; a slow force cycle shows return-point memory, as Bense and van Hecke (2021)
+    state for non-interacting hysterons; in the dynamic chain inertial overshoot sets off
+    avalanches, so elements snap within 20% of their own critical forces, not exactly.
+    Kramers' escape rate is already tested (tests/test_bistable.py).
+  - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow).
+    Standard results may be named without a source (author, 2026-12-03).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `agents`.

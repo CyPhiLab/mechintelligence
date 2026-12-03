@@ -35,9 +35,10 @@ def foil(U: float = 6.0, b: float = 0.15, a: float = -0.4, x_alpha: float = 0.2,
     gust lift 2 pi rho U b [psi * w_g], acting at the quarter chord; apparent-mass terms
     included. States: (h, alpha, h', alpha', two Wagner lags, two Kussner lags).
     Water instead of air: rho = 1000 with a smaller mu. The default stream (6 m/s) is below
-    the flutter speed of the default section (9.08 m/s; `flutter_speed`). On the classic
-    case of Hodges and Pierce (mu = 20, r^2 = 6/25, x_alpha = 1/10, sigma = 2/5, a = -1/5)
-    the model flutters at U / (b omega_alpha) = 2.170."""
+    the flutter speed of the default section (`flutter_speed`). The model follows Theodorsen
+    (1935), NACA Report 496, with his function C(k) replaced by R. T. Jones's two-lag
+    approximation of the Wagner function; `theodorsen` gives the exact C(k) and
+    `flutter_speed_exact` the flutter speed with it."""
     pr = np.pi * rho * b ** 2
     m = mu * pr
     S = m * x_alpha * b
@@ -98,6 +99,76 @@ def foil(U: float = 6.0, b: float = 0.15, a: float = -0.4, x_alpha: float = 0.2,
                           positions=sel(0, 1), sigma_T2=sigma_T2, name=f"foil U={U:g}",
                           params=params, build=foil)
     return body
+
+
+def theodorsen(k):
+    """Theodorsen's function C(k) = F + iG = H1(k) / (H1(k) + i H0(k)), Hankel functions of
+    the second kind (NACA Report 496, Table II, in terms of Bessel functions J0, J1, Y0, Y1)."""
+    from scipy.special import hankel2
+    k = np.asarray(k, float)
+    H1, H0 = hankel2(1, k), hankel2(0, k)
+    return H1 / (H1 + 1j * H0)
+
+
+def jones_C(k):
+    """C(k) implied by R. T. Jones's Wagner approximation (WAGNER above), as used in `foil`:
+    1 - sum A_i (i k) / (i k + b_i)."""
+    k = np.asarray(k, float)
+    return 1.0 - sum(Ai * 1j * k / (1j * k + bi) for Ai, bi in WAGNER)
+
+
+def flutter_speed_exact(U_max: float = 60.0, b: float = 0.15, a: float = -0.4,
+                        x_alpha: float = 0.2, r_alpha2: float = 0.25, mu: float = 20.0,
+                        rho: float = 1.225, omega_h: float = 10.0, omega_alpha: float = 25.0,
+                        **_) -> float:
+    """Flutter speed of the undamped typical section with Theodorsen's exact aerodynamics:
+    the lowest U at which harmonic motion at some frequency omega satisfies the equations of
+    motion (the determinant vanishes with real U and omega). Theodorsen's lift and moment
+    (NACA Report 496; h positive down, alpha nose up, axis at a b):
+    L = pi rho b^2 (h'' + U alpha' - b a alpha'') + 2 pi rho U b C(k) Q,
+    M = pi rho b^2 (b a h'' - U b (1/2 - a) alpha' - b^2 (1/8 + a^2) alpha'')
+        + 2 pi rho U b^2 (a + 1/2) C(k) Q,   Q = h' + U alpha + b (1/2 - a) alpha'."""
+    from scipy.optimize import brentq
+    pr = np.pi * rho * b ** 2
+    m = mu * pr
+    S, I = m * x_alpha * b, m * r_alpha2 * b ** 2
+    kh, ka = m * omega_h ** 2, I * omega_alpha ** 2
+
+    def det(U, w):
+        k = w * b / U
+        C = theodorsen(k)
+        iw = 1j * w
+        # Generalized forces per unit h and alpha amplitude.
+        Qh, Qa = iw, U + b * (0.5 - a) * iw
+        L_h = pr * (iw ** 2) + 2 * np.pi * rho * U * b * C * Qh
+        L_a = pr * (U * iw - b * a * iw ** 2) + 2 * np.pi * rho * U * b * C * Qa
+        M_h = pr * b * a * iw ** 2 + 2 * np.pi * rho * U * b ** 2 * (a + 0.5) * C * Qh
+        M_a = (pr * (-U * b * (0.5 - a) * iw - b ** 2 * (1 / 8 + a ** 2) * iw ** 2)
+               + 2 * np.pi * rho * U * b ** 2 * (a + 0.5) * C * Qa)
+        Z = np.array([[-m * w ** 2 + kh + L_h, -S * w ** 2 + L_a],
+                      [-S * w ** 2 - M_h, -I * w ** 2 + ka - M_a]])
+        return np.linalg.det(Z)
+
+    def best_imag(U):
+        """Frequency where det is real (Im = 0) near the coalescing modes; returns Re there."""
+        ws = np.linspace(0.3 * min(omega_h, omega_alpha), 1.5 * max(omega_h, omega_alpha), 400)
+        im = np.array([det(U, w).imag for w in ws])
+        out = []
+        for i in np.flatnonzero(np.sign(im[:-1]) != np.sign(im[1:])):
+            w0 = brentq(lambda w: det(U, w).imag, ws[i], ws[i + 1])
+            out.append(det(U, w0).real)
+        return out
+
+    Us = np.linspace(0.5, U_max, 240)
+    prev = None
+    for U in Us:
+        re = best_imag(U)
+        sgn = np.sign(min(re)) if re else None
+        if prev is not None and sgn is not None and sgn != prev[1]:
+            return float(brentq(lambda u: min(best_imag(u)), prev[0], U))
+        if sgn is not None:
+            prev = (U, sgn)
+    return float("inf")
 
 
 def flutter_speed(U_max: float = 60.0, **kw) -> float:
