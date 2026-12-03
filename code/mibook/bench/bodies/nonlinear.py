@@ -119,7 +119,9 @@ def soft_arm(n_seg: int = 10, length: float = 0.3, width: float = 0.03, mass: fl
 def bistable_chain(n_el: int = 6, a: float = 1.0, barrier: float = 8.0, spread: float = 0.5,
                    mass: float = 1.0, gamma: float = 2.0, seed: int = 0,
                    sigma_T2: float = 1.0) -> MechSim:
-    """Element e has extension s_e = x_e - x_{e-1} and energy dE_e ((s_e/a)^2 - 1)^2, with
+    """Test body, not from the literature (barriers and spread are invented). Kept for the
+    provisional nonlinear-comparisons note until a published hysteron system replaces it.
+    Element e has extension s_e = x_e - x_{e-1} and energy dE_e ((s_e/a)^2 - 1)^2, with
     barriers dE_e spread around `barrier` (in units of sigma_T2) so that elements switch at
     different forces, the Preisach-like ordering of hysterons. Each element starts in its
     left well (s = -a). Node 0 is fixed; the drive acts on the last node."""

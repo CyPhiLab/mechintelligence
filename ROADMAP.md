@@ -351,8 +351,6 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     period-one gaits for 0 < gamma < 0.0151 (computed threshold 0.01509, an eigenvalue
     leaving through -1), the unstable short-period gait, the gamma^(1/3) law of Fig. 3
     (within 0.2% at small slopes), limping at 0.017, and falling above 0.019.
-  - *Pendulum, awaiting the video check:* standard checks (stable iff k > m g l, damped
-    eigenvalues, equipartition), named without a source as agreed.
   - *Vibrissa, awaiting the video check:* `vibrissa` follows Birdwell et al. (2007) and Quist
     and Hartmann (2012): C2 geometry, a large-deflection rigid-link model and Birdwell's
     closed forms. It reproduces Birdwell's E2 area moment, his Eqs. 4, 6 and 8 at small
@@ -366,16 +364,17 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     the state-space model uses are within 0.015 of it; the model's flutter speed is within
     1% of the exact-Theodorsen flutter determinant (9.08 against 9.16 m/s, default section).
     An unchecked flutter number credited to Hodges and Pierce was removed.
-  - *Bistable chain, awaiting the video check:* one element snaps at the standard critical
-    force; a slow force cycle shows return-point memory, as Bense and van Hecke (2021)
-    state for non-interacting hysterons; in the dynamic chain inertial overshoot sets off
-    avalanches, so elements snap within 20% of their own critical forces, not exactly.
-    Kramers' escape rate is already tested (tests/test_bistable.py).
-  - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow).
+  - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow);
+    a mechanical-memory benchmark from a published hysteron system (candidates: Bense and
+    van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain.
+    Benchmarks must come from the literature (author, 2026-12-03).
     Standard results may be named without a source (author, 2026-12-03).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
-  - *Test bodies, not from the literature:* `ladder_arm`, `agents`.
+  - *Test bodies, not from the literature:* `ladder_arm`, `agents`, `bird` (old suspension
+    model), `whisker` (old beam), `pendulum` (instability note; redo it on `gull_glider`),
+    `bistable_chain` (nonlinear-comparisons note), `gripper` (until the Fin Ray model),
+    `many_legged` (side-view model; the MuJoCo robot is parked).
   - *Sources requested (2026-11-27):* gull aerodynamic data (figshare c.5275490 and
     c.4334126; figshare is blocked from the container); Chong et al. 2023 PNAS and Chong
     et al. 2022 Bioinspir. Biomim. for the many-legged robot's leg length, module mass and

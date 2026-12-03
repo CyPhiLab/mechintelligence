@@ -1,4 +1,4 @@
-"""Chain of bistable elements in series (hysterons), driven by a force at its end.
+"""Test body (not from the literature): chain of bistable elements in series (hysterons), driven by a force at its end.
 Standard results named without source: a quartic double well of barrier dE and wells at
 +-a switches at the critical force 8 dE / (3 sqrt(3) a); in series every element carries
 the same force, so elements switch in order of their critical forces. Bense and van Hecke

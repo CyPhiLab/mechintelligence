@@ -1,4 +1,7 @@
-"""An inverted pendulum held up by a torsional spring: the simplest body that can be
+"""Test body, not from the literature (the benchmark that is stable or unstable by its
+shape is `gull_glider`). Kept for the instability note.
+
+An inverted pendulum held up by a torsional spring: the simplest body that can be
 stable or unstable, chosen by one parameter (thread T12, instability).
 
 Small angles: m l^2 theta'' + b theta' + (k - m g l) theta = tau + l f. The net stiffness

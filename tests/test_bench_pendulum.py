@@ -1,4 +1,4 @@
-"""Pendulum on a torsional spring: standard linear-oscillator results, named without a
+"""Test body (not from the literature): pendulum on a torsional spring; standard linear-oscillator results, named without a
 source (inverted pendulum stiffness, damped eigenvalues, equipartition)."""
 import numpy as np
 
