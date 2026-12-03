@@ -346,7 +346,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     follows McGeer (1990, Sect. 2.1) with rotational inertia. It reproduces his worked
     example (slope 0.02, leg 0.5 m, sigma 0.75: eta 0.90, 0.36 m/s); the simulated wheel
     settles on his Eq. 8 steady speed and balances gravity work against impact loss.
-  - *Owed:* whisker, pendulum, walker (Garcia et al. 1998, in the literature repo), foil,
+  - *Walker, awaiting the video check:* `walker` is the simplest walking model of Garcia
+    et al. (1998). It reproduces the long step-period root 3.8121 of their Eq. 5, stable
+    period-one gaits for 0 < gamma < 0.0151 (computed threshold 0.01509, an eigenvalue
+    leaving through -1), the unstable short-period gait, the gamma^(1/3) law of Fig. 3
+    (within 0.2% at small slopes), limping at 0.017, and falling above 0.019.
+  - *Owed:* whisker, pendulum, foil,
     bistable chain (textbook or published checks); gripper (ground it in a published
     model or drop it). Standard results may be named without a source (author, 2026-12-03).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are

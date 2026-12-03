@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New benchmark body `walker`: the simplest walking model of Garcia, Chatterjee, Ruina and
+  Coleman (1998), with its stride map, gait cycles and their stability, and a video demo.
+  It reproduces the paper's stability range, scaling law, limping and falling.
 - The rimless wheel is renamed `rimless_wheel` and rebuilt after McGeer (1990), with
   rotational inertia and his closed-form steady gait; it reproduces his worked example.
   The name `walker` is kept for the simplest walking model of Garcia et al. (1998).

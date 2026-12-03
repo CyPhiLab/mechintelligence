@@ -822,11 +822,73 @@ def gull_glider(path):
     return _write(fig, update, path)
 
 
+def walker(path):
+    """Garcia et al. (1998) simplest walker, legs 1 m, real time: a stable period-one gait
+    (slope 0.009) above a limping period-two gait (slope 0.017)."""
+    from .bodies.walker import SimplestWalker
+    l, G_ = 1.0, 9.81
+    tscale = np.sqrt(l / G_)
+    T = N_FRAMES / FPS
+    cases = [(0.009, C1, "slope 0.009 rad: stable period-one gait"),
+             (0.017, C2, "slope 0.017 rad: period-two 'limping' gait")]
+    tracks = []
+    for g, col, lab in cases:
+        w = SimplestWalker(g)
+        q = w.fixed_point()
+        if g > 0.0151:
+            seq = w.walk(q + [1e-4, 0.0], 200)
+            q = seq[-1]                                   # on the period-two attractor
+        t_frames = np.arange(N_FRAMES) / FPS / tscale     # dimensionless time
+        foot, t0, frames = 0.0, 0.0, []
+        while t0 < t_frames[-1]:
+            xm, tau, sol = w.step(*q, dense=True)
+            sel = (t_frames >= t0) & (t_frames < t0 + tau)
+            for tk in t_frames[sel]:
+                th, _, ph, _ = sol.sol(tk - t0)
+                frames.append((foot, th, ph))
+            foot += 2 * l * np.sin(-xm[0])                # step length: 2 l sin(theta*)
+            q = w.transition(xm)[:2]
+            t0 += tau
+        tracks.append(dict(g=g, col=col, lab=lab, f=np.array(frames[:N_FRAMES])))
+    fig, axes = plt.subplots(2, 1, figsize=(7.0, 5.6))
+    arts = []
+    for ax, tr in zip(axes, tracks):
+        ax.set_aspect("equal")
+        ax.axis("off")
+        g = tr["g"]
+        xs = np.array([-1.5, tr["f"][-1, 0] + 2.5])
+        ax.plot(xs * np.cos(g), -xs * np.sin(g), color=INK2, lw=1.5)
+        st, = ax.plot([], [], color=INK, lw=2.5)
+        sw, = ax.plot([], [], color=tr["col"], lw=2.5)
+        hip, = ax.plot([], [], "o", color=INK, ms=9)
+        ax.text(0.02, 0.02, tr["lab"], transform=ax.transAxes, fontsize=8, color=INK2, va="bottom")
+        x_end = tr["f"][-1, 0] + 1.0
+        ax.set_xlim(-1.2, x_end * np.cos(g) + 0.2)
+        ax.set_ylim(-x_end * np.sin(g) - 0.15, 1.15)
+        arts.append((ax, st, sw, hip))
+    fig.suptitle("Garcia et al. 1998 simplest walker, 1 m legs, real time", fontsize=9, color=INK2)
+
+    def update(k):
+        for (ax, st, sw, hip), tr in zip(arts, tracks):
+            g = tr["g"]
+            f, th, ph = tr["f"][min(k, len(tr["f"]) - 1)]
+            R = np.array([[np.cos(g), np.sin(g)], [-np.sin(g), np.cos(g)]])
+            foot = np.array([f, 0.0])
+            h = foot + l * np.array([-np.sin(th), np.cos(th)])
+            sf = h + l * np.array([np.sin(th - ph), -np.cos(th - ph)])
+            P = np.array([foot, h, sf]) @ R.T
+            st.set_data(P[:2, 0], P[:2, 1])
+            sw.set_data(P[1:, 0], P[1:, 1])
+            hip.set_data([P[1, 0]], [P[1, 1]])
+
+    return _write(fig, update, path)
+
+
 DEMOS = dict(legs=legs, network=network, whisker=whisker, agents=agents, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
              rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,
-             gull_glider=gull_glider)
+             gull_glider=gull_glider, walker=walker)
 
 
 def render(outdir, names=None):

@@ -39,6 +39,9 @@ def _rows(rng):
     yield "gull_glider", "short-period / phugoid frequency range, stable gull (rad/s; published 8.9-41.0 / 0.45-1.10)", (
         float(np.nanmin(gg["modes"]["omega_sp"][st])), float(np.nanmax(gg["modes"]["omega_sp"][st])),
         float(np.nanmin(gg["modes"]["omega_ph"][st])), float(np.nanmax(gg["modes"]["omega_ph"][st])))
+    wc = make("walker", gamma=0.009).cycle()
+    yield "walker", "simplest walker at slope 0.009: stance angle, step time (sqrt(l/g)), max |eigenvalue|", (
+        float(wc["theta"]), float(wc["tau"]), float(np.max(np.abs(wc["eig"]))))
     w = make("whisker")
     I = L.fisher_rate(w, "contact", "follicle", log=False, channel="force", level=1e-8, band_hz=200)
     yield "whisker", "contact-point error after 1 s, from the follicle (mm)", 1e3 / np.sqrt(I)
