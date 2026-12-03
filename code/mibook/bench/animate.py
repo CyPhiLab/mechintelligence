@@ -399,15 +399,22 @@ def gripper(path):
     return _write(fig, update, path)
 
 
-def walker(path):
-    wk = make("walker", gamma=0.1)
+def rimless_wheel(path):
+    """McGeer's (1990) rimless wheel near his worked example (slope 0.02 rad, leg 0.5 m,
+    sigma = 0.75), with 10 spokes (alpha0 = pi/10, close to his 0.3), started at the
+    beginning of a step with McGeer's steady angular speed Omega0 (Eq. 8)."""
+    from .bodies.contact import mcgeer_steady
+    G_, l, a = 9.81, 0.5, np.pi / 10
+    r_gyr = np.sqrt(1 / 0.75 ** 2 - 1)
+    wk = make("rimless_wheel", gamma=0.02, alpha=a, r_gyr=r_gyr, l=l, g_over_l=G_ / l,
+              sigma_T2=0.0)
     p = wk.params
     rng = np.random.default_rng(9)
-    dt, T = 1e-3, 10.0
+    dt, T = 1e-3, N_FRAMES / FPS                  # real time
     n = int(T / dt)
     every = n // N_FRAMES
-    q = np.zeros((1, 1))
-    v = np.full((1, 1), 1.0)
+    q = np.full((1, 1), -a)
+    v = np.full((1, 1), mcgeer_steady(0.02, a, r_gyr)["Omega0"] * np.sqrt(G_ / l))
     cache = {"dt": dt, "steps": np.zeros(1)}
     TH, ST = [], []
     for i in range(n):
@@ -415,8 +422,9 @@ def walker(path):
         if i % every == 0:
             TH.append(q[0, 0])
             ST.append(cache["steps"][0])
-    a, g = p["alpha"], p["gamma"]
-    step = 2 * np.sin(a)
+    g = p["gamma"]
+    step = 2 * l * np.sin(a)
+    v_ss = mcgeer_steady(g, a, r_gyr)["v"] * np.sqrt(G_ * l)
     n_spokes = int(round(np.pi / a))
     fig, ax = plt.subplots(figsize=(7.0, 3.6))
     ax.set_aspect("equal")
@@ -426,20 +434,23 @@ def walker(path):
     ax.plot(xs * np.cos(g), -xs * np.sin(g), color=INK2, lw=1.5)
     spokes = [ax.plot([], [], color=INK, lw=2)[0] for _ in range(n_spokes)]
     hub, = ax.plot([], [], "o", color=C1, ms=8)
-    _label(ax, f"rimless wheel on a {g:.2f} rad slope; real scale and speed")
+    _label(ax, f"McGeer rimless wheel, slope {g:.2f} rad, leg {l} m, sigma 0.75; real scale and "
+               f"speed\nsteady speed by McGeer's Eqs. 8-10: {v_ss:.2f} m/s")
+    tl = ax.text(0.98, 0.03, "", transform=ax.transAxes, ha="right", fontsize=8, color=INK2)
 
     def update(k):
         k = min(k, len(TH) - 1)
-        s = ST[k] * step                              # stance foot along the slope
-        foot = np.array([s * np.cos(g), -s * np.sin(g)])
-        ang = TH[k] - g                               # stance spoke angle from vertical
-        c = foot + np.array([np.sin(ang), np.cos(ang)])
+        s_ = ST[k] * step                              # stance foot along the slope
+        foot = np.array([s_ * np.cos(g), -s_ * np.sin(g)])
+        ang = TH[k] - g                                # stance spoke angle from vertical
+        c = foot + l * np.array([np.sin(ang), np.cos(ang)])
         for j, sp in enumerate(spokes):
             phi = ang + np.pi + 2 * a * j
-            sp.set_data([c[0], c[0] + np.sin(phi)], [c[1], c[1] + np.cos(phi)])
+            sp.set_data([c[0], c[0] + l * np.sin(phi)], [c[1], c[1] + l * np.cos(phi)])
         hub.set_data([c[0]], [c[1]])
-        ax.set_xlim(c[0] - 3, c[0] + 3)
-        ax.set_ylim(c[1] - 2, c[1] + 1.5)
+        ax.set_xlim(c[0] - 1.5, c[0] + 1.5)
+        ax.set_ylim(c[1] - 1.0, c[1] + 0.75)
+        tl.set_text(f"t = {k * every * dt:.1f} s")
     return _write(fig, update, path)
 
 
@@ -813,7 +824,7 @@ def gull_glider(path):
 
 DEMOS = dict(legs=legs, network=network, whisker=whisker, agents=agents, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
-             walker=walker, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
+             rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,
              gull_glider=gull_glider)
 

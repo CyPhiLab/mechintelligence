@@ -40,7 +40,7 @@ them.
 | nonlinear | `bistable_chain` | double wells in series, driven at one end (hysterons) |
 | contact | `hopper` | vertical spring-loaded hopper on a ground of unknown stiffness |
 | contact | `gripper` | compliant pads squeezing an object of unknown stiffness |
-| contact | `walker` | rimless wheel on a slope |
+| contact | `rimless_wheel` | rimless wheel on a slope (McGeer 1990) |
 | contact | `tentacle` | soft arm curled by a tendon around an object |
 | contact | `many_legged` | hyper-redundant robot whose stance legs find rough ground at random |
 | fluid | `foil` | typical section, unsteady thin-airfoil aerodynamics, gusts and vortex streets |

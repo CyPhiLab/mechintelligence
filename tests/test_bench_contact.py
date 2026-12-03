@@ -30,9 +30,9 @@ def test_gripper_holds_its_squeeze():
 
 def test_walker_rolls_steadily_and_faster_downhill():
     rng = np.random.default_rng(3)
-    slow = walk(bench.make("walker", gamma=0.10), 60, 8.0, rng=rng)
-    fast = walk(bench.make("walker", gamma=0.14), 60, 8.0, rng=rng)
-    stall = walk(bench.make("walker", gamma=0.02), 60, 8.0, rng=rng)
+    slow = walk(bench.make("rimless_wheel", gamma=0.10), 60, 8.0, rng=rng)
+    fast = walk(bench.make("rimless_wheel", gamma=0.14), 60, 8.0, rng=rng)
+    stall = walk(bench.make("rimless_wheel", gamma=0.02), 60, 8.0, rng=rng)
     assert np.all(stall["v"] == 0.0)                                  # too shallow: it stops
     assert np.abs(stall["rate"]).mean() < 0.3                          # (a rock or two at most)
     assert slow["rate"].mean() > 0

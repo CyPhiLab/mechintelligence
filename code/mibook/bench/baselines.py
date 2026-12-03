@@ -87,8 +87,8 @@ def _rows(rng):
                           q_init=np.tile(gp.q0, (300, 1)), v_init=np.zeros((300, 3)))
     yield "gripper", "Fisher information about log object stiffness in 0.1 s", fi
 
-    r = walk(make("walker"), 60, 8.0, rng=rng)
-    yield "walker", "steps per second on a 0.08 rad slope", float(r["rate"].mean())
+    r = walk(make("rimless_wheel"), 60, 8.0, rng=rng)
+    yield "rimless_wheel", "steps per second on a 0.08 rad slope", float(r["rate"].mean())
 
 
     rr = crawl(make("many_legged", n_legs=12, rugosity=0.015), 12, 2.0, rng=rng)

@@ -342,8 +342,15 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     1.03). The paper prints no errors for the recurrent networks, so this is the
     reproduction available. The paper's numerical results (feedforward filter bank, robot
     arm) are not ported. The linear `network` stays for the comparison note.
-  - *Owed:* whisker, rimless wheel, pendulum, walker, foil, bistable chain (textbook or
-    published checks); gripper (ground it in a published model or drop it).
+  - *Rimless wheel, awaiting the video check:* `rimless_wheel` (renamed from `walker`)
+    follows McGeer (1990, Sect. 2.1) with rotational inertia. It reproduces his worked
+    example (slope 0.02, leg 0.5 m, sigma 0.75: eta 0.90, 0.36 m/s); the simulated wheel
+    settles on his Eq. 8 steady speed and balances gravity work against impact loss.
+  - *Owed:* whisker, pendulum, walker (Garcia et al. 1998, in the literature repo), foil,
+    bistable chain (textbook or published checks); gripper (ground it in a published
+    model or drop it). Standard results may be named without a source (author, 2026-12-03).
+  - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
+    not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `agents`.
   - *Sources requested (2026-11-27):* gull aerodynamic data (figshare c.5275490 and
     c.4334126; figshare is blocked from the container); Chong et al. 2023 PNAS and Chong

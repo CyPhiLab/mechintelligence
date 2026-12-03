@@ -6,7 +6,7 @@ dampers D. Bodies whose motion jumps at impacts, or whose time matters, override
 
 - `hopper`: a vertical spring-loaded hopper on a ground of unknown stiffness.
 - `gripper`: two compliant finger pads squeezing an object of unknown stiffness.
-- `walker`: a rimless wheel, the simplest passive walker, on a slope.
+- `rimless_wheel`: McGeer's rimless wheel, the simplest passive walker, on a slope.
 - `many_legged`: a many-legged robot whose stance legs touch rough ground at random.
 """
 from __future__ import annotations
@@ -182,17 +182,36 @@ def gripper(m_p: float = 0.05, m_o: float = 0.2, k_f: float = 200.0, b_f: float 
 
 
 # ---------------------------------------------------------------------------------------
-# Passive walker: the rimless wheel
+# Passive walker: the rimless wheel (McGeer 1990, Sect. 2.1)
 # ---------------------------------------------------------------------------------------
 
+def mcgeer_steady(gamma: float, alpha: float, r_gyr: float = 0.0) -> dict:
+    """The steady rolling of McGeer's rimless wheel in closed form, in his dimensionless
+    units (mass m, leg length l, time sqrt(l/g)). McGeer, "Passive dynamic walking", IJRR 9
+    (1990), Sect. 2.1: Eq. 2, sigma^2 = 1 / (1 + r_gyr^2); Eq. 5, the speed ratio across a
+    support transfer eta = (cos 2 alpha + r_gyr^2) / (1 + r_gyr^2); Eq. 8, the angular speed
+    at the start of a step Omega0 = sqrt(4 gamma alpha sigma^2 eta^2 / (1 - eta^2)); Eq. 9,
+    the step time from exp(sigma tau0) = (gamma + alpha + Omega0/(sigma eta)) /
+    (gamma - alpha + Omega0/sigma); Eq. 10, the speed v = 2 alpha / tau0 (small alpha). All
+    for the stance equation linearized about the slope normal (his Eq. 1)."""
+    s2 = 1.0 / (1.0 + r_gyr ** 2)
+    s = np.sqrt(s2)
+    eta = (np.cos(2 * alpha) + r_gyr ** 2) / (1 + r_gyr ** 2)
+    om0 = np.sqrt(4 * gamma * alpha * s2 * eta ** 2 / (1 - eta ** 2))
+    tau0 = np.log((gamma + alpha + om0 / (s * eta)) / (gamma - alpha + om0 / s)) / s
+    return dict(sigma=s, eta=eta, Omega0=om0, tau0=tau0, v=2 * alpha / tau0)
+
+
 class RimlessWheel(MechSim):
-    """theta is the stance spoke's angle from the slope normal; gravity gives
-    theta'' = (g/l) sin(theta + gamma) - b theta' + thermal noise. When theta reaches alpha
-    the next spoke strikes: theta -> theta - 2 alpha and theta' -> cos(2 alpha) theta'
-    (angular momentum about the new contact); rocking back to -alpha strikes the rear spoke
-    the same way. On a shallow slope the wheel comes to rest on two spokes, as a real rimless
-    wheel does; an impact that leaves almost no speed puts it in that resting state.
-    `steps` counts net footfalls: forward strikes minus rear strikes."""
+    """McGeer's rimless wheel (1990, Sect. 2.1). theta is the stance spoke's angle from the
+    slope normal. Stance: theta'' = sigma^2 (g/l) sin(theta + gamma) - b theta' + thermal
+    noise, with sigma^2 = 1/(1 + r_gyr^2) (his Eqs. 1-2; `linear` replaces sin(x) by x, as in
+    his Eq. 1). When theta reaches alpha the next spoke strikes in a perfectly inelastic
+    collision that conserves angular momentum about the new contact: theta -> theta - 2
+    alpha and theta' -> eta theta' with eta of his Eq. 5. Rocking back to -alpha strikes the
+    rear spoke the same way. On a shallow slope the wheel comes to rest on two spokes, as a
+    real rimless wheel does; an impact that leaves almost no speed puts it in that resting
+    state. `steps` counts net footfalls: forward strikes minus rear strikes."""
 
     def _ou(self, dt):
         return {"dt": dt}
@@ -200,15 +219,18 @@ class RimlessWheel(MechSim):
     def step(self, q, v, u, rng, dt, cache, a=None):
         p = self.params
         b = self.D[0, 0] / self.H[0, 0]
+        s2 = 1.0 / (1.0 + p["r_gyr"] ** 2)
+        eta = (np.cos(2 * p["alpha"]) + p["r_gyr"] ** 2) / (1 + p["r_gyr"] ** 2)
         rest = cache.setdefault("rest", np.zeros(q.shape, bool))
-        acc = p["g_over_l"] * np.sin(q + p["gamma"]) - b * v
+        x = q + p["gamma"]
+        acc = s2 * p["g_over_l"] * (x if p["linear"] else np.sin(x)) - b * v
         noise = np.sqrt(2.0 * self.sigma_T2 * b / self.H[0, 0] * dt) * rng.standard_normal(v.shape)
         v = np.where(rest, 0.0, v + acc * dt + noise)
         q = np.where(rest, q, q + v * dt)
         hit = (q >= p["alpha"]) & (v > 0)
         back = (q <= -p["alpha"]) & (v < 0)               # rocking back onto the rear spoke
         q = np.where(hit, q - 2 * p["alpha"], np.where(back, q + 2 * p["alpha"], q))
-        v = np.where(hit | back, np.cos(2 * p["alpha"]) * v, v)
+        v = np.where(hit | back, eta * v, v)
         # An impact that leaves almost no speed means the wheel has settled on two spokes.
         v_min = 1e-3 * np.sqrt(p["g_over_l"])
         settle = (hit | back) & (np.abs(v) < v_min)
@@ -217,16 +239,24 @@ class RimlessWheel(MechSim):
         v = np.where(rest, 0.0, v)
         if "steps" in cache:
             cache["steps"] += hit[:, 0].astype(float) - back[:, 0]   # net spokes advanced
+        if "omega_after" in cache:
+            cache["omega_after"] = np.where(hit[:, 0], v[:, 0], cache["omega_after"])
         return q, v, None
 
 
-@register("walker", "3-contact", "Rimless wheel (simplest passive walker) on a slope.")
-def walker(gamma: float = 0.08, alpha: float = np.pi / 8, g_over_l: float = G, b: float = 0.0,
-           sigma_T2: float = 1e-5) -> MechSim:
+@register("rimless_wheel", "3-contact",
+          "Rimless wheel on a slope after McGeer 1990 (Sect. 2.1), with rotational inertia.")
+def rimless_wheel(gamma: float = 0.08, alpha: float = np.pi / 8, g_over_l: float = G,
+                  r_gyr: float = 0.0, l: float = 1.0, b: float = 0.0, linear: bool = False,
+                  sigma_T2: float = 1e-5) -> MechSim:
+    """gamma: slope (rad); alpha: half the angle between spokes (McGeer's alpha_0);
+    r_gyr: radius of gyration about the hub over the leg length; l: leg length (m), used
+    only to convert footfalls to distance."""
     sim = RimlessWheel(H=np.eye(1), D=np.array([[max(b, 1e-3)]]),
                        force=lambda q, p: np.zeros_like(q),
                        J=lambda q: np.zeros((q.shape[0], 1, 1)), sigma_T2=sigma_T2,
-                       params=dict(gamma=gamma, alpha=alpha, g_over_l=g_over_l),
+                       params=dict(gamma=gamma, alpha=alpha, g_over_l=g_over_l, r_gyr=r_gyr,
+                                   l=l, linear=linear),
                        parts={"angle": _sel(1, 0), "rate": _sel(1, 1)}, name="rimless wheel",
                        q0=np.array([0.0]))
     return sim
@@ -234,11 +264,13 @@ def walker(gamma: float = 0.08, alpha: float = np.pi / 8, g_over_l: float = G, b
 
 def walk(sim: RimlessWheel, batch: int, t_end: float, dt: float = 1e-3, rng=None,
          v0: float = 1.0) -> dict:
-    """Roll `batch` wheels for t_end seconds; returns steps per second and mean speed."""
+    """Roll `batch` wheels for t_end seconds; returns steps per second, mean speed along the
+    slope (m/s; step length 2 l sin alpha) and the angular speed just after the last
+    support transfer."""
     rng = np.random.default_rng() if rng is None else rng
     q = np.zeros((batch, 1))
     v = np.full((batch, 1), v0)
-    cache = {"dt": dt, "steps": np.zeros(batch)}
+    cache = {"dt": dt, "steps": np.zeros(batch), "omega_after": np.full(batch, np.nan)}
     n = int(t_end / dt)
     burn = n // 3
     for k in range(n):
@@ -246,8 +278,9 @@ def walk(sim: RimlessWheel, batch: int, t_end: float, dt: float = 1e-3, rng=None
             cache["steps"][:] = 0.0
         q, v, _ = sim.step(q, v, None, rng, dt, cache)
     T = (n - burn) * dt
-    step_len = 2 * np.sin(sim.params["alpha"])
-    return dict(rate=cache["steps"] / T, speed=cache["steps"] * step_len / T, v=v[:, 0])
+    step_len = 2 * sim.params["l"] * np.sin(sim.params["alpha"])
+    return dict(rate=cache["steps"] / T, speed=cache["steps"] * step_len / T, v=v[:, 0],
+                omega_after=cache["omega_after"])
 
 
 # ---------------------------------------------------------------------------------------

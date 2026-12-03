@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- The rimless wheel is renamed `rimless_wheel` and rebuilt after McGeer (1990), with
+  rotational inertia and his closed-form steady gait; it reproduces his worked example.
+  The name `walker` is kept for the simplest walking model of Garcia et al. (1998).
 - New benchmark body `gull_glider`: the gliding gull of Harvey and Inman (2022, PNAS),
   ported from the authors' code and fitted coefficients, with a video demo. It reproduces
   the paper's counts of trimmed and stable wing configurations, its trim and mode ranges,
