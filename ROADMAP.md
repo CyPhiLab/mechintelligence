@@ -452,6 +452,18 @@ written up.
   Eq. 38's printed coefficients (4.18, 2.18) and threshold (1.67) correspond to
   N2 = 2.89 pi, while the root of Eq. 4 is 2.86 pi, which gives 4.09, 2.09 and 1.65.
   `tests/test_bench_qiu.py`.
+- **2026-12-04.** Why the MuJoCo Nakajima arm differs (one trial each, sensitivity runs, not
+  fits). (1) Linearity: at R = 15 the 80 spring lengths have 7 components holding 99% of
+  their variance. Adding their pairwise products to the readout lowers the MSE ratio to
+  the linear regressor from 0.82 to 0.072 (2nd order) and from 0.35 to 0.080 (Volterra),
+  below Table 2's 0.18 and 0.096, but only from 0.23 to 0.10 on the 10th-order task
+  (Table 2: 0.0075). At R = 60 the larger readout overfits. The paper's extensible
+  compartments (strut, transverse springs, volume constraint) are a likely source of such
+  squared terms; our compartments have fixed length. (2) Inertia: scaling the compartment
+  mass (not printed) by 0.1 brings the R = 60 spring lengths to 13-27 mm (Fig. 4B:
+  18-22 mm) and the ratios to 0.049, 0.006 and 0.36 (Table 2: 0.18, 0.0075, 0.096); by 2
+  the arm goes unstable at this timestep. No single mass matches all three tasks. With
+  results this sensitive to unprinted values, Table 2 cannot serve as a test target.
 - **2026-12-04.** The MuJoCo version of the Nakajima arm, with the parameters the 2013 paper
   prints and stated stand-ins for the rest, moves about four times more than the paper's
   arm: at R = 60 its spring lengths span 0.010-0.033 m against 0.018-0.022 m in Fig. 4B.
