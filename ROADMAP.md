@@ -452,6 +452,17 @@ written up.
   Eq. 38's printed coefficients (4.18, 2.18) and threshold (1.67) correspond to
   N2 = 2.89 pi, while the root of Eq. 4 is 2.86 pi, which gives 4.09, 2.09 and 1.65.
   `tests/test_bench_qiu.py`.
+- **2026-12-04.** Nakajima arm with extensible compartments (prismatic strut, transverse
+  springs, Eq. 8 volume force; spring masses lumped at their ends). Default masses, one
+  trial: MSE ratios to the linear regressor 1.39, 0.78, 0.86 at R = 15 and 0.39, 0.20,
+  0.61 at R = 60, so the arm beats the regressor at R = 60 and the error falls with R as
+  in Fig. 5A (`tests/test_bench_nakajima.py`). Table 2's margins (0.18, 0.0075, 0.096) are
+  not reached; the Volterra ratio stays at 0.5-0.8 for mass scales 0.1-1. At R = 60 the
+  base turns at up to 28 rad/s and the compartments near the base stretch to about twice
+  their rest length (mean 41 mm), against 18-22 mm in Fig. 4B. With the printed springs
+  (4 x 196 N/m axially) and the printed input, centrifugal loading alone stretches the arm
+  this far; the paper's arm must differ in something not printed, or the input is applied
+  differently from how Eq. 16 reads.
 - **2026-12-04.** Why the MuJoCo Nakajima arm differs (one trial each, sensitivity runs, not
   fits). (1) Linearity: at R = 15 the 80 spring lengths have 7 components holding 99% of
   their variance. Adding their pairwise products to the readout lowers the MSE ratio to

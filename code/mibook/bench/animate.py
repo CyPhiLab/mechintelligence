@@ -981,12 +981,65 @@ def qiu_beam(path):
     return _write(fig, update, path)
 
 
+def nakajima_arm(path):
+    """Nakajima et al. (2013) arm as a MuJoCo multibody model: 20 extensible compartments,
+    longitudinal and transverse springs, drag and lift in water. The base is rotated by
+    theta = phi = 60/0.2 In(t) degrees (Eq. 16) for 2 s; the frames show the last 1 s at
+    real time / 5. Left: the arm seen along the diagonal of the two base axes. Right: the
+    80 spring lengths (the readout)."""
+    from .bodies import nakajima as nk
+    arm = nk.NakajimaArm()
+    m, d = arm.model, arm.data
+    T = 2000
+    u = nk.input_signal(np.arange(T))
+    th = np.radians(60 / 0.2 * u)
+    w = np.gradient(th) / 1e-3
+    import mujoco
+    mujoco.mj_resetData(m, d)
+    pts, Ls = [], []
+    for k in range(T):
+        for _ in range(arm.sub):
+            d.qpos[:2] = th[k]
+            d.qvel[:2] = w[k]
+            arm._forces()
+            mujoco.mj_step(m, d)
+        if k >= T - 1000 and (k - (T - 1000)) % 6 == 0:
+            pts.append(d.xpos[arm.P].copy())
+            Ls.append(d.ten_length.copy())
+    pts, Ls = np.array(pts)[:N_FRAMES], np.array(Ls)[:N_FRAMES]
+    e = np.array([1.0, -1.0, 0.0]) / np.sqrt(2)          # in-plane horizontal axis
+    fig = plt.figure(figsize=(7.4, 4.4))
+    ax = fig.add_axes([0.03, 0.08, 0.5, 0.84])
+    ax2 = fig.add_axes([0.62, 0.15, 0.35, 0.72])
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_xlim(-0.45, 0.45)
+    ax.set_ylim(-0.05, 0.45)
+    line = ax.plot([], [], "-o", color=C1, ms=3, lw=1.5)[0]
+    ax.plot([0], [0], "s", color=INK, ms=8)
+    _label(ax, "Nakajima et al. (2013) arm, MuJoCo multibody model\n"
+               "base rotated by up to 60 deg about two axes; real time / 5")
+    bars = ax2.bar(np.arange(80), Ls[0] * 1e3, color=C2, width=1.0)
+    ax2.set_ylim(0, 40)
+    ax2.axhline(20, color=GRID, lw=0.8)
+    ax2.set_xlabel("spring (compartment-major)", fontsize=8)
+    ax2.set_ylabel("length (mm)", fontsize=8)
+    ax2.tick_params(labelsize=7)
+
+    def update(k):
+        P = pts[k]
+        line.set_data(P @ e, P[:, 2])
+        for b, h in zip(bars, Ls[k] * 1e3):
+            b.set_height(h)
+    return _write(fig, update, path)
+
+
 DEMOS = dict(legs=legs, network=network, whisker=whisker, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
              rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,
              gull_glider=gull_glider, walker=walker,
-             vibrissa=vibrissa, bistable_lattice=bistable_lattice, qiu_beam=qiu_beam)
+             vibrissa=vibrissa, bistable_lattice=bistable_lattice, qiu_beam=qiu_beam, nakajima_arm=nakajima_arm)
 
 
 def render(outdir, names=None):

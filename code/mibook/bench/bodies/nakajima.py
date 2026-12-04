@@ -159,66 +159,102 @@ def lissajous(n: int, f2: float = 1.0, dt: float = 0.01) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------
-# The arm as a discretized rigid-body model in MuJoCo (work in progress; not registered).
+# The arm as a discretized multibody model in MuJoCo (not registered yet).
 #
-# Each compartment j of the paper (Sect. 2.1, Fig. 1B) becomes a rigid plate (its ceiling)
-# a height H = 0.02 m above the previous plate along the previous plate's normal, joined
-# to it by two hinges (the rotations beta_j, alpha_j of Eq. 6; no twist). The four
-# longitudinal springs of Eq. 1 are MuJoCo spatial tendons between the rims of adjacent
-# plates, with K = 196 N/m, C = 1 N s/m and the rest length of the straight arm (Table 1).
-# Their lengths are the 80 readouts of Eq. 18. The hydrodynamic forces of Eqs. 12-15
-# (Table 1 coefficients, theta_j in degrees, V_j the velocity of B_j) act at each plate's
-# centre. The base rotations theta = phi of Eq. 16 are imposed kinematically.
+# Status (2026-12-04): reproduces the paper's qualitative claims, not its numbers. With the
+# default masses, one trial: at R = 60 the readout's MSE is 0.39, 0.20 and 0.61 of the
+# linear regressor's on the 2nd order, 10th order and Volterra tasks (Table 2: 0.18,
+# 0.0075, 0.096), and the error falls from R = 15 (ratios 1.39, 0.78, 0.86) to R = 60, as
+# in Fig. 5A. The unprinted masses change these numbers by up to an order of magnitude
+# (ROADMAP findings log); the Volterra ratio stays at 0.5-0.8 for every mass tried.
+# At R = 60 the base turns at up to 28 rad/s and the compartments near the base stretch
+# to about 41 mm on average (twice the rest length), against 18-22 mm in Fig. 4B; at
+# R = 15 they average 21 mm. So the claims above hold in a regime the paper's arm does
+# not show, and the tests pin the present state, not a reproduction.
 #
-# Departures, all because the 2013 paper does not print the value (Kang et al. 2011, 2012
-# would): each compartment's mass is the printed spring masses, 8 x 1.25e-3 kg, spread as
-# a cylinder over the compartment and moving with its ceiling, with no extra ceiling mass;
-# the reference area A_rj is the side area 2 r_j H; the strut length is fixed (the
-# transverse springs and the volume constraint, Eqs. 4, 7-8, are left out); gravity and
-# buoyancy are left out (rho_o is not printed); Scale = R / 0.2.
+# Each compartment j of the paper (Sect. 2.1, Fig. 1B) ends in a ceiling plate. The plate
+# sits on a prismatic strut along the previous plate's normal (its height h_j is free) and
+# turns on two hinges about its centre B_j (the rotations beta_j, alpha_j of Eq. 6; no
+# twist). Its rim carries four point masses on radial slides: the transverse springs of
+# Eq. 4 (K_r = 1570 N/m, C_r = 1 N s/m, rest radius l^r_0j). The four longitudinal springs
+# of Eq. 1 (K = 196 N/m, C = 1 N s/m) are MuJoCo spatial tendons from the rim masses of
+# one plate to those of the next; their 80 lengths are the readout of Eq. 18. The
+# isovolumetric force of Eq. 8, delta_v = -K_rv |sum_i xi_ij + F_ex . p_j / h_j| (V_j - V_0j),
+# acts on the transverse springs; with no control force (Task 1) xi_ij = 0 and Eq. 7 gives
+# no longitudinal constraint force. The hydrodynamic forces of Eqs. 12-15 (Table 1
+# coefficients, theta_j in degrees, V_j the velocity of B_j) act at each plate's centre.
+# The base rotations theta = phi of Eq. 16 are imposed kinematically.
 #
-# Status (2026-12-04): the model runs, but it does not reproduce the paper. At R = 60 the
-# spring lengths span 0.010-0.033 m against 0.018-0.022 m in Fig. 4B, and the readout beats
-# the linear regressor by factors of 1.0, 2.0 and 1.2 (Table 2: 5.5, 134 and 10). The error
-# grows with R, against Fig. 5A. See the ROADMAP findings log.
+# Choices where the 2013 paper prints no value (Kang et al. 2011, 2012 do not either):
+# - masses: each spring's mass (Table 1, 1.25e-3 kg) is lumped half at each of its ends,
+#   so a rim mass carries M_r + M_l/2 from its own compartment and M_l/2 from the next;
+#   the plate itself has mass PLATE_MASS; `mass_scale` scales all of these;
+# - the reference area A_rj is the side area 2 r_j H;
+# - the rim of the base plate (radius 0.015 m) is rigid; V_0j is the frustum volume of the
+#   rest geometry (1.41e-5 to 2.9e-6 m^3; Table 1 prints 1.38e-5 to 2.99e-6);
+# - V_j is the frustum volume from h_j and the mean rim radii of the two plates;
+# - gravity and buoyancy are left out (rho_o is not printed); Scale = R / 0.2.
 
 ARM_N, ARM_H = 20, 0.02
-ARM_K, ARM_C = 196.0, 1.0
+ARM_K, ARM_C = 196.0, 1.0                       # longitudinal springs, Table 1
+ARM_KR, ARM_CR = 1570.0, 1.0                    # transverse springs, Table 1
+ARM_KRV = 1.0e6                                 # K_rv, Table 1
 ARM_RC = np.linspace(0.015, 0.0067, ARM_N)      # ceiling radii, Table 1 (l^r_0j)
-ARM_MASS = 8 * 1.25e-3                          # 4 M_l + 4 M_r per compartment, Table 1
+M_SPRING = 1.25e-3                              # M_l = M_r, Table 1
+PLATE_MASS = 1e-4                               # not printed; see above
 E_DRAG = (-5.5e-9, 6.3e-7, -7.7e-6, 0.0015, 0.017)     # e^D_1..5, Table 1
 E_LIFT = (1.8e-9, -5.9e-7, 2.8e-5, 0.0011, 0.00089)    # e^L_1..5, Table 1
 RHO_W = 1000.0
 
 
+def _frustum(h, ra, rb):
+    return np.pi * h * (ra ** 2 + ra * rb + rb ** 2) / 3
+
+
 class NakajimaArm:
-    def __init__(self, dt: float = 5e-4, sub: int = 2):
+    def __init__(self, dt: float = 2.5e-4, mass_scale: float = 1.0, volume: bool = True):
         import mujoco
         self.mj = mujoco
-        self.dt, self.sub = dt, sub                  # sub MuJoCo steps per 1 ms task step
-        self.rp = np.r_[ARM_RC[0], ARM_RC]           # plate radii: base, then ceilings
-        self.model = mujoco.MjModel.from_xml_string(self._xml())
-        self.data = mujoco.MjData(self.model)
-        self.B = np.arange(2, ARM_N + 2)            # body ids of plates 1..20
+        self.dt = dt
+        self.sub = int(round(1e-3 / dt))             # MuJoCo steps per 1 ms task step
+        self.mass_scale, self.volume = mass_scale, volume
+        self.rp = np.r_[ARM_RC[0], ARM_RC]           # rest radii: base, then ceilings
+        m = self.model = mujoco.MjModel.from_xml_string(self._xml())
+        self.data = mujoco.MjData(m)
+        bid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n)
+        jad = lambda n: m.jnt_dofadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n)]
+        jqa = lambda n: m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n)]
+        self.P = np.array([bid(f"p{j}") for j in range(ARM_N + 1)])
+        self.r_dof = np.array([[jad(f"r{j}_{i}") for i in range(4)] for j in range(1, ARM_N + 1)])
+        self.r_q = np.array([[jqa(f"r{j}_{i}") for i in range(4)] for j in range(1, ARM_N + 1)])
+        self.h_q = np.array([jqa(f"h{j}") for j in range(1, ARM_N + 1)])
         self.A_ref = 2 * self.rp[1:] * ARM_H
+        self.V0 = _frustum(ARM_H, self.rp[:-1], self.rp[1:])
 
     def _xml(self) -> str:
-        rp, H, m = self.rp, ARM_H, ARM_MASS
+        rp, H, f = self.rp, ARM_H, self.mass_scale
         az = [(1, 0), (0, 1), (-1, 0), (0, -1)]
-        sites = lambda j, r: "".join(f'<site name="s{j}_{i}" pos="{a * r} {b * r} 0"/>'
-                                     for i, (a, b) in enumerate(az))
         s = ('<body name="p0"><joint name="bx" type="hinge" axis="1 0 0" armature="1e3"/>'
              '<joint name="by" type="hinge" axis="0 1 0" armature="1e3"/>'
-             f'<geom type="cylinder" size="{rp[0]} 0.001" mass="0.01"/>' + sites(0, rp[0]))
+             f'<geom type="cylinder" size="{rp[0]} 0.001" mass="0.01"/>'
+             + "".join(f'<site name="s0_{i}" pos="{a * rp[0]} {b * rp[0]} 0"/>'
+                       for i, (a, b) in enumerate(az)))
         for j in range(1, ARM_N + 1):
             r = rp[j]
-            Ixx = m * (H ** 2 / 12 + r ** 2 / 4)
+            m_rim = f * (M_SPRING + M_SPRING / 2 + (M_SPRING / 2 if j < ARM_N else 0.0))
+            mp = f * PLATE_MASS
+            Ip = mp * r ** 2 / 4
             s += (f'<body name="p{j}" pos="0 0 {H}">'
+                  f'<joint name="h{j}" type="slide" axis="0 0 1"/>'
                   f'<joint name="x{j}" type="hinge" axis="1 0 0"/>'
                   f'<joint name="y{j}" type="hinge" axis="0 1 0"/>'
-                  f'<inertial pos="0 0 {-H / 2}" mass="{m}" diaginertia="{Ixx} {Ixx} {m * r ** 2 / 2}"/>'
-                  f'<geom type="cylinder" size="{r} 0.0005" contype="0" conaffinity="0" mass="0"/>'
-                  + sites(j, r))
+                  f'<inertial pos="0 0 0" mass="{mp}" diaginertia="{Ip} {Ip} {2 * Ip}"/>')
+            for i, (a, b) in enumerate(az):
+                s += (f'<body name="rim{j}_{i}" pos="{a * r} {b * r} 0">'
+                      f'<joint name="r{j}_{i}" type="slide" axis="{a} {b} 0" '
+                      f'stiffness="{ARM_KR}" damping="{ARM_CR}"/>'
+                      f'<inertial pos="0 0 0" mass="{m_rim}" diaginertia="1e-12 1e-12 1e-12"/>'
+                      f'<site name="s{j}_{i}"/></body>')
         s += "</body>" * (ARM_N + 1)
         ten = "".join(
             f'<spatial name="t{j}_{i}" stiffness="{ARM_K}" damping="{ARM_C}" '
@@ -228,38 +264,47 @@ class NakajimaArm:
         return (f'<mujoco><option timestep="{self.dt}" gravity="0 0 0" integrator="implicitfast"/>'
                 f'<worldbody>{s}</worldbody><tendon>{ten}</tendon></mujoco>')
 
-    def _hydro(self):
-        """Eqs. 12-15 at the centre B_j of every plate."""
-        d, B = self.data, self.B
+    def _forces(self):
+        """Eqs. 12-15 at each plate centre B_j, and the transverse constraint force of
+        Eq. 8 on each plate's rim."""
+        d, B = self.data, self.P[1:]
         x = d.xpos[B]
-        v = d.cvel[B, 3:] + np.cross(d.cvel[B, :3], x - d.subtree_com[1])
+        v = d.cvel[B, 3:] + np.cross(d.cvel[B, :3], x - d.subtree_com[self.P[0]])
         sp = np.linalg.norm(v, axis=1) + 1e-12
         uv = -v / sp[:, None]                        # fluid velocity relative to the arm
-        e = d.xmat[B - 1].reshape(-1, 3, 3)[:, :, 2]  # compartment axis
+        e = d.xmat[self.P[:-1]].reshape(-1, 3, 3)[:, :, 2]   # compartment axis p_j / h_j
         c = np.einsum("ij,ij->i", e, uv)
-        e = e * np.where(c < 0, -1.0, 1.0)[:, None]
-        c = np.abs(c)
+        s = np.where(c < 0, -1.0, 1.0)
+        ee, c = e * s[:, None], np.abs(c)
         th = np.degrees(np.arccos(np.clip(c, 0.0, 1.0)))
         q = 0.5 * RHO_W * self.A_ref * sp ** 2
-        perp = e - c[:, None] * uv
+        perp = ee - c[:, None] * uv
         pn = np.linalg.norm(perp, axis=1) + 1e-12
         F = (q * np.polyval(E_DRAG, th))[:, None] * uv - (q * np.polyval(E_LIFT, th) / pn)[:, None] * perp
         d.xfrc_applied[B, :3] = F
         d.xfrc_applied[B, 3:] = np.cross(x - d.xipos[B], F)
+        if self.volume:
+            r = self.rp[1:] + d.qpos[self.r_q].mean(1)
+            ra = np.r_[self.rp[0], r[:-1]]
+            V = _frustum(ARM_H + d.qpos[self.h_q], ra, r)
+            delta = -ARM_KRV * np.abs(np.einsum("ij,ij->i", F, e)) * (V - self.V0)
+            d.qfrc_applied[self.r_dof] = delta[:, None]
 
     def run(self, theta_deg: np.ndarray) -> np.ndarray:
         """Drive the base with theta(t) = phi(t) (degrees, one value per 1 ms task step,
-        Eq. 16) from rest; returns the 80 spring lengths after every task step."""
+        Eq. 16) from rest; returns the 80 longitudinal spring lengths after every step."""
         mj, m, d = self.mj, self.model, self.data
         mj.mj_resetData(m, d)
         th = np.radians(np.asarray(theta_deg, float))
-        w = np.gradient(th) / (self.sub * self.dt)
+        w = np.gradient(th) / 1e-3
         out = np.empty((len(th), m.ntendon))
         for k in range(len(th)):
             for _ in range(self.sub):
                 d.qpos[:2] = th[k]
                 d.qvel[:2] = w[k]
-                self._hydro()
+                self._forces()
                 mj.mj_step(m, d)
             out[k] = d.ten_length
+        if not np.all(np.isfinite(out)):
+            raise FloatingPointError("the arm simulation diverged")
         return out

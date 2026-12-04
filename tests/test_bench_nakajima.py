@@ -74,3 +74,29 @@ def test_arm_rest_and_drive():
     assert np.allclose(L, arm.model.tendon_lengthspring[:, 0], atol=1e-9)
     L = arm.run(15 / 0.2 * nk.input_signal(np.arange(1000)))
     assert np.all(np.isfinite(L)) and L.std(0).max() > 1e-5
+
+
+@pytest.fixture(scope="module")
+def arm_runs():
+    pytest.importorskip("mujoco")
+    u, ys, tr, ev = nk.trial(np.random.default_rng(1))
+    lr = {k: nk.fit_readout(np.c_[u, np.ones_like(u)], y, tr, ev) for k, y in ys.items()}
+    arm = nk.NakajimaArm()
+    out = {}
+    for R in (15, 60):
+        L = arm.run(R / 0.2 * u)
+        X = np.c_[L, np.ones(len(L))]
+        out[R] = {k: nk.fit_readout(X, y, tr, ev) / lr[k] for k, y in ys.items()}
+    return out
+
+
+def test_arm_beats_linear_regressor(arm_runs):
+    # Nakajima et al. 2013, Sect. 3.1 and Table 2: at R = 60 the arm's output has a lower
+    # MSE than the linear regressor on all three tasks. The paper's margins (ratios 0.18,
+    # 0.0075, 0.096) depend on unprinted masses and are not a target here.
+    assert all(r < 0.8 for r in arm_runs[60].values()), arm_runs[60]
+
+
+def test_arm_error_falls_with_rotation_range(arm_runs):
+    # Fig. 5A: small R (around 15) gives the highest errors on every task.
+    assert all(arm_runs[60][k] < arm_runs[15][k] for k in nk.TARGETS), arm_runs
