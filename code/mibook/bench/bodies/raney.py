@@ -1,5 +1,6 @@
-"""Work in progress, not yet registered in mibook.bench: the static force curve and the
-wave predictions are being checked against the paper.
+"""Parked, not registered in mibook.bench. With an assumed 5.4 mm beam depth the element is
+bistable but does not match the paper's force curve, and the predicted wave speed falls
+with d where the measured one rises (ROADMAP, audit). Kept for reference only.
 
 Chain of bistable tilted-beam elements after Raney, Nadkarni, Daraio, Kochmann, Lewis and
 Bertoldi (2016), "Stable propagation of mechanical signals in soft media using stored

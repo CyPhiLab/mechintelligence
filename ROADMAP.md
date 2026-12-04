@@ -376,6 +376,16 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain.
     Benchmarks must come from the literature (author, 2026-12-03).
     Standard results may be named without a source (author, 2026-12-03).
+  - *Parked:* Raney et al. (2016) chain (`bodies/raney.py`, not registered). With the beam
+    solved from the published dimensions and an assumed 5.4 mm depth, the element is
+    bistable, but its forces are 2 to 2.4 times lower than Fig. S3B, it loses bistability at
+    d = 16.7 mm where the measured element keeps it, and the predicted wave speed falls with
+    d where the measured one rises (1.9 to 3.4 m/s). Depth only rescales force; the gap
+    points to beam geometry not given in the paper. Not an active validation benchmark;
+    resume only with the element drawing or the authors' V(x, d). Nadkarni et al. (2014) is
+    the bistable-chain benchmark.
+  - *To remove:* `agents` (tethered agents), an invented body; the comparison study is to be
+    moved to literature bodies without it (author, 2026-12-04).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `agents`, `bird` (old suspension
