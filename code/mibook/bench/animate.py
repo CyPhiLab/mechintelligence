@@ -938,12 +938,55 @@ def bistable_lattice(path):
     return _write(fig, update, path)
 
 
+def qiu_beam(path):
+    """Qiu, Lang and Slocum (2004) curved beam, Q = h/t = 10, centre rotation held: the
+    centre is pushed down through 2.0 h (displacement control, quasi-static). Top: the
+    discretized nonlinear beam, vertical scale magnified. Bottom: its force against
+    Qiu's mode-superposition curve with higher modes (dashed)."""
+    from .bodies.qiu import CurvedBeam, qiu_curve
+    D = np.linspace(0.0, 2.0, N_FRAMES)
+    b = CurvedBeam(Q=10.0, n=40)
+    run = b.sweep(D)
+    mag = 10.0
+    fig = plt.figure(figsize=(7.0, 5.6))
+    ax = fig.add_axes([0.05, 0.50, 0.9, 0.44])
+    ax2 = fig.add_axes([0.12, 0.08, 0.83, 0.34])
+    ax.set_xlim(-0.03, 1.03)
+    ax.set_ylim(-0.03 * mag, 0.03 * mag)
+    ax.axis("off")
+    ax.plot(b.P0[:, 0], b.P0[:, 1] * mag, color=GRID, lw=2)
+    ax.plot(b.P0[:, 0], -b.P0[:, 1] * mag, color=GRID, lw=2, ls="--")
+    for x in (0.0, 1.0):
+        ax.plot([x, x], [-0.025 * mag, 0.025 * mag], color=INK, lw=3)
+    line = ax.plot([], [], color=C1, lw=2.5)[0]
+    dot = ax.plot([], [], "v", color=C2, ms=9)[0]
+    _label(ax, f"curved beam (Qiu, Lang and Slocum 2004), Q = 10, clamped ends, centre "
+               f"rotation held\npushed at the centre; vertical scale {_fmt(mag)}; grey: as made "
+               f"and its mirror image")
+    F_q = qiu_curve(D, 10.0)
+    ax2.plot(D, F_q, color=INK2, ls="--", lw=1, label="Qiu Eqs. 39, 42 (with higher modes)")
+    ax2.plot(D, run["F"], color=C1, lw=1.5, label="discretized beam, 40 segments")
+    ax2.axhline(0, color=GRID, lw=0.8)
+    ax2.set_xlabel("centre displacement d / h", fontsize=8)
+    ax2.set_ylabel("force f l^3 / (E I h)", fontsize=8)
+    ax2.tick_params(labelsize=7)
+    ax2.legend(fontsize=7, frameon=False)
+    pt = ax2.plot([], [], "o", color=C2, ms=6)[0]
+
+    def update(k):
+        P = run["P"][k]
+        line.set_data(P[:, 0], P[:, 1] * mag)
+        dot.set_data([0.5], [P[b.c, 1] * mag + 0.004 * mag])
+        pt.set_data([D[k]], [run["F"][k]])
+    return _write(fig, update, path)
+
+
 DEMOS = dict(legs=legs, network=network, whisker=whisker, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
              rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,
              gull_glider=gull_glider, walker=walker,
-             vibrissa=vibrissa, bistable_lattice=bistable_lattice)
+             vibrissa=vibrissa, bistable_lattice=bistable_lattice, qiu_beam=qiu_beam)
 
 
 def render(outdir, names=None):

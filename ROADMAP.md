@@ -396,6 +396,11 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     not reproduce Table 2 yet (findings log). The missing values (ceiling mass and
     inertia, reference area, rho_o) are in Kang et al. 2011 (IROS) and Kang et al. 2012
     (Comput. Math. Appl. 64:1004-1016), requested from the user.
+  - *Qiu curved beam, awaiting the video check (2026-12-04):* `bodies/qiu.py` (an element,
+    not a registered body) has Qiu, Lang and Slocum's (2004) mode-superposition analysis
+    and a discretized nonlinear beam. The analysis reproduces Eqs. 39-44; the beam
+    reproduces the analysis with higher modes (f_top within 1%, zero crossings within
+    0.01 h). It is the building block for the multistable assemblies of Shan et al. (2015).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `network` (old random network), `bird` (old suspension
@@ -425,6 +430,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-04.** Qiu et al. (2004) curved beam at Q = 10, centre rotation held: a
+  discretized nonlinear beam (80 segments, no modal truncation) gives f_top = 738 and
+  f_bot = 366 E I h / l^3 against 743 and 369 from Qiu's analysis with higher modes (printed
+  rounded: 740 and 370). Zero force at 1.334 h and 1.986 h (printed 4/3 h and 1.99 h).
+  Eq. 38's printed coefficients (4.18, 2.18) and threshold (1.67) correspond to
+  N2 = 2.89 pi, while the root of Eq. 4 is 2.86 pi, which gives 4.09, 2.09 and 1.65.
+  `tests/test_bench_qiu.py`.
 - **2026-12-04.** The MuJoCo version of the Nakajima arm, with the parameters the 2013 paper
   prints and stated stand-ins for the rest, moves about four times more than the paper's
   arm: at R = 60 its spring lengths span 0.010-0.033 m against 0.018-0.022 m in Fig. 4B.

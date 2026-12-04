@@ -4,6 +4,10 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- Curved-beam bistable element after Qiu, Lang and Slocum (2004): their mode-superposition
+  analysis and a discretized nonlinear beam that reproduces it, with a video demo.
+- The Nakajima arm as a discretized rigid-body model in MuJoCo (work in progress; it does
+  not yet reproduce the paper).
 - Task layer of the Nakajima et al. (2013) soft-arm reservoir benchmark: input, the three
   emulation targets, the trial protocol and the linear-regression baseline, tested against
   Table 2 and Fig. 4. The arm model waits on Kang et al. (2011, 2012).
