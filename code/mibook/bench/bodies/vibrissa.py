@@ -218,12 +218,15 @@ def tapered_fe(n_el, length, d_base, taper, E, rho):
 @register("vibrissa", "1-linear",
           "Rat vibrissa (C2 geometry of Quist and Hartmann 2012): tapered cantilever in a "
           "compliant follicle, touched at a point; Birdwell et al. 2007 closed forms.")
-def vibrissa(n_el: int = 16, length: float = C2["length"], d_base: float = C2["d_base"],
+def vibrissa(n_el: int = 12, length: float = C2["length"], d_base: float = C2["d_base"],
              taper: float = C2["taper"], E: float = C2["E"], rho: float = 1300.0,
              k_f: float = 1e-4, b_f: float = 1e-8, beta: float = 1e-5, contact: float = 0.6,
              sigma_T2: float = 1e-12) -> LinearBody:
     """Linear dynamics about the straight shape. contact: contact location as a fraction of
-    the length. rho, k_f, b_f, beta and sigma_T2 are assumed (no source)."""
+    the length. rho, k_f, b_f, beta and sigma_T2 are assumed (no source). 12 elements by
+    default: with the taper of 15 the bending stiffness falls by 15^4 along the length, and
+    with 16 elements the stiffness matrix (condition number about 1e11) makes the exact
+    information computations fail."""
     Kf, Mf, h = tapered_fe(n_el, length, d_base, taper, E, rho)
     nd = Kf.shape[0]
     keep = np.arange(1, nd)                       # base deflection removed; base angle kept

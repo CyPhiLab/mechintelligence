@@ -200,44 +200,6 @@ def whisker(path):
     return _write(fig, update, path)
 
 
-def agents(path):
-    b = make("agents")
-    p = b.params
-    pts = np.random.default_rng(p["seed"]).uniform(0, 1, (p["n_agents"], 2))
-    links = [(i, j) for i in range(len(pts)) for j in range(i + 1, len(pts))
-             if np.linalg.norm(pts[i] - pts[j]) < p["r_c"]]
-    rng = np.random.default_rng(3)
-    fs, T = 20.0, 30.0
-    n = int(T * fs)
-    t = np.arange(n) / fs
-    f = 0.1 * np.sign(np.sin(2 * np.pi * t / 10.0))
-    x = L.simulate_linear(b, n, 1 / fs, 1, u=f[:, None, None], channel="common",
-                          parts=("whole",), rng=rng)["whole"][:, 0, :b.n].reshape(n, -1, 2)
-    A = _mag(0.15, np.abs(x).max())
-    fig, ax = plt.subplots(figsize=(5.6, 5.0))
-    ax.set_xlim(-0.2, 1.2)
-    ax.set_ylim(-0.1, 1.15)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    lines = [ax.plot([], [], color=INK2, lw=0.8)[0] for _ in links]
-    dots = ax.scatter(pts[:, 0], pts[:, 1], s=40, color=C1, zorder=3)
-    arrow, = ax.plot([], [], color=C2, lw=2.5)
-    _label(ax, f"tethered agents under a common push (orange); displacements {_fmt(A)}, sped up x{T / (N_FRAMES / FPS):.0f}")
-
-    def update(k):
-        i = int(k * (n - 1) / (N_FRAMES - 1))
-        P = pts + A * x[i]
-        for ln, (a, c) in zip(lines, links):
-            ln.set_data([P[a, 0], P[c, 0]], [P[a, 1], P[c, 1]])
-        dots.set_offsets(P)
-        arrow.set_data([0.5, 0.5 + 1.5 * f[i]], [1.08, 1.08])
-    return _write(fig, update, path)
-
-
-# ---------------------------------------------------------------------------------------
-# Nonlinear and contact bodies
-# ---------------------------------------------------------------------------------------
-
 def soft_arm(path):
     """The soft arm as a MuJoCo link chain: a tip push sets it swaying, then a curling couple
     ramps up and the arm wraps an object; side view, links drawn at their radius."""
@@ -976,7 +938,7 @@ def bistable_lattice(path):
     return _write(fig, update, path)
 
 
-DEMOS = dict(legs=legs, network=network, whisker=whisker, agents=agents, soft_arm=soft_arm,
+DEMOS = dict(legs=legs, network=network, whisker=whisker, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
              rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,

@@ -335,3 +335,48 @@ def hauser_network(n_nodes: int = 30, seed: int = 0, sigma_T2: float = 1e-4,
                   velocity_force=velocity_force)
     sim.net = net
     return sim
+
+
+@register("hauser_linear", "1-linear",
+          "Hauser et al. 2011 network linearized about rest (k1, d1 at the rest geometry); "
+          "input: horizontal force on the input nodes; property: stiffness of the springs to "
+          "the fixed nodes.")
+def hauser_linear(n_nodes: int = 30, seed: int = 0, fixed_scale: float = 1.0,
+                  sigma_T2: float = 1e-4, ranges: str = "paper"):
+    """Small-motion form of `build` (paper ranges by default): each spring contributes
+    k1 u u^T to the stiffness and d1 u u^T to the damping, u its unit direction at rest; the
+    cubic terms vanish at rest. `fixed_scale` multiplies k1 and d1 of the springs that touch
+    a fixed node, i.e. how stiffly the network is held by its surroundings (the environmental
+    property). Parts: node{i}, the (x, y) displacement of free node i."""
+    from ..linear import LinearBody
+    rg = dict(paper=PAPER, volterra=VOLTERRA, narma=NARMA)[ranges]
+    net = build(n_nodes, seed, ranges=rg)
+    free = np.flatnonzero(~net.fixed)
+    idx = {int(f): r for r, f in enumerate(free)}
+    nf = len(free)
+    K = np.zeros((2 * nf, 2 * nf))
+    D = np.zeros((2 * nf, 2 * nf))
+    for (i, j), k1, d1 in zip(net.edges, net.k1, net.d1):
+        e = net.pos0[j] - net.pos0[i]
+        e /= np.linalg.norm(e)
+        a = np.zeros(2 * nf)
+        if i in idx:
+            a[2 * idx[i]:2 * idx[i] + 2] = -e
+        if j in idx:
+            a[2 * idx[j]:2 * idx[j] + 2] = e
+        s = fixed_scale if (net.fixed[i] or net.fixed[j]) else 1.0
+        K += s * k1 * np.outer(a, a)
+        D += s * d1 * np.outer(a, a)
+    H = net.mass * np.eye(2 * nf)
+    J = np.zeros((1, 2 * nf))
+    for f in free:
+        J[0, 2 * idx[int(f)]] = net.w_in[f]
+    parts = {}
+    for r, f in enumerate(free):
+        C = np.zeros((2, 4 * nf))
+        C[0, 2 * r] = C[1, 2 * r + 1] = 1.0
+        parts[f"node{int(f)}"] = C
+    params = dict(n_nodes=n_nodes, seed=seed, fixed_scale=fixed_scale, sigma_T2=sigma_T2,
+                  ranges=ranges)
+    return LinearBody(H=H, D=D, K=K, inputs={"force": J}, parts=parts, sigma_T2=sigma_T2,
+                      name=f"hauser linear seed={seed}", params=params, build=hauser_linear)

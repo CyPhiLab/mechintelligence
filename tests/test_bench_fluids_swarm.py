@@ -32,14 +32,6 @@ def test_bird_is_stable_for_any_shoulder():
         assert body_acceleration_rms(b) > 0
 
 
-def test_one_agent_holds_less_than_the_network():
-    sw = bench.make("agents")
-    kw = dict(channel="common", sigma_a=0.1, t_window=2.0, fs=50.0, band_hz=2.0)
-    one = L.profile_bits(sw, "agent0", eps=1e-9, **kw)
-    whole = L.profile_bits(sw, **kw)
-    assert 0 < one < whole
-
-
 def test_every_registered_body_has_a_baseline():
     from mibook.bench import available
     from mibook.bench.baselines import table

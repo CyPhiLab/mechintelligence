@@ -92,9 +92,9 @@ So a longer-lived record costs only logarithmically more per unit of lifetime, a
 ## What this means for the map
 
 - *Transforming* is not a property of a body alone. It depends on how hard the body is
-  driven, which joins the input's band (from the
-  [comparison note](2026-11-25-comparison.qmd)) as a property of the ensemble of
-  environments.
+  driven, a property of the ensemble of environments. (An earlier version of this note
+  linked it to the input's band from the [comparison note](2026-11-25-comparison.qmd);
+  that result rested on an invented body and has been withdrawn.)
 - *Storing* in a multi-element body behaves like the single bit of @sec-memory, with
   interactions that blur the record when it is written. The finite-temperature hysteron
   picture predicts information, lifetime and cost together, which none of the mechanical

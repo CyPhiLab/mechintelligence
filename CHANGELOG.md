@@ -4,6 +4,10 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- The comparison note is redone on bodies from the literature: the leg, the Hauser network
+  linearized about rest (`hauser_linear`), and the C2 vibrissa. The invented tethered-agents
+  body is removed. Two network results weaken and the proposed axis of the input's band is
+  withdrawn; a dated correction in the note records the changes. The Raney chain is parked.
 - New benchmark body `bistable_lattice`: the chain of bistable spring elements of Nadkarni,
   Daraio and Kochmann (2014), with its dispersion relation, kink solution and a video demo.
 - The foil gains Theodorsen's exact function and an exact flutter solver, tested against

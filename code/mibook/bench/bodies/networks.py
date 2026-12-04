@@ -1,4 +1,7 @@
-"""Random mass-spring-damper networks: the standard body of morphological computation
+"""Test body, not from the literature (the benchmark network is `hauser_network`, and
+`hauser_linear` for linear measures).
+
+Random mass-spring-damper networks: the standard body of morphological computation
 and physical reservoir computing (Hauser et al. 2011; Nakajima 2020).
 
 Nodes sit at random points in the unit square, joined by the edges of a Delaunay

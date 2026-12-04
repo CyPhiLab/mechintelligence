@@ -23,18 +23,19 @@ def test_leg_empowerment_peaks_at_intermediate_stiffness(res):
     assert emp["SEA 3000"] > emp["rigid"] > emp["SEA 70"]
 
 
-def test_network_property_and_input_live_in_different_nodes(res):
+def test_network_input_measures_agree_and_the_hold_is_read_at_its_springs(res):
+    """Hauser network (linearized): window information and the DI rate rank the nodes alike;
+    the Fisher information about the hold is only weakly related to them."""
     names, rho = res["network"]["names"], res["network"]["rho"]
-    assert rho[names.index("bits"), names.index("fisher")] < -0.5
     assert rho[names.index("bits"), names.index("di")] > 0.9
-    assert rho[names.index("bits"), names.index("mc")] < 0.6        # snapshot readout differs
+    assert rho[names.index("bits"), names.index("mc")] > 0.7
+    assert abs(rho[names.index("bits"), names.index("fisher")]) < 0.4
 
 
-def test_agents_act_alike_but_perceive_differently(res):
-    rows = res["agents"]["rows"]
-    emp = np.array([r["emp"] for r in rows.values()])
-    bits = np.array([r["bits"] for r in rows.values()])
-    assert np.ptp(emp) < 1e-9 * emp.mean()                         # momentum: same for all
-    assert np.ptp(bits) > 0.05 * bits.mean()
-    names, rho = res["agents"]["names"], res["agents"]["rho"]
-    assert rho[names.index("bits"), names.index("di")] < 0          # the band decides who knows
+def test_vibrissa_force_and_contact_point_are_held_in_different_places(res):
+    names, rho = res["vibrissa"]["names"], res["vibrissa"]["rho"]
+    assert rho[names.index("bits"), names.index("fisher")] < -0.3
+    rows = res["vibrissa"]["rows"]
+    bits = {k: v["bits"] for k, v in rows.items()}
+    emp = {k: v["emp"] for k, v in rows.items()}
+    assert min(bits, key=bits.get) == "dof0" and max(emp, key=emp.get) in ("dof0", "dof23")

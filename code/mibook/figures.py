@@ -544,14 +544,14 @@ _MEASURE_LABEL = {"bits": "window info", "di": "DI rate", "te1": "one-step TE",
 
 
 def fig_compare(res=None):
-    """Spearman rank agreement between measures, in four families of linear benchmarks."""
+    """Spearman rank agreement between measures, in three families of linear benchmarks."""
     from matplotlib.colors import LinearSegmentedColormap
     from mibook.bench import compare
     res = compare.run() if res is None else res
     cmap = LinearSegmentedColormap.from_list("div", [C2, "#ffffff", C1])
-    fig, axes = plt.subplots(2, 2, figsize=(6.4, 6.0))
-    titles = {"legs": "leg designs (rotor)", "network": "network nodes",
-              "whisker": "whisker coordinates", "agents": "tethered agents"}
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.6))
+    titles = {"legs": "leg designs (rotor)", "network": "Hauser network nodes",
+              "vibrissa": "vibrissa coordinates"}
     for ax, (fam, r) in zip(axes.ravel(), res.items()):
         names, rho = r["names"], r["rho"]
         ax.imshow(rho, cmap=cmap, vmin=-1, vmax=1)

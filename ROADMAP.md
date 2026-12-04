@@ -49,7 +49,7 @@ the findings recorded here.
    are not in the collection. The Ljung-Whittle link moves to item 4; the D-optimal
    correspondence needs only a careful statement.
 2. First comparison study (T12): every measure, at the book's resolution, on the linear
-   benchmarks (legs, network, whisker, tethered agents). Where do the measures rank designs and parts
+   benchmarks (legs, Hauser network, vibrissa; redone 2026-12-04 without invented bodies). Where do the measures rank designs and parts
    alike, and where do they part? Test the draft axes against the results. *First pass done
    2026-11-25* ([comparison note](notes/2026-11-25-comparison.qmd)); to do: other seeds and
    input levels.
@@ -341,7 +341,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     model on the raw input does not (normalized test errors 0.04-0.28 against 2.0 and
     1.03). The paper prints no errors for the recurrent networks, so this is the
     reproduction available. The paper's numerical results (feedforward filter bank, robot
-    arm) are not ported. The linear `network` stays for the comparison note.
+    arm) are not ported. The comparison note now uses `hauser_linear`, the network linearized about rest; the old linear `network` is a test body.
   - *Rimless wheel, awaiting the video check:* `rimless_wheel` (renamed from `walker`)
     follows McGeer (1990, Sect. 2.1) with rotational inertia. It reproduces his worked
     example (slope 0.02, leg 0.5 m, sigma 0.75: eta 0.90, 0.36 m/s); the simulated wheel
@@ -384,11 +384,11 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     points to beam geometry not given in the paper. Not an active validation benchmark;
     resume only with the element drawing or the authors' V(x, d). Nadkarni et al. (2014) is
     the bistable-chain benchmark.
-  - *To remove:* `agents` (tethered agents), an invented body; the comparison study is to be
-    moved to literature bodies without it (author, 2026-12-04).
+  - *Removed 2026-12-04:* `agents` (tethered agents), an invented body. The comparison study
+    now uses the leg, the Hauser network (`hauser_linear`) and the vibrissa.
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
-  - *Test bodies, not from the literature:* `ladder_arm`, `agents`, `bird` (old suspension
+  - *Test bodies, not from the literature:* `ladder_arm`, `network` (old random network), `bird` (old suspension
     model), `whisker` (old beam), `pendulum` (kept as a test body; the instability note now uses `gull_glider`),
     `bistable_chain` (nonlinear-comparisons note), `gripper` (until the Fin Ray model),
     `many_legged` (side-view model; the MuJoCo robot is parked).
@@ -454,13 +454,15 @@ written up.
   per unit force falls in the resonance band. The bird's shoulder perceives gusts equally at
   every stiffness (proved). `tests/test_bench_regimes.py`;
   [note](notes/2026-11-25-holding-acting-paying.qmd).
-- **2026-11-25.** Measures compared on four families of linear benchmarks: measures about
-  the contact force rank leg designs identically while $\mathrm{MC}_W$ reverses them; memory
-  capacity ranks network nodes unlike window information (0.35); the nodes that hold the
-  input hold least about the anchors ($-0.79$); the motor's empowerment over the foot peaks at
-  intermediate series stiffness; every member of the tethered-agent network acts alike on its mean while
-  perceiving differently; and the input's band can reverse which member knows most (a new
-  axis). `tests/test_bench_compare.py`; [comparison note](notes/2026-11-25-comparison.qmd).
+- **2026-11-25, redone 2026-12-04.** Measures compared on three families of linear
+  benchmarks (the leg, the Hauser network linearized, the C2 vibrissa): measures about the
+  contact force rank leg designs identically while $\mathrm{MC}_W$ reverses them; the motor's
+  empowerment over the foot peaks at intermediate series stiffness; on the network the
+  measures about the input largely agree (memory capacity against window information 0.80)
+  and the hold is read at the springs to the fixed nodes; along the vibrissa the force and
+  the contact point are held in different places ($-0.46$). Withdrawn with the invented
+  bodies: the 0.35 and $-0.79$ of the first network, and the input's band as a new axis.
+  `tests/test_bench_compare.py`; [comparison note](notes/2026-11-25-comparison.qmd).
 - **2026-11-25.** Four links from the literature checked: with the whole state observed, the
   book's information about a white force is accumulated one-step transfer entropy and equals
   directed information; for a part, one-step transfer entropy misses nearly everything

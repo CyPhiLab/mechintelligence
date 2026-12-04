@@ -10,47 +10,50 @@ is not the same. Computed at the book's resolution on the same bodies, do the me
 different approaches pick out the same designs and the same parts, and where they
 disagree, which axis of the draft map explains it?
 
-**Short answer.** The measures agree where they ask the same question and part ways along
-the axes of the map, plus one axis the map lacked.
+**Short answer.** The measures agree where they ask the same question about the same thing,
+and separate along two axes of the map: what the measure is about, and which way the
+channel runs.
 
 - *About what.* Across leg designs, every measure about the contact force ranks the designs
   identically: stiffer series springs give the rotor more. Zahedi and Ay's
   $\mathrm{MC}_W$ ranks them in exactly the reverse order, because it measures the body's
-  memory of its own state, which a soft spring increases. In a network, the nodes that hold
-  the most about the input force hold the least about the stiffness of the anchors
-  (rank correlation $-0.79$).
-- *Snapshot or history.* Memory capacity, which a linear readout gets from one snapshot,
-  ranks the nodes of a network differently from the information in a window of their
-  history (rank correlation 0.35).
+  memory of its own state, which a soft spring increases. Along the vibrissa, the
+  coordinates that hold most about the contact force are not those that hold most about
+  where the contact is (rank correlation $-0.46$).
 - *Direction.* Empowerment, where an actuator at the part acts on the contact, is not the
   same as holding information about the contact. On the leg the motor's empowerment over
   the foot peaks at an intermediate series stiffness, while what the rotor holds keeps
-  rising. In a network of tethered agents every member has exactly the same empowerment
-  over the network's mean position, while members differ in what they hold about a force on
-  the network.
-- *The input's band, a new axis.* In the agent network, which member holds the most depends on the
-  frequencies of the environment: a slow push and a broadband one rank the members almost
-  oppositely.
+  rising. Along the vibrissa, empowerment is largest at the base angle, which holds the
+  least about the force, and at the tip.
+- *Snapshot or history.* On the Hauser network a single snapshot and a window of history
+  rank the nodes similarly (0.80); the separation seen on an earlier, invented network
+  (0.35) does not carry over.
 
-::: {.callout-warning appearance="simple" title="Correction, 2026-11-27"}
-The fourth family was first called a swarm. It is a linear network of agents, each tethered
-to its own set point and coupled to its neighbours by springs and dampers, with none of
-the collective dynamics of a swarm. It is renamed *tethered agents* (`agents`). A swarm
-benchmark built on a published model (swarmalators) now exists separately. The results for
-this family are unchanged; only the name and its claim are.
+::: {.callout-warning appearance="simple" title="Correction, 2026-12-04"}
+The first version of this note used four families, two of them invented: a random spring
+network and a network of "tethered agents" (masses tied to anchors and to their neighbours
+by springs). Following the rule that benchmarks come from the literature, the study now
+uses the book's leg, the network of Hauser et al. (2011) linearized about rest, and the C2
+rat vibrissa of Quist and Hartmann (2012). The leg results are unchanged. Two network
+results became weaker: memory capacity against window information went from 0.35 to 0.80,
+and the information about the input against the Fisher information about the network's
+hold went from $-0.79$ to $-0.24$. The claim that the input's band can reverse which part
+knows most rested on the tethered agents alone and is withdrawn, together with the
+proposition about their empowerment.
 :::
 
 ## Setting
 
-Four families of linear benchmarks from `mibook.bench`, each a set of items to rank:
+Three families from `mibook.bench`, each a set of items to rank:
 
 | Family | Items | Environment input | Property |
 |:--|:--|:--|:--|
 | Leg | rigid and SEA designs ($k_s$ from 70 to $10^5$), read at the rotor | contact force | none |
-| Network | the 20 nodes of one random spring network | force on the top node | anchor stiffness |
-| Whisker | seven coordinates from base to tip | contact force at 7 cm | contact point |
-| Tethered agents | the 12 members of one network | a force on every member | tether stiffness |
+| Hauser network | the 28 free nodes of one network (Hauser et al. 2011, linearized) | horizontal force on the input nodes | stiffness of the springs to the two fixed nodes |
+| Vibrissa | the base angle and six deflections from 5.8 mm to the tip | contact force at 60% of the length | contact point |
 
+The network moves below 2 Hz and is sampled at 50 Hz with a 2 Hz input band; the vibrissa's
+first mode is near 60 Hz and it is sampled at 4 kHz with a 200 Hz band, as the leg is.
 Every body carries its own thermal noise at the declared resolution (@sec-langevin). For
 each item the study computes:
 
@@ -69,7 +72,7 @@ correlation). Code: `mibook.bench.compare`.
 
 ```{python}
 #| label: fig-compare
-#| fig-cap: "How the measures rank the items of each family (Spearman correlation; blue agrees, orange reverses). A measure that is the same for every item is left out: MC$_W$ outside the leg family, empowerment for the tethered agents."
+#| fig-cap: "How the measures rank the items of each family (Spearman correlation; blue agrees, orange reverses). A measure that is the same for every item is left out: MC$_W$ outside the leg family."
 from mibook import figures
 figures.fig_compare();
 ```
@@ -88,64 +91,41 @@ designs correctly but is tiny ($10^{-7}$ to $10^{-2}$ bits per sample against 0.
 for the directed-information rate), for the reason given in the landscape note: at
 4 kHz consecutive samples of a part are nearly equal.
 
-**Network nodes: what is held depends on what is asked.** The window information, the
-directed-information rate, the capacity and empowerment agree closely (rank correlations
-0.93 to 0.98). Memory capacity does not (0.35 with window information). It is read from a
-single snapshot by a linear readout and saturates at one per mode, so it measures how many
-independent echoes a node keeps, not how much it knows. The Fisher information about the
-anchor stiffness is highest at the nodes nearest the anchors and lowest near the input,
-the reverse of the information about the input force ($-0.79$). A body does not hold "more"
-or "less" information in general: different parts hold different properties.
+**Hauser network: the measures about the input largely agree.** Across the 28 free nodes,
+window information runs from 0.6 to 48.8 bits. The directed-information rate ranks the
+nodes almost as window information does (0.96), and the snapshot measures, capacity and
+empowerment follow at 0.79 to 0.85. Memory capacity, which a linear readout gets from one
+snapshot and which saturates at one per mode, ranks the nodes much as the history does
+here, unlike on the invented network of the first version. The Fisher information about the
+stiffness of the network's hold is largest at the nodes joined to a fixed node (median 0.85
+against 0.067 elsewhere; the six largest values are all at such nodes) and is only weakly
+related to the information about the input ($-0.24$).
 
-**Whisker: the contact point is read near the base.** Along the beam, the information about
-the force peaks at mid-length, near the contact. The Fisher information about where the
-contact is runs the other way from the snapshot measures ($-0.64$): it is largest between
-the base and the middle of the beam and smallest near the tip. The base, where an animal's
-follicle sits, holds nearly as much about the contact point as the best coordinate.
-
-**Tethered agents: acting alike, perceiving differently.** Every member has the same
-empowerment over the network's mean position (2.07 bits). @prp-swarm-act shows why. What
-members hold about a force on the whole network differs, and which member holds the most depends on the input's
-band. For a slow push (below 2 Hz), the window information ranks the members one way; for
-broadband input, the directed-information rate ranks them almost oppositely
-($-0.94$ against the snapshot measures). Weakly connected members move freely at high
-frequency and see broadband forces best. Well connected members average with their
-neighbours and see slow forces best.
-
-::: {#prp-swarm-act name="Every member acts on the mean alike"}
-Let each member have the same mass $m$, tether $k_0$ and drag $b_0$, and let the members be
-coupled by springs and dampers that act between pairs. Then the channel from a force on any
-one member to the sum of the members' positions along that direction is the same for every
-member.
-:::
-
-::: {.proof}
-Let $X$ be the sum of the positions along the force. Each pairwise coupling exerts equal and
-opposite forces on its two members, so it drops out of the sum, and
-$m\ddot X=-k_0X-b_0\dot X+f_i+\Xi$, where $f_i$ is the force on member $i$ and $\Xi$ is the
-sum of the thermal forces. The thermal forces of the pairwise dampers also cancel in pairs,
-so $\Xi$ comes from the tethers' drag alone and does not depend on $i$. The equation for $X$
-is therefore the same whichever member is pushed.
-:::
+**Vibrissa: the force and the contact point are held in different places.** Along the
+whisker, the information about the force peaks near the contact, at 23 mm of 35, and is
+smallest at the base angle. Window information, memory capacity, snapshot information and
+capacity rank the seven coordinates identically. The Fisher information about where the
+contact is runs the other way ($-0.46$): it is largest at 6 to 12 mm from the base and again
+at the tip, and smallest near the contact. Empowerment, an actuator at the coordinate
+acting on the contact point, is largest at the base angle, where the information about the
+force is smallest, and at the tip.
 
 ## What this changes in the map
 
-The results support four axes of the draft map and add a fifth.
+The results support three axes of the draft map.
 
 - **About what** separates $\mathrm{MC}_W$ (the body's own state) from the measures about
-  the force, and the anchor stiffness from the input force.
-- **Snapshot or history** separates memory capacity and snapshot information from the
-  window measures, and one-step transfer entropy from the directed-information rate.
-- **Who reads it**: memory capacity is limited by its linear readout and saturates where
-  information does not.
-- **Direction**: empowerment differs from holding on the leg, and is uniform where holding is
-  not in the agent network.
-- **New: the input's band**, or more generally the ensemble of environments a body is asked
-  about. The same body can rank its parts oppositely for slow and for fast environments, so
-  any statement that one part "knows more" needs the band attached, as the book already
-  requires for masses and dampings.
+  the force, and on the vibrissa the contact point from the contact force.
+- **Direction**: empowerment differs from holding on the leg and along the vibrissa.
+- **Snapshot or history** separates one-step transfer entropy from the directed-information
+  rate on every family; on the Hauser network it separates memory capacity from window
+  information only weakly.
 
-*What is not settled here.* The study uses one network, one whisker and one agent network, and one
-setting of each input; the patterns should be checked across seeds and input levels before
-they are stated as general. The empowerment result on the leg, a peak at intermediate
-stiffness, is the starting point for the next study (priority 3 of the roadmap).
+The earlier proposal of a new axis, the input's band, is withdrawn: on the literature bodies
+the slow-band and broadband measures rank the items alike (0.96 on the network, 0.61 on the
+vibrissa). Whether the band matters is left open until a body from the literature shows it.
+
+*What is not settled here.* The study uses one network, one vibrissa and one setting of each
+input; the patterns should be checked across seeds and input levels before they are stated
+as general. The empowerment result on the leg, a peak at intermediate stiffness, is the
+starting point for the next study (priority 3 of the roadmap).

@@ -2,7 +2,7 @@
 the book's resolution on the same linear bodies (thread T12).
 
 A *family* is a set of items that should be ranked against each other: designs of a leg,
-nodes of a network, parts of a whisker, members of a network of tethered agents. For each item every measure
+nodes of a network, parts of a whisker. For each item every measure
 is computed, and the measures are compared by how they rank the items (Spearman
 correlation), since their units differ.
 
@@ -50,32 +50,32 @@ class Family:
 
 
 def families() -> list[Family]:
+    """Three families, each from the book or a published model: designs of the book's leg,
+    nodes of the Hauser et al. (2011) network (linearized about rest), and coordinates along
+    the C2 rat vibrissa of Quist and Hartmann (2012). Sampling rate and band follow each
+    body's own time scale: the network moves below 2 Hz, the vibrissa's first mode is near
+    60 Hz."""
     legs = [("rigid", make("rigid"), "rotor")] + [
         (f"SEA {ks:g}", make("sea", ks=ks), "rotor") for ks in (70.0, 200.0, 1e3, 3e3, 1e4, 1e5)]
-    net = make("network")
-    nodes = [(f"node{i}", net, f"node{i}") for i in range(net.params["n_nodes"])]
-    w = make("whisker")
-    n = w.H.shape[0]
+    net = make("hauser_linear")
+    nodes = [(name, net, name) for name in net.parts]
+    v = make("vibrissa")
+    n = v.H.shape[0]
     beam_parts = []
-    for i in (0, 3, 7, 11, 15, 19, 23):                    # base angle, then displacements
+    for i in (0, 3, 7, 11, 15, 19, 23):                    # base angle, then deflections
         C = np.zeros((1, 2 * n))
         C[0, i] = 1.0
-        beam_parts.append((f"dof{i}", w, C))
-    sw = make("agents")
-    agents = [(f"agent{i}", sw, f"agent{i}") for i in range(sw.params["n_agents"])]
+        beam_parts.append((f"dof{i}", v, C))
     return [
         Family("legs", legs, "force", 4000.0, 1e4, 100.0, 0.085, 100.0, 40,
                note="designs of the leg; part = rotor"),
-        Family("network", nodes, "force", 1000.0, 1.0, 1.0, 0.5, 20.0, 100,
-               fisher=("k_anchor", dict(band_hz=50.0, n_w=600)),
-               note="nodes of one random network; property = anchor stiffness"),
-        Family("whisker", beam_parts, "force", 4000.0, 1e-6, 1e-3, 0.085, 100.0, 100,
-               fisher=("contact", dict(log=False, channel="force", level=1e-8, band_hz=200.0,
+        Family("network", nodes, "force", 50.0, 1.0, 1.0, 10.0, 2.0, 100,
+               fisher=("fixed_scale", dict(band_hz=2.0, n_w=600)),
+               note="free nodes of the Hauser network; property = stiffness of its hold"),
+        Family("vibrissa", beam_parts, "force", 4000.0, 1e-12, 1e-8, 0.085, 200.0, 100,
+               fisher=("contact", dict(log=False, channel="force", level=1e-14, band_hz=400.0,
                                        n_w=600)),
-               note="coordinates along the beam; property = contact point (through the force)"),
-        Family("agents", agents, "common", 50.0, 0.01, 0.1, 2.0, 2.0, 100,
-               fisher=("k_0", dict(band_hz=5.0, n_w=600)),
-               note="members of one network of tethered agents; property = tether stiffness"),
+               note="coordinates along the vibrissa; property = contact point (through the force)"),
     ]
 
 

@@ -54,6 +54,10 @@ def _rows(rng):
     kk = (tk > 20) & (tk < 55)
     yield "bistable_lattice", "kink speed after a kick of 6 at node 1 (dimensionless; sound speed sqrt(10))", \
         float(np.polyfit(tk[kk], lead[kk], 1)[0])
+    hl = make("hauser_linear")
+    yield "hauser_linear", "bits about the input force (2 Hz band, 10 s), node 2 / whole", (
+        L.profile_bits(hl, "node2", t_window=10.0, fs=50.0, band_hz=2.0, sigma_a=1.0, eps=1e-9),
+        L.profile_bits(hl, t_window=10.0, fs=50.0, band_hz=2.0, sigma_a=1.0))
     w = make("whisker")
     I = L.fisher_rate(w, "contact", "follicle", log=False, channel="force", level=1e-8, band_hz=200)
     yield "whisker", "contact-point error after 1 s, from the follicle (mm)", 1e3 / np.sqrt(I)
@@ -120,10 +124,6 @@ def _rows(rng):
     cl = L.mirror_stabilize(make("pendulum", k=5.0), "motor")
     yield "pendulum", "weak spring: least data rate (bits/s) / control power of the canonical stabilizer", (
         cl.min_data_rate, cl.control_power)
-    sw = make("agents")
-    kw = dict(channel="common", sigma_a=0.1, t_window=2.0, fs=50.0, band_hz=2.0)
-    yield "agents", "bits about a common force, one agent / whole network", (
-        L.profile_bits(sw, "agent0", eps=1e-9, **kw), L.profile_bits(sw, **kw))
 
 
 def table(seed: int = 0) -> list[tuple[str, str, object, float]]:
