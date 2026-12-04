@@ -19,6 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 physics = [
     "mujoco>=3.2",
+    "jax>=0.4",
 ]
 
 [dependency-groups]

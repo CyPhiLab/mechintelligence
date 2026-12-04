@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- Shan et al. (2015) tilted-beam element and multistable assembly (work in progress): the
+  SI's energy tables, a 2D finite-element model of the beam and the rows-in-series
+  assembly. The FE model does not yet reproduce the tables. JAX joins the physics extra.
 - Curved-beam bistable element after Qiu, Lang and Slocum (2004): their mode-superposition
   analysis and a discretized nonlinear beam that reproduces it, with a video demo.
 - The Nakajima arm as a discretized rigid-body model in MuJoCo (work in progress; it does

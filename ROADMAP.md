@@ -401,6 +401,11 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     and a discretized nonlinear beam. The analysis reproduces Eqs. 39-44; the beam
     reproduces the analysis with higher modes (f_top within 1%, zero crossings within
     0.01 h). It is the building block for the multistable assemblies of Shan et al. (2015).
+  - *Shan tilted beam and assembly, work in progress (2026-12-04):* `bodies/shan.py` holds
+    SI Tables I and II (`data/shan2015/tables.csv`), a 2D plane-strain FE of the tilted
+    strip (Q1/P0, neo-Hookean, JAX derivatives) and the rows-in-series assembly of SI Eqs.
+    S5-S9. Not yet a reproduction: Fig. 2c leaves the shape of the beam's ends open, and
+    neither reading matches the tables (findings log).
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `network` (old random network), `bird` (old suspension
@@ -430,6 +435,16 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-04.** Shan et al. (2015) tilted beam, 2D FE with the SI's material and loading.
+  With square ends (a rectangle clamped on its end faces), the bistable region matches
+  Tables I and II at the four converged points checked, and E_in is 0.78-0.84 of Table I.
+  E_out is 0.2-4.8 times Table II. With ends cut by the horizontal layers, the bistable
+  region starts 5-10 deg higher in theta, and E_in at (theta + 5, t/L) matches Table I at
+  (theta, t/L) within 2-6% for theta = 35-40. Table II's values sit near multiples of
+  3.85e-4, so its small entries are coarse. The printed fit S4 is unusable beyond about
+  2.3 mm because its coefficients are rounded; its peak (0.371 N, x8 = 2.97 N) agrees
+  with the measured row collapse force of about 3.1 N. Mesh not converged (40 x 4); some
+  runs fail to converge in Newton. `tests/test_bench_shan.py` pins the present state.
 - **2026-12-04.** Qiu et al. (2004) curved beam at Q = 10, centre rotation held: a
   discretized nonlinear beam (80 segments, no modal truncation) gives f_top = 738 and
   f_bot = 366 E I h / l^3 against 743 and 369 from Qiu's analysis with higher modes (printed
