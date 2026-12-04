@@ -364,6 +364,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     the state-space model uses are within 0.015 of it; the model's flutter speed is within
     1% of the exact-Theodorsen flutter determinant (9.08 against 9.16 m/s, default section).
     An unchecked flutter number credited to Hodges and Pierce was removed.
+  - *Bistable lattice, awaiting the video check:* `bistable_lattice` is the chain of
+    Nadkarni, Daraio and Kochmann (2014), bistable from its spring geometry. It reproduces
+    their double well (Eq. 8, Eq. 16), the discrete dispersion relation (Eq. 20), the small-
+    amplitude wavelength, and a subsonic kink whose profile follows their Eq. 63 (RMS 0.03).
+    Two printed equations disagree with their own definitions: Eq. 64 differs from the
+    integral of Eq. 63 by a factor 2/sqrt(1 + d^2), and the bracket of Eq. 69 has the wrong
+    sign; the code uses the definitions and the tests record both.
   - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow);
     a mechanical-memory benchmark from a published hysteron system (candidates: Bense and
     van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain.

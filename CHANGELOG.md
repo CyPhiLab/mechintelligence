@@ -4,6 +4,8 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New benchmark body `bistable_lattice`: the chain of bistable spring elements of Nadkarni,
+  Daraio and Kochmann (2014), with its dispersion relation, kink solution and a video demo.
 - The foil gains Theodorsen's exact function and an exact flutter solver, tested against
   his Table II; the bistable chain gains tests of its critical force and return-point
   memory.

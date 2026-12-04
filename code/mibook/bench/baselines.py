@@ -46,6 +46,14 @@ def _rows(rng):
     vr = Vibrissa().push(0.6 * 0.035, np.radians(5))
     yield "vibrissa", "C2 vibrissa, 5 deg push at 60% length: base axial, transverse force (N), moment (N m)", (
         vr["Fx"], vr["Fy"], vr["Mz"])
+    from .bodies.bistable_lattice import NadkarniChain
+    v0 = np.zeros(200)
+    v0[0] = 6.0
+    tk, Uk = NadkarniChain(n=200).run(60, dt=0.005, v0=v0, every=20)
+    lead = np.array([np.max(np.flatnonzero(u > 1.0), initial=-1) for u in Uk])
+    kk = (tk > 20) & (tk < 55)
+    yield "bistable_lattice", "kink speed after a kick of 6 at node 1 (dimensionless; sound speed sqrt(10))", \
+        float(np.polyfit(tk[kk], lead[kk], 1)[0])
     w = make("whisker")
     I = L.fisher_rate(w, "contact", "follicle", log=False, channel="force", level=1e-8, band_hz=200)
     yield "whisker", "contact-point error after 1 s, from the follicle (mm)", 1e3 / np.sqrt(I)

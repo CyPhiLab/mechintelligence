@@ -933,12 +933,55 @@ def vibrissa(path):
     return _write(fig, update, path)
 
 
+def bistable_lattice(path):
+    """Nadkarni, Daraio and Kochmann (2014) chain (d = 1, K_r = 10): the first mass is kicked,
+    snaps to its other well, and a kink runs down the chain. Top: the first 40 cells drawn
+    as masses on their inclined spring pairs. Bottom: displacement of every cell over time."""
+    from .bodies.bistable_lattice import NadkarniChain
+    n, T = 120, 40.0
+    ch = NadkarniChain(n=n)
+    v0 = np.zeros(n)
+    v0[0] = 6.0
+    t, U = ch.run(T, dt=0.005, v0=v0, every=max(1, int(T / 0.005 / N_FRAMES)))
+    t, U = t[:N_FRAMES], U[:N_FRAMES]
+    fig = plt.figure(figsize=(7.2, 5.6))
+    ax = fig.add_axes([0.03, 0.55, 0.94, 0.38])
+    ax2 = fig.add_axes([0.1, 0.08, 0.86, 0.38])
+    m_show, a = 40, 3.0                   # cells shown; spacing in units of L
+    ax.set_xlim(-1, m_show * a + 3)
+    ax.set_ylim(-1.6, 1.6)
+    ax.axis("off")
+    ax.plot([-1, m_show * a + 3], [1.0, 1.0], color=INK2, lw=2)
+    ax.plot([-1, m_show * a + 3], [-1.0, -1.0], color=INK2, lw=2)
+    springs = [ax.plot([], [], color=INK2, lw=0.8)[0] for _ in range(m_show)]
+    dots = ax.scatter(np.arange(m_show) * a, np.zeros(m_show), s=18, zorder=3)
+    _label(ax, "bistable chain (Nadkarni, Daraio and Kochmann 2014): first mass kicked; "
+               "blue: first well, orange: snapped")
+    im = ax2.imshow(U.T, aspect="auto", origin="lower", extent=[0, t[-1], 0, n], cmap="viridis",
+                    vmin=-0.5, vmax=2.5)
+    ax2.set_xlabel("time (units of sqrt(m/k1))", fontsize=8)
+    ax2.set_ylabel("cell", fontsize=8)
+    ax2.tick_params(labelsize=7)
+    cursor = ax2.axvline(0, color="w", lw=0.8)
+
+    def update(k):
+        u = U[k][:m_show]
+        xs = np.arange(m_show) * a + u
+        for i, sp in enumerate(springs):
+            anchor = i * a + 1.0          # rails attach a distance L ahead of the rest point
+            sp.set_data([anchor, xs[i], anchor], [1.0, 0.0, -1.0])
+        dots.set_offsets(np.stack([xs, np.zeros(m_show)], 1))
+        dots.set_color([C2 if ui > 1 else C1 for ui in u])
+        cursor.set_xdata([t[k]] * 2)
+    return _write(fig, update, path)
+
+
 DEMOS = dict(legs=legs, network=network, whisker=whisker, agents=agents, soft_arm=soft_arm,
              bistable_chain=bistable_chain, hopper=hopper, gripper=gripper,
              rimless_wheel=rimless_wheel, many_legged=many_legged, foil=foil, bird=bird, pendulum=pendulum,
              swarmalators=swarmalators, hauser_network=hauser_network,
              gull_glider=gull_glider, walker=walker,
-             vibrissa=vibrissa)
+             vibrissa=vibrissa, bistable_lattice=bistable_lattice)
 
 
 def render(outdir, names=None):
