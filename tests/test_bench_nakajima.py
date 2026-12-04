@@ -63,3 +63,14 @@ def test_limit_cycles_are_attracting():
     a = nk.limit_cycle(nk.quadratic_cycle, [0.01, 0.0], 5000)[-1000:]
     b = nk.limit_cycle(nk.quadratic_cycle, [2.0, 2.0], 5000)[-1000:]
     assert np.isclose(np.abs(a).max(), np.abs(b).max(), rtol=1e-3)
+
+
+def test_arm_rest_and_drive():
+    pytest.importorskip("mujoco")
+    arm = nk.NakajimaArm()
+    L = arm.run(np.zeros(50))
+    # At rest the 80 springs sit at their rest lengths (about H = 0.02 m).
+    assert L.shape == (50, 80)
+    assert np.allclose(L, arm.model.tendon_lengthspring[:, 0], atol=1e-9)
+    L = arm.run(15 / 0.2 * nk.input_signal(np.arange(1000)))
+    assert np.all(np.isfinite(L)) and L.std(0).max() > 1e-5

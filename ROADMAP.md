@@ -390,9 +390,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     targets, trial protocol and linear-regression baseline of Nakajima et al. (2013,
     Front. Comput. Neurosci.). It reproduces the baseline column of Table 2 within 15%
     and the target ranges of Fig. 4C. The printed Volterra scale A = 0.0001 contradicts
-    both; A = 0.001 agrees with both and is the default. The arm (20 compartments) waits
-    on Kang et al. 2011 (IROS) and Kang et al. 2012 (Comput. Math. Appl. 64:1004-1016),
-    which hold the ceiling-plane mass, inertia and joint geometry that the 2013 paper omits.
+    both; A = 0.001 agrees with both and is the default. The arm is a discretized
+    rigid-body model in MuJoCo (`NakajimaArm`, not registered): 20 plates on two hinges
+    each, the 80 longitudinal springs as spatial tendons, the paper's drag and lift. It does
+    not reproduce Table 2 yet (findings log). The missing values (ceiling mass and
+    inertia, reference area, rho_o) are in Kang et al. 2011 (IROS) and Kang et al. 2012
+    (Comput. Math. Appl. 64:1004-1016), requested from the user.
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `network` (old random network), `bird` (old suspension
@@ -422,6 +425,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-04.** The MuJoCo version of the Nakajima arm, with the parameters the 2013 paper
+  prints and stated stand-ins for the rest, moves about four times more than the paper's
+  arm: at R = 60 its spring lengths span 0.010-0.033 m against 0.018-0.022 m in Fig. 4B.
+  Its readout beats the linear regressor by factors of 1.0, 2.0 and 1.2 on the three tasks
+  (Table 2: 5.5, 134 and 10), and its error grows with R from R = 5 to 60, where Fig. 5A
+  shows the error falling from R = 15 to about 45-60. One trial each; not tuned. Not yet a
+  benchmark.
 - **2026-12-04.** Nakajima et al. (2013), Eq. 22 prints the Volterra scale A = 0.0001. That
   value gives a target ten times smaller than Fig. 4C plots and a linear-regressor MSE
   about 100 times below Table 2. A = 0.001 matches both (MSE 8.2e-4 against 9.28e-4).
