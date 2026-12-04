@@ -386,6 +386,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     the bistable-chain benchmark.
   - *Removed 2026-12-04:* `agents` (tethered agents), an invented body. The comparison study
     now uses the leg, the Hauser network (`hauser_linear`) and the vibrissa.
+  - *Nakajima, task layer only (2026-12-04):* `bodies/nakajima.py` holds the input,
+    targets, trial protocol and linear-regression baseline of Nakajima et al. (2013,
+    Front. Comput. Neurosci.). It reproduces the baseline column of Table 2 within 15%
+    and the target ranges of Fig. 4C. The printed Volterra scale A = 0.0001 contradicts
+    both; A = 0.001 agrees with both and is the default. The arm (20 compartments) waits
+    on Kang et al. 2011 (IROS) and Kang et al. 2012 (Comput. Math. Appl. 64:1004-1016),
+    which hold the ceiling-plane mass, inertia and joint geometry that the 2013 paper omits.
   - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
     not published, so the MuJoCo model cannot be checked against them.
   - *Test bodies, not from the literature:* `ladder_arm`, `network` (old random network), `bird` (old suspension
@@ -414,6 +421,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
+
+- **2026-12-04.** Nakajima et al. (2013), Eq. 22 prints the Volterra scale A = 0.0001. That
+  value gives a target ten times smaller than Fig. 4C plots and a linear-regressor MSE
+  about 100 times below Table 2. A = 0.001 matches both (MSE 8.2e-4 against 9.28e-4).
+  With it, the regressor's MSEs over 20 trials are 9.3e-7, 4.8e-4 and 8.2e-4 against the
+  printed 1.01e-6, 5.05e-4 and 9.28e-4. Pinned by `tests/test_bench_nakajima.py`.
 
 - **2026-11-27.** Many-legged robot (MuJoCo, after Chong et al. 2023): flat-ground speed
   grows with the number of modules N (0.18 m/cycle at N = 3 to 0.37 at N = 8), against the

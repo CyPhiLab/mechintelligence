@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- Task layer of the Nakajima et al. (2013) soft-arm reservoir benchmark: input, the three
+  emulation targets, the trial protocol and the linear-regression baseline, tested against
+  Table 2 and Fig. 4. The arm model waits on Kang et al. (2011, 2012).
 - The comparison note is redone on bodies from the literature: the leg, the Hauser network
   linearized about rest (`hauser_linear`), and the C2 vibrissa. The invented tethered-agents
   body is removed. Two network results weaken and the proposed axis of the input's band is
