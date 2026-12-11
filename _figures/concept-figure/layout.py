@@ -44,7 +44,7 @@ b = ['<defs><filter id="glow" x="-20%" y="-50%" width="140%" height="200%">'
 g = ['<g filter="url(#glow)">']
 for i in range(len(segs) - 1):
     (ax, ay), (bx, by) = segs[i], segs[i + 1]
-    w = 70 * s * (1.0 - 0.6 * i / len(segs)) * 2.0
+    w = 120 * (1.0 - 0.6 * i / len(segs))     # canvas units, wider near the base like the body
     g.append(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="#18a7b8" '
              f'stroke-opacity="{0.6 * info(i) ** 1.5:.2f}" stroke-width="{w:.1f}" stroke-linecap="round"/>')
 g.append("</g>")
