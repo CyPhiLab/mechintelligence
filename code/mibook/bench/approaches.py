@@ -15,12 +15,20 @@ L = h(X) - h(Y) + E log|det J| has the entropy change h(Y) - h(X) = log|det J| c
 Jacobian term exactly. The book, by contrast, adds noise of a declared size to the output.
 Its bits at high signal-to-noise ratio split into a part that is the same for every design
 and a design part that is this same log-determinant, measured in the noise metric.
+
+Sinha and Vaidya (2018) define the information transfer from a coordinate x1 to a
+coordinate y over one step as H(y' | y) - H_{x1 frozen}(y' | y): the uncertainty of y's next
+value given its present, minus the same uncertainty when x1 is held fixed (its term removed
+from the dynamics). Their Theorem 7 gives it in closed form for x' = A x + sigma xi; here the
+noise is the sampled body's own Q_d. Their n-step version, summed, is the entropy of a
+stretch of y minus its entropy with x1 frozen over that stretch.
 """
 from __future__ import annotations
 
 import dataclasses
 
 import numpy as np
+import scipy.linalg as sla
 
 from . import linear as L
 
@@ -127,3 +135,125 @@ def compare_family(fam) -> dict:
             share=split["bits"] / whole["bits"], k=split["k"],
             design_part=split["design_bits"], design_whole=whole["design_bits"])
     return rows
+
+
+# -- Sinha and Vaidya: information transfer by freezing ----------------------------------
+
+def _cond_cov(S: np.ndarray, a, b) -> np.ndarray:
+    """Covariance of the coordinates a given the coordinates b, for a Gaussian with
+    covariance S (the Schur complement)."""
+    Saa = S[np.ix_(a, a)]
+    if not len(b):
+        return Saa
+    return Saa - S[np.ix_(a, b)] @ np.linalg.solve(S[np.ix_(b, b)], S[np.ix_(b, a)])
+
+
+def sv_transfer(Ad: np.ndarray, Qd: np.ndarray, S: np.ndarray, src, dst) -> float:
+    """Sinha and Vaidya's one-step information transfer from the state coordinates `src` to
+    the coordinates `dst`, in bits, for x' = Ad x + w, w ~ N(0, Qd), with x ~ N(0, S).
+
+    Their Eq. 16 with the noise covariance Qd in place of sigma^2 I:
+        T = 1/2 log det(A_yx S_{x|y} A_yx^T + Q_yy) / det(A_yx2 S_{x2|y} A_yx2^T + Q_yy),
+    where y = dst, x = every other coordinate, x2 = x without src, and S_{a|b} is the
+    covariance of a given b. The numerator is the variance of y' given y; the denominator is
+    the same variance with the terms of src deleted from y's equation (src frozen).
+    """
+    N = Ad.shape[0]
+    src, y = list(src), list(dst)
+    x = [i for i in range(N) if i not in y]
+    x2 = [i for i in x if i not in src]
+    Qy = Qd[np.ix_(y, y)]
+    Ayx, Ayx2 = Ad[np.ix_(y, x)], Ad[np.ix_(y, x2)]
+    num = Ayx @ _cond_cov(S, x, y) @ Ayx.T + Qy
+    den = (Ayx2 @ _cond_cov(S, x2, y) @ Ayx2.T if x2 else 0.0) + Qy
+    return 0.5 * (np.linalg.slogdet(num)[1] - np.linalg.slogdet(den)[1]) / L.LOG2
+
+
+def one_step_cmi(Ad: np.ndarray, Qd: np.ndarray, S: np.ndarray, src, dst, cond) -> float:
+    """I(y'; x_src | x_cond) in bits for one step of x' = Ad x + w, w ~ N(0, Qd), x ~ N(0, S):
+    the conditioning counterpart of `sv_transfer`. With cond = every coordinate but src it
+    is the one-step transfer entropy given the rest of the state (Granger causality on the
+    whole state)."""
+    N = Ad.shape[0]
+    y = list(dst)
+    Ay = Ad[y]
+    J = np.block([[S, S @ Ay.T], [Ay @ S, Ay @ S @ Ay.T + Qd[np.ix_(y, y)]]])
+    yi = list(range(N, N + len(y)))
+    ld = lambda idx: np.linalg.slogdet(J[np.ix_(idx, idx)])[1] if idx else 0.0
+    a, c = list(src), list(cond)
+    return 0.5 * (ld(yi + c) + ld(a + c) - ld(yi + a + c) - ld(c)) / L.LOG2
+
+
+def sv_coordinate_pairs(body, fs: float) -> dict:
+    """Sinha and Vaidya's transfer between every ordered pair of scalar state coordinates of
+    a stable body sampled at fs, with the stationary law.
+
+    Returns arrays over pairs (i -> j, i != j): src, dst, the transfer, the conditional
+    transfer entropy given the rest of the state, whether the continuous-time matrix A
+    couples i into j directly, and the length of the shortest chain of direct couplings
+    from i to j (the graph distance; inf if there is none).
+    """
+    from scipy.sparse.csgraph import shortest_path
+    s = body.discretize(1.0 / fs)
+    A = body.A
+    N = A.shape[0]
+    G = (A != 0).astype(float)
+    np.fill_diagonal(G, 0.0)
+    dist = shortest_path(np.ascontiguousarray(G.T), unweighted=True, directed=True)
+    rows = []
+    for i in range(N):
+        for j in range(N):
+            if i == j:
+                continue
+            rest = [k for k in range(N) if k != i]
+            rows.append((i, j, sv_transfer(s.Ad, s.Qd, s.P, [i], [j]),
+                         one_step_cmi(s.Ad, s.Qd, s.P, [i], [j], rest),
+                         A[j, i] != 0, dist[i, j]))
+    src, dst, T, cte, direct, d = map(np.array, zip(*rows))
+    return dict(src=src, dst=dst, transfer=T, cond_te=cte, direct=direct, distance=d)
+
+
+def _stacked_output_cov(s, C: np.ndarray, n: int, S0: np.ndarray, q: float,
+                        with_input: bool) -> np.ndarray:
+    """Covariance of (y_0, ..., y_n), y_k = C x_k, for x_0 ~ N(0, S0) and
+    x_{k+1} = Ad x_k + Bd u_k + w_k, with u_k ~ N(0, q) i.i.d. if `with_input`, else u = 0
+    (the input frozen). Built from the explicit map of (x_0, u, w) to the outputs."""
+    N = s.Ad.shape[0]
+    p = s.Bd.shape[1]
+    m = C.shape[0]
+    Mx = np.zeros(((n + 1) * m, N))
+    Mu = np.zeros(((n + 1) * m, n * p))
+    Mw = np.zeros(((n + 1) * m, n * N))
+    pw = [np.eye(N)]
+    for _ in range(n):
+        pw.append(s.Ad @ pw[-1])
+    for k in range(n + 1):
+        Mx[k * m:(k + 1) * m] = C @ pw[k]
+        for l in range(k):
+            Mu[k * m:(k + 1) * m, l * p:(l + 1) * p] = C @ pw[k - 1 - l] @ s.Bd
+            Mw[k * m:(k + 1) * m, l * N:(l + 1) * N] = C @ pw[k - 1 - l]
+    cov = Mx @ S0 @ Mx.T + Mw @ np.kron(np.eye(n), s.Qd) @ Mw.T
+    if with_input:
+        cov = cov + q * Mu @ Mu.T
+    return cov
+
+
+def sv_input_transfer(body, part="whole", channel: str = "force", q: float = 1.0,
+                      n: int = 1, fs: float = 4000.0) -> np.ndarray:
+    """Sinha and Vaidya's n-step information transfer from an i.i.d. N(0, q) input to a part,
+    for steps 1..n, in bits, starting from the stationary law with the input on.
+
+    Entry k-1 is their Def. 4 for k steps: H(y_k | y_{k-1}, ..., y_0) minus the same with the
+    input frozen from step 0. Their Theorem 5 makes the running sum the entropy of
+    (y_0, ..., y_k) minus its entropy with the input frozen. Computed from the explicit
+    covariance of the stacked outputs, independently of the book's Kalman filters.
+    """
+    C = body.part(part) if isinstance(part, str) else np.atleast_2d(part)
+    s = body.discretize(1.0 / fs, channel)
+    S0 = s.P + q * sla.solve_discrete_lyapunov(s.Ad, s.Bd @ s.Bd.T)
+    on = _stacked_output_cov(s, C, n, S0, q, True)
+    off = _stacked_output_cov(s, C, n, S0, q, False)
+    m = C.shape[0]
+    ld = lambda M, k: np.linalg.slogdet(M[:(k + 1) * m, :(k + 1) * m])[1]
+    total = np.array([0.5 * (ld(on, k) - ld(off, k)) / L.LOG2 for k in range(n + 1)])
+    return np.diff(total)

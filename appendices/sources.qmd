@@ -27,6 +27,7 @@ text. This table is updated as sources are read in full (thread T10 of the
 | @li2007connection | secondary | the EfI and MKE connection, via iteration and re-orthonormalization |
 | @lee2020geometric | secondary | affine-invariant metric on inertial parameters (parameter space, not state space) |
 | @zahedi2013quantifying | full text | Definition 2, p. 1894: $\mathrm{MC}_W=I(W';W\mid A)/\ln\lvert W\rvert$ on empirical distributions |
+| @sinha2018information | full text | Def. 3 and Eq. 5, transfer by freezing; Defs. 4 and 6, Thm. 5, $n$-step and average transfer; Thm. 7, Eqs. 15 and 16, linear Gaussian closed form; Thm. 8, zero transfer; Example 1 |
 | @geiger2013information | full text | Def. 1, information loss $L=H(X\mid Y)$; Def. 2 and Props. 3 and 4, relative loss through information dimension; Prop. 7, loss of piecewise bijective maps |
 | @patterson2026quantifying | own work | the leg models, settings and quadruped experiments that the book starts from |
 | @wensing2017proprioceptive | secondary | model parameters, as reproduced in @patterson2026quantifying [Sec. III] |

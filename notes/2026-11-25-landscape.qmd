@@ -234,6 +234,12 @@ $9\times10^{-7}$. At 4 kHz, consecutive samples of a part are almost equal, so
 conditioning on one past sample explains away nearly everything. A part's information
 needs its whole past, which is the history view of the book.
 
+@sinha2018information define transfer by freezing the source instead of conditioning on
+it. The [information-transfer note](2026-12-13-information-transfer.qmd) shows that for
+the force their $n$-step transfer, summed, is exactly the book's window information, and
+one step of it is the one-step transfer entropy above. Between coordinates of the body,
+freezing can give negative transfer.
+
 ### Zahedi and Ay's measures in closed form
 
 For a linear body with an actuator on the force channel, a sensor $S=CW+v$ and a linear

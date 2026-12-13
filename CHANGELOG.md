@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note on Sinha and Vaidya's information transfer on the leg, the Hauser
+  network and the whisker. For the environment's input it agrees exactly with the book's
+  window information; between coordinates of a body it can be negative.
 - New research note on Geiger and Kubin's information loss, computed on the legs, the
   Hauser network and the vibrissa (`mibook.bench.approaches`). Every part is lossless
   without noise; the book's bits at small noise split into a term common to all designs and

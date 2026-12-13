@@ -478,7 +478,8 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     answer without noise. Done on the three linear families
     ([note](notes/2026-12-13-information-loss.qmd), `bench.approaches`).
   - Sinha and Vaidya (2018), information transfer in control systems, built to tell
-    direct influence from indirect influence.
+    direct influence from indirect influence. Done on the leg, the network and the whisker
+    ([note](notes/2026-12-13-information-transfer.qmd), `bench.approaches`).
   - Lozano-Durán and Arranz (2022), information-theoretic causality, modeling and
     control; Martínez-Sánchez, Arranz and Lozano-Durán (2024), SURD, which splits causal
     influence into redundant, unique and synergistic parts; Yuan and Lozano-Durán (2025),
@@ -488,7 +489,8 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - For each: its reduction on linear Gaussian bodies, its place on the axes of the
   [landscape note](notes/2026-11-25-landscape.qmd), a computation on the benchmark
   families of `bench.compare`, and a test.
-- Next step: Sinha and Vaidya.
+- Next step: per-coordinate conditional information and Fisher transfer entropy, then
+  Lozano-Durán and Arranz (2022) and SURD on Gaussian bodies.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -541,6 +543,16 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-13.** Sinha and Vaidya's information transfer (freezing the source). From the
+  force to the SEA rotor: one step is the one-step transfer entropy (9.16e-7 bits); the
+  sum over 120 steps is the window information (9.940 bits); the per-step value climbs to
+  the directed-information rate (0.0933 against 0.0934). Between coordinates, the transfer
+  can be negative although the coupling is direct: -0.0118 and -0.0123 bits across the
+  SEA's spring, 594 of 1296 direct couplings on the Hauser network, 749 of 1250 on the
+  whisker. So their Thm. 8 holds only in one direction. On a sampled body no one-step
+  transfer is zero; from 16 to 64 kHz it falls 4-fold along direct couplings and 16-fold
+  along chains of two, while the conditional transfer entropy falls 4-fold for both.
+  `tests/test_bench_approaches.py`; [note](notes/2026-12-13-information-transfer.qmd).
 - **2026-12-13.** Geiger and Kubin's information loss on the linear families of
   `bench.compare`. Every part (7 legs, 28 network nodes, 7 whisker coordinates) is lossless
   without noise: the map from the input profile to the part's trajectory has full rank

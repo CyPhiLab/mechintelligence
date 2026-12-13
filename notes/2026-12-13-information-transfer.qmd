@@ -1,0 +1,207 @@
+# 2026-12-13: Information transfer by freezing {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_approaches.py`
+:::
+
+**Question.** @sinha2018information define how much information one part of a dynamical
+system passes to another. They hold the source fixed ("freeze" it) and ask how much the
+target's uncertainty changes. They built the measure to tell direct influence from
+indirect influence, which they show transfer entropy and directed information cannot do.
+What does their measure give on the book's bodies, and how does it relate to the book's
+information about the environment?
+
+**Short answer.**
+
+- *From the environment to a part,* their measure agrees with the book. One step of it is
+  the one-step transfer entropy, which is almost zero for a part (the
+  [landscape note](2026-11-25-landscape.qmd) found the same). Summed over a window, it is
+  exactly the book's information about the input over that window. Its value per step
+  climbs to the directed-information rate.
+- *Between coordinates of the body,* it can be negative. Freezing a source is not the
+  same as conditioning on it: if the source and another coordinate act on the target
+  together, deleting the source's term can make the target *less* predictable. On the
+  series elastic leg this happens across the spring. On the Hauser network and the whisker
+  it happens on about half of all direct couplings. So their claim that the transfer is zero
+  exactly when there is no direct coupling holds in one direction only.
+- *On a sampled body,* every coordinate influences every other one within a single step,
+  so the one-step transfer is never zero. The distinction they want shows up as a rate.
+  As the sampling step $\Delta t$ shrinks, the transfer along a direct coupling falls in
+  proportion to $\Delta t$, which leaves a finite rate in bits per second. Along a chain of
+  two couplings it falls as $\Delta t^2$, so the rate goes to zero. Conditional transfer
+  entropy does not make this distinction.
+
+## Their measure
+
+Write the state as $z=(x_1,x_2,y)$: a source $x_1$, a target $y$, and everything else,
+$x_2$. One step of a linear system is $z'=Az+w$. Sinha and Vaidya define the transfer from
+$x_1$ to $y$ as
+
+$$
+T_{x_1\to y}=H(y'\mid y)-H_{\not x_1}(y'\mid y),
+$$
+
+where $H(y'\mid y)$ is the uncertainty of the target's next value given its present value,
+and $H_{\not x_1}$ is the same uncertainty computed when $x_1$ is frozen, that is, when the
+term $A_{yx_1}x_1$ is deleted from the target's equation [Def. 3]. For Gaussian noise of
+covariance $\sigma^2I$ they give it in closed form [Thm. 7, Eq. 16]. With $S_{a\mid b}$ the
+covariance of $a$ given $b$, and $x=(x_1,x_2)$,
+
+$$
+T_{x_1\to y}=\frac12\log\frac{\det\!\left(A_{yx}S_{x\mid y}A_{yx}^\top+\sigma^2I\right)}
+{\det\!\left(A_{yx_2}S_{x_2\mid y}A_{yx_2}^\top+\sigma^2I\right)}.
+$$
+
+The numerator is the variance of $y'$ given $y$. The denominator is the same variance with
+$x_1$'s term removed. Their $n$-step transfer does the same with $n$ past values of the
+target and the source frozen over $n$ steps [Def. 4]. Summed over the steps, it is the
+entropy of the target's stretch of values minus that entropy with the source frozen
+[Thm. 5].
+
+For the book's bodies the noise is the sampled thermal noise $Q_d$ (@sec-langevin), so
+$\sigma^2I$ becomes $Q_{d,yy}$. The input from the environment is a source like any other:
+freezing it deletes the term $B_du$.
+
+## Setting
+
+- The series elastic leg (SEA) at $k_s=10^3$, sampled at 4 kHz, with states (link angle,
+  rotor angle, link rate, rotor rate). Force input white, of variance $q=10^4$, as in the
+  landscape note.
+- The Hauser mass-spring network linearized about rest (112 states), sampled at 50 Hz.
+- The rat whisker (50 states), sampled at 4 kHz.
+
+Every body starts from its stationary law. A *direct coupling* from coordinate $i$ to
+coordinate $j$ is a nonzero entry $A_{ji}$ of the continuous-time matrix. The *graph
+distance* from $i$ to $j$ is the fewest direct couplings that lead from $i$ to $j$. Code:
+`mibook.bench.approaches` (`sv_transfer`, `one_step_cmi`, `sv_coordinate_pairs`,
+`sv_input_transfer`).
+
+## From the environment to a part
+
+Freeze the force and ask how much the rotor angle's uncertainty changes.
+
+- One step: $9.16\times10^{-7}$ bits. This is the one-step transfer entropy
+  $I(u_{k-1};y_k\mid y_{k-1})$, to six digits. Between two samples 0.25 ms apart, the rotor
+  barely moves in response to the force.
+- With more steps the per-step transfer grows: $4.1\times10^{-3}$ bits at step 2,
+  $5.4\times10^{-2}$ at step 11, and $0.0933$ at step 120, which is the directed-information
+  rate of 0.0934 bits per sample.
+- The sum over 120 steps is 9.940 bits, which is the book's information about the force
+  sequence over the same 30 ms window (same starting law). This holds in general:
+  freezing an input that does not depend on the body removes exactly its contribution, so
+  the summed transfer is $h(Y)-h(Y\mid U)=I(U;Y)$.
+
+For the whole state, every step gives the same 2.224 bits, the one-step transfer entropy of
+the whole state. The whole state is Markov, so one past value carries everything.
+
+So, for information about the environment, Sinha and Vaidya's $n$-step transfer is the
+book's history view, and their one-step transfer is the snapshot view, which misses almost
+all of what a part holds.
+
+## Between coordinates: freezing is not conditioning
+
+**Their example works.** In their Example 1, $x_1$ feeds neither $x_2$ nor $x_3$, and the
+transfer from $x_1$ to each is zero to machine precision. If the entry of $A$ is zero, the
+transfer is zero.
+
+**The converse fails.** Take three coordinates with unit noise, where $x_2$ copies $x_1$ and
+the target reads their difference:
+
+$$
+x_1'=0.9\,x_1+\xi_1,\qquad x_2'=0.9\,x_1+\xi_2,\qquad y'=x_1-x_2+\xi_3 .
+$$
+
+Because $x_1$ and $x_2$ move together, their difference varies little. Freeze $x_1$ and the
+target sees $-x_2$ alone, which varies much more. The transfer from $x_1$ to $y$ is $-0.499$
+bits, although $x_1$ drives $y$ directly. At copy gain 0 the transfer is positive (0.29
+bits), so somewhere between 0 and 0.9 it is exactly zero while the coupling is still
+there. Conditioning has no such problem: the transfer entropy from $x_1$ to $y$ given the
+rest of the state is 0.743 bits.
+
+**A spring does the same.** A spring pulls on each end in proportion to the *difference* of
+the two end angles. On the SEA leg the link angle and the rotor angle move together, so
+freezing one end makes the spring force swing more. The transfer from the link angle to
+the rotor rate is $-0.0118$ bits per sample, and from the rotor angle to the link rate
+$-0.0123$. These are the only two negative values among the leg's 12 ordered pairs of
+coordinates. The conditional transfer entropy is positive for all 12.
+
+On larger bodies, negative transfer is common:
+
+| Body | Direct couplings | With negative transfer |
+|:--|:--|:--|
+| Hauser network (50 Hz) | 1296 | 594 |
+| whisker (4 kHz) | 1250 | 749 |
+
+## Sampled bodies: the distinction is a rate
+
+The sampled matrix is $A_d=e^{A\Delta t}$. Every power of $A$ appears in it, so $A_d$ has a
+nonzero entry wherever any chain of couplings leads from $i$ to $j$. In all three bodies
+every coordinate reaches every other, so no one-step transfer is zero. The transfer does
+fall with graph distance. On the Hauser network at 50 Hz, the median size of the transfer
+is $1.4\times10^{-3}$ bits at distance 1, $6.0\times10^{-5}$ at distance 2,
+$1.1\times10^{-6}$ at distance 3 and $1.8\times10^{-8}$ at distance 4.
+
+The clean statement comes from shrinking the step. On the SEA, going from 16 kHz to 64 kHz
+($\Delta t$ divided by 4):
+
+| Pair | Sinha–Vaidya transfer | Conditional transfer entropy given the rest |
+|:--|:--|:--|
+| direct coupling (6 pairs; the 2 from a rate into its own angle are left out) | divided by about 4 | divided by about 4 |
+| chain of two couplings (4 pairs) | divided by about 16 | divided by about 4 |
+
+A transfer that falls in proportion to $\Delta t$ gives a finite number of bits per second
+as $\Delta t\to0$. One that falls as $\Delta t^2$ gives zero bits per second. So in
+continuous time, Sinha and Vaidya's transfer *rate* is nonzero along direct couplings and
+zero along longer chains, which is the property they designed it to have. The conditional
+transfer entropy keeps a finite rate along chains of two couplings. The reason is that the
+targets of these chains are angles, and thermal noise enters through the rates, not the
+angles. Over one step an angle's noise has variance of order $\Delta t^3$. The indirect
+effect on it is of order $\Delta t^2$, so the ratio of signal variance to noise variance
+is of order $(\Delta t^2)^2/\Delta t^3=\Delta t$, the same order as for a direct coupling.
+The two rates into their own angles (rate $\to$ angle) grow without limit as
+$\Delta t\to0$, for the same reason.
+
+## What this means for the landscape
+
+On the axes of the [landscape note](2026-11-25-landscape.qmd), Sinha and Vaidya's measure
+is *relative to a counterfactual*: an arrow of the dynamics is removed, not conditioned on.
+Two consequences follow on the book's bodies.
+
+- For information about the environment the counterfactual and the conditioning agree,
+  because the environment's input does not depend on the body. Their measure then adds
+  nothing new and agrees exactly with the book.
+- Inside the body they disagree, and the counterfactual measure can be negative, because
+  removing one input to a coordinate changes how the remaining inputs combine. This is the
+  usual situation in a mechanism: forces come from differences of positions, as in a
+  spring or a beam. Reading their measure as an amount of information carried along a
+  coupling needs care for this reason.
+
+The book's parts are read through their whole history (@sec-parts). The result above
+supports that choice: a one-step measure, whether it freezes or conditions, sees almost
+nothing of what the rotor holds about the force.
+
+## Checks
+
+`tests/test_bench_approaches.py` pins:
+
+- zero transfer in their Example 1;
+- agreement with the conditional transfer entropy when the source is the whole rest of
+  the state, to $10^{-8}$;
+- the copy example ($-0.4992$ bits, conditional transfer entropy $0.7426$), the two
+  negative pairs of the SEA and their values, and positive conditional transfer entropy on
+  every SEA pair;
+- the counts of negative direct couplings, 594 of 1296 (network) and 749 of 1250
+  (whisker);
+- the factor-of-4 and factor-of-16 scalings from 16 kHz to 64 kHz;
+- the input-to-part results: one step equal to the one-step transfer entropy, the sum over
+  120 steps equal to the window information to $10^{-6}$ bits, the last step within 1% of
+  the directed-information rate, and the whole state's constant 2.224 bits.
+
+## Open
+
+- Prove the rate statement in general: as $\Delta t\to0$, Sinha and Vaidya's transfer
+  between scalar coordinates is of order $\Delta t$ when $A_{ji}\ne0$ and of order
+  $\Delta t^2$ or smaller otherwise, and give the limiting rate (it can be negative).
+- Find a version of transfer between parts that is never negative and still separates
+  direct from indirect coupling, for example by freezing the source in the conditioning set
+  as well as in the dynamics.
