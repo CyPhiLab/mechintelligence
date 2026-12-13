@@ -21,16 +21,19 @@ alternatives, and builds a thermally consistent body in which every design holds
 same total and designs differ in which parts of the body hold it. Part III asks what
 decides where the information sits inside the body: which dampers erode it on the way
 from the contact to a part, what changes with two feet on the ground, and how a property
-of the environment other than force, the height of the ground, propagates. The research
-log holds dated notes, the roadmap and the changelog.
+of the environment other than force, the height of the ground, propagates. Part IV leaves
+linear bodies: an element with two stable shapes keeps a record of an event, and the
+chapter follows one bit from writing through reading to erasure. The research log holds
+dated notes, the roadmap and the changelog.
 
 ## How the book changes
 
 The book is not planned in advance. New results first appear as dated research notes in
 the research log. A note moves into a chapter once its result is checked, its proofs are
 labelled, and it connects to the existing material; the note stays as the dated record.
-The [roadmap](ROADMAP.md) lists the open threads and what happens next on each, and the
-[changelog](CHANGELOG.md) lists what changed in each release.
+This site changes in reviewed releases: new material is collected and checked before it
+is published. The [roadmap](ROADMAP.md) lists the open threads and what happens next on
+each, and the [changelog](CHANGELOG.md) lists what changed in each release.
 
 Every page opens with its status:
 

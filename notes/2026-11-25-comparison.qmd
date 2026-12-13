@@ -1,0 +1,131 @@
+# 2026-11-25: The same bodies, many measures {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12 · **Checked by:** `tests/test_bench_compare.py`
+:::
+
+**Question.** The [landscape note](2026-11-25-landscape.qmd) found that, for linear bodies,
+most measures of mechanical intelligence are log-determinants of related matrices. Related
+is not the same. Computed at the book's resolution on the same bodies, do the measures of
+different approaches pick out the same designs and the same parts, and where they
+disagree, which axis of the draft map explains it?
+
+**Short answer.** The measures agree where they ask the same question about the same thing,
+and separate along two axes of the map: what the measure is about, and which way the
+channel runs.
+
+- *About what.* Across leg designs, every measure about the contact force ranks the designs
+  identically: stiffer series springs give the rotor more. Zahedi and Ay's
+  $\mathrm{MC}_W$ ranks them in exactly the reverse order, because it measures the body's
+  memory of its own state, which a soft spring increases. Along the vibrissa, the
+  coordinates that hold most about the contact force are not those that hold most about
+  where the contact is (rank correlation $-0.46$).
+- *Direction.* Empowerment, where an actuator at the part acts on the contact, is not the
+  same as holding information about the contact. On the leg the motor's empowerment over
+  the foot peaks at an intermediate series stiffness, while what the rotor holds keeps
+  rising. Along the vibrissa, empowerment is largest at the base angle, which holds the
+  least about the force, and at the tip.
+- *Snapshot or history.* On the Hauser network a single snapshot and a window of history
+  rank the nodes similarly (0.80); the separation seen on an earlier, invented network
+  (0.35) does not carry over.
+
+::: {.callout-warning appearance="simple" title="Correction, 2026-12-04"}
+The first version of this note used four families, two of them invented: a random spring
+network and a network of "tethered agents" (masses tied to anchors and to their neighbours
+by springs). Following the rule that benchmarks come from the literature, the study now
+uses the book's leg, the network of Hauser et al. (2011) linearized about rest, and the C2
+rat vibrissa of Quist and Hartmann (2012). The leg results are unchanged. Two network
+results became weaker: memory capacity against window information went from 0.35 to 0.80,
+and the information about the input against the Fisher information about the network's
+hold went from $-0.79$ to $-0.24$. The claim that the input's band can reverse which part
+knows most rested on the tethered agents alone and is withdrawn, together with the
+proposition about their empowerment.
+:::
+
+## Setting
+
+Three families from `mibook.bench`, each a set of items to rank:
+
+| Family | Items | Environment input | Property |
+|:--|:--|:--|:--|
+| Leg | rigid and SEA designs ($k_s$ from 70 to $10^5$), read at the rotor | contact force | none |
+| Hauser network | the 28 free nodes of one network (Hauser et al. 2011, linearized) | horizontal force on the input nodes | stiffness of the springs to the two fixed nodes |
+| Vibrissa | the base angle and six deflections from 5.8 mm to the tip | contact force at 60% of the length | contact point |
+
+The network moves below 2 Hz and is sampled at 50 Hz with a 2 Hz input band; the vibrissa's
+first mode is near 60 Hz and it is sampled at 4 kHz with a 200 Hz band, as the leg is.
+Every body carries its own thermal noise at the declared resolution (@sec-langevin). For
+each item the study computes:
+
+- *window information*: the book's information about a band-limited input profile;
+- *directed-information rate* about a white input;
+- *one-step transfer entropy*, the form used in sensorimotor studies;
+- *memory capacity* of a snapshot, from reservoir computing;
+- *snapshot information* about the input's whole past;
+- *capacity*: the most any input law could put into the part;
+- *empowerment*: an actuator at the part acting on the contact, read at the contact;
+- $\mathrm{MC}_W$ of the passive body;
+- *Fisher information* about the family's property, where it has one.
+
+The units differ, so the measures are compared by how they rank the items (Spearman
+correlation). Code: `mibook.bench.compare`.
+
+```{python}
+#| label: fig-compare
+#| fig-cap: "How the measures rank the items of each family (Spearman correlation; blue agrees, orange reverses). A measure that is the same for every item is left out: MC$_W$ outside the leg family."
+from mibook import figures
+figures.fig_compare();
+```
+
+## Results
+
+**Leg designs: one question, one answer, and one measure about something else.** For the
+rotor, all six measures about the contact force rank the seven designs identically
+(@fig-compare): window information runs from 2.3 bits at $k_s=70$ to 37.7 for the rigid
+leg. $\mathrm{MC}_W$ runs from 22.2 bits down to 8.6, the reverse order. A soft series
+spring leaves a slow, lightly damped mode in the body, and $\mathrm{MC}_W$ rewards exactly
+that, the undissipated energy the body keeps (@prp-excess). The same spring hides the
+contact from the rotor. Both are correct answers to different questions: the first is about
+the environment, the second about the body itself. The one-step transfer entropy ranks the
+designs correctly but is tiny ($10^{-7}$ to $10^{-2}$ bits per sample against 0.01 to 1.7
+for the directed-information rate), for the reason given in the landscape note: at
+4 kHz consecutive samples of a part are nearly equal.
+
+**Hauser network: the measures about the input largely agree.** Across the 28 free nodes,
+window information runs from 0.6 to 48.8 bits. The directed-information rate ranks the
+nodes almost as window information does (0.96), and the snapshot measures, capacity and
+empowerment follow at 0.79 to 0.85. Memory capacity, which a linear readout gets from one
+snapshot and which saturates at one per mode, ranks the nodes much as the history does
+here, unlike on the invented network of the first version. The Fisher information about the
+stiffness of the network's hold is largest at the nodes joined to a fixed node (median 0.85
+against 0.067 elsewhere; the six largest values are all at such nodes) and is only weakly
+related to the information about the input ($-0.24$).
+
+**Vibrissa: the force and the contact point are held in different places.** Along the
+whisker, the information about the force peaks near the contact, at 23 mm of 35, and is
+smallest at the base angle. Window information, memory capacity, snapshot information and
+capacity rank the seven coordinates identically. The Fisher information about where the
+contact is runs the other way ($-0.46$): it is largest at 6 to 12 mm from the base and again
+at the tip, and smallest near the contact. Empowerment, an actuator at the coordinate
+acting on the contact point, is largest at the base angle, where the information about the
+force is smallest, and at the tip.
+
+## What this changes in the map
+
+The results support three axes of the draft map.
+
+- **About what** separates $\mathrm{MC}_W$ (the body's own state) from the measures about
+  the force, and on the vibrissa the contact point from the contact force.
+- **Direction**: empowerment differs from holding on the leg and along the vibrissa.
+- **Snapshot or history** separates one-step transfer entropy from the directed-information
+  rate on every family; on the Hauser network it separates memory capacity from window
+  information only weakly.
+
+The earlier proposal of a new axis, the input's band, is withdrawn: on the literature bodies
+the slow-band and broadband measures rank the items alike (0.96 on the network, 0.61 on the
+vibrissa). Whether the band matters is left open until a body from the literature shows it.
+
+*What is not settled here.* The study uses one network, one vibrissa and one setting of each
+input; the patterns should be checked across seeds and input levels before they are stated
+as general. The empowerment result on the leg, a peak at intermediate stiffness, is the
+starting point for the next study (priority 3 of the roadmap).

@@ -24,8 +24,13 @@ the findings recorded here.
   inflated claims, no em dashes in prose, plain verbs. It is also written in plain
   textbook language: define each term before using it, prefer common words to jargon,
   and explain each step so that a student new to the subject can follow it.
-- **Releases.** Dated tags (`v0.1`, `v0.2`, ...) with a changelog entry. Before a result
-  goes to a venue, check that venue's preprint policy.
+- **Releases.** The live book changes only through a reviewed release. Work in progress
+  goes to the `drafts` branch, where every push runs the tests and renders the site
+  without deploying. A release is a pull request from `drafts` to `main`; it carries the
+  quality-control checklist in `.github/pull_request_template.md` and is merged only
+  after the reviewer approves it. Merging deploys the site. Releases get dated tags
+  (`v0.1`, `v0.2`, ...) and a changelog entry. Before a result goes to a venue, check that
+  venue's preprint policy.
 - **Scope.** The subject is information in the mechanism: what the body holds about the
   world, how it moves through the body, and what dissipation does to it. The world is
   more than forces: terrain geometry, ground stiffness and damping, payload mass,
@@ -33,13 +38,46 @@ the findings recorded here.
   running example, and results should say which quantity they are about. Sensors,
   readout noise and controllers come later, as their own threads. Results are stated
   for the body and its parts.
-- **Generality.** A result is stated for a general body (any mass matrix $H$, damping
-  $D$, stiffness $K$ and contact map $J$) and any environmental quantity, and checked on
-  the benchmark systems of thread T12 and on randomly drawn bodies. No result rests on one
-  model. A number in the text names the benchmark it comes from.
-- **Branches.** Book content goes straight to `main`, which deploys the site. Changes to
-  other repositories, such as the lab website, go through pull requests. This is a
-  default and can change.
+- **Branches.** `main` is the live book and is changed only by merging a release pull
+  request. All other book work goes to `drafts`. Changes to other repositories, such as
+  the lab website, go through pull requests.
+
+## Priorities (agreed 2026-11-25)
+
+1. Close the open checks: verify or refute the unchecked links in the
+   [landscape note](notes/2026-11-25-landscape.qmd) with `mibook.bench`; confirm the
+   *secondary* citations now available in full text (T10, T1). *Done 2026-11-25* for four
+   links (two corrected) and for Zahedi and Ay (2013); the others marked secondary in T1
+   are not in the collection. The Ljung-Whittle link moves to item 4; the D-optimal
+   correspondence needs only a careful statement.
+2. First comparison study (T12): every measure, at the book's resolution, on the linear
+   benchmarks (legs, Hauser network, vibrissa; redone 2026-12-04 without invented bodies). Where do the measures rank designs and parts
+   alike, and where do they part? Test the draft axes against the results. *First pass done
+   2026-11-25* ([comparison note](notes/2026-11-25-comparison.qmd)); to do: other seeds and
+   input levels.
+3. Holding, acting and paying on one body (T12): information about the environment,
+   empowerment, controller effort and energy cost on the SEA stiffness sweep and the bird's
+   shoulder. Framed as an open question, not a trade-off assumed in advance: compliance can
+   help action (energy storage and return, impact protection, smoother force, conforming to
+   terrain) as well as hurt it, and likewise for perception. Map the regimes where it helps
+   or hurts each, and find what decides. *First pass done 2026-11-25*
+   ([note](notes/2026-11-25-holding-acting-paying.qmd)): the band relative to the compliant
+   element's resonance decides action and withstanding; perception beyond a spring never
+   improves; the loss model decides cost. To do: nonlinear effects (stance energy return,
+   impacts, conformation).
+4. The checks owed under T11 before the parameter notes enter a chapter. *Done
+   2026-11-25*, except the question of definition below (see the
+   [finite-answers note](notes/2026-11-22-finite-answers.qmd), "Checks of 2026-11-25").
+5. Nonlinear comparisons: memory capacity against information on the soft arm; hysteron
+   networks at finite temperature (T7, T12). *First pass done 2026-11-25*
+   ([note](notes/2026-11-25-nonlinear-comparisons.qmd)); to do: other readouts and input
+   periods for the arm, lifetimes fitted for the chain, heat separated from stored energy.
+6. The classification frame in the opening chapter, and the targeted links into
+   chapters, once 2 and 3 have tested the axes.
+7. Release, on the reviewer's polishing timeline: QC pass and release pull request.
+
+Parked until a study needs them: the fluid-noise question, closed-loop contact through
+directed information, T5, T6, compiled force kernels, T4.
 
 ## Threads
 
@@ -84,11 +122,18 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Done (2026-11-21): the four notes are folded into @sec-inside (Part III), together with
   the terrain-height result of T11. The notes stay as dated records.
 
-**T3. The Langevin body as the default noise model.** *Queued.*
+**T3. The Langevin body as the default noise model.** *Done.*
 
 - Question: can the discrete-time constant in @prp-contact be proved, not only checked?
-- Next step: expand $B_d^\top Q_d^{-1}B_d$ in $\Delta t$, including the position-block
-  terms, and show the leading coefficient is $J D^+J^\top/(2\sigma_T^2)$.
+- Done (2026-11-25): proved through relative entropy. Sampling never beats the
+  continuous-time (Girsanov) rate, $g\le\Delta t\,JD^+J^\top/(2\sigma_T^2)$ at every step,
+  and one explicit linear statistic reaches it to first order. Both steps are the
+  Cauchy–Schwarz inequality; @rem-kl reads them as data processing between path and sample.
+  Checked by `tests/test_bridges.py`, including singular $D$ and a case outside the
+  hypothesis.
+- Open: the gap below the bound closes like $\Delta t^2$ in every case checked; only
+  $O(\Delta t)$ is proved. The ground-stiffness rate is not covered, because there the
+  parameter also changes the noise covariance.
 
 **T4. Predictive validation on the Go2 designs.** *Parked: needs data.*
 
@@ -111,12 +156,41 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Options: keep velocities only; regularize with $\omega_{\rm ref}^2H$ and sweep
   $\omega_{\rm ref}$; use gravity and contact stiffness at the operating point.
 
-**T7. Nonlinear and multistable bodies.** *Queued.*
+**T7. Nonlinear bodies.** *Active.*
 
-- Question: what does the framework say about mechanical memory, where the noise law is
-  the Gibbs law on a non-quadratic potential?
-- Next step: a bistable element with an energy barrier; bits stored against barrier
-  height and noise energy.
+- Question: what carries over when the body is nonlinear? Everything so far is linear,
+  and the energy metric is a fixed quadratic form.
+- Kinds to treat: nonlinear springs (stiffening, softening), configuration-dependent
+  inertia $H(q)$ at large motions, contact that switches on and off (lift-off, impacts,
+  friction), and multistable elements that store bits (mechanical memory).
+- What changes in the framework: the Gibbs law becomes $\exp(-V/\sigma_T^2)$ on a
+  non-quadratic potential, so noise is no longer Gaussian; the energy metric becomes
+  local, along a trajectory (@rem-scope); and information has to be estimated without
+  the Gaussian formulas, for example by simulation with a neural estimator (as in T5).
+- Done (2026-11-22, [research note](notes/2026-11-22-mechanical-bit.qmd)): a bistable
+  element keeps a bit written by the environment for a time growing like
+  $e^{\Delta E/\sigma_T^2}$ (Kramers; simulated rates 7% to 15% below the formula), while a
+  harmonic element forgets the same push in a few relaxation times. For a Markov body, a
+  window of history holds exactly what its first state holds about a past event.
+- Done (2026-11-22, [research note](notes/2026-11-22-writing-a-bit.qmd)): writing the
+  bit. A sharp kick bounces back and records at most 0.72 bits (barrier $8\sigma_T^2$); a
+  steady push beyond the critical force $8\Delta E/(3\sqrt3a)$ records 0.93 to 0.96 bits at
+  3.6 to 4.3 barriers of work, so the cost grows with the log of the bit's lifetime.
+- Done (2026-11-22, [research note](notes/2026-11-22-bit-in-a-body.qmd)): a bit inside
+  a body. The bit shifts the body's static shape; a part reads it only if the element sits
+  in its load path (on the SEA, a bistable series element is invisible to the link); the
+  body's push-back $k_{\rm eff}$ makes the bit readable and lowers its barrier by
+  $(1-2k_{\rm eff}/k_w)^2$; reading a small shift takes a window, at the zero-frequency
+  push-on-the-part rate.
+- Done (2026-11-22, [research note](notes/2026-11-22-erasing-a-bit.qmd)): erasure. The
+  four-stage protocol costs $1.37\,\sigma_T^2$ at $\tau=5$ and $0.695\,\sigma_T^2$ at
+  $\tau=200$, approaching Landauer's $\sigma_T^2\ln2$ with a $1/\tau$ excess; slow erasure
+  leaks (1.2% errors). In a cycle the push-driven write ($\approx29\,\sigma_T^2$) dominates;
+  reading costs no work.
+- Done (2026-11-25): the four T7 notes are folded into @sec-memory (Part IV). The notes
+  stay as dated records.
+- Next steps: a part watching a bit being written; erasing a bit inside a body; a
+  stiffening ground spring.
 
 **T8. Latency.** *Queued.*
 
@@ -130,110 +204,409 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 
 **T11. Environments beyond force.** *Active.*
 
-- Question: can one method measure what the body holds about any environmental quantity
-  (a force, the height of the ground, ground stiffness or damping, a payload mass,
-  friction, where the contact is, whether there is contact at all), and do the T2 results
-  carry over?
-- Proposed method (2026-12-10, not yet checked). Collect the unknown environmental
-  quantities in a vector $\theta$. For a given $\theta$, the body's recorded motion is
-  Gaussian with a mean $\mu(\theta)$ and a covariance $\Sigma(\theta)$. The Fisher
-  information measures how sharply the motion pins down $\theta$:
-  $F=\partial_\theta\mu^\top\Sigma^{-1}\partial_\theta\mu
-  +\tfrac12\operatorname{tr}(\Sigma^{-1}\partial_\theta\Sigma\,\Sigma^{-1}\partial_\theta\Sigma)$.
-  The first term counts what $\theta$ changes in the average motion, and the second what
-  it changes in the noise. When $\theta$ moves the mean linearly and leaves the noise
-  alone, a Gaussian prior with covariance $\Sigma_\theta$ turns $F$ into the mutual
-  information the book already computes, $\tfrac12\log_2\det(I+\Sigma_\theta F)$. The
-  method needs only $H$, $D$, $K$ and $J$ as functions of $\theta$, so it works the same
-  way on every benchmark.
-- What the method predicts for each kind of quantity, to be checked:
-  - A force or a prescribed motion (contact force, terrain height) moves the mean
-    linearly. This is the case already treated.
-  - A parameter of the dynamics (ground stiffness or damping, payload mass, geometry)
-    changes $H$, $D$, $K$ or $J$. To first order, a small change $\delta\theta$ acts on
-    the body as the extra force
-    $-(\partial_\theta H\,\ddot{\bar q}+\partial_\theta D\,\dot{\bar q}+\partial_\theta K\,\bar q)\,\delta\theta$,
-    where $\bar q$ is the motion without the change. The mean motion therefore reveals
-    such a parameter only while the body is loaded or moving, and how much it reveals
-    depends on that motion.
-  - The body's thermal motion carries information through the second term. In the
-    Langevin body the positions spread with covariance $k_BT\,K^{-1}$ and the
-    velocities with $k_BT\,H^{-1}$, so a body at rest learns stiffness from how far it
-    jiggles and mass from how fast. Damping changes neither spread, only how quickly the
-    jiggling forgets its past.
-  - A discrete state (contact or not, contact location) changes $J$. The measure is then
-    how well the two Gaussian models can be told apart (their relative entropy), in
-    place of Fisher information.
-- Open: under static energy noise the noise covariance $\sigma^2E^{-1}$ depends on $K$
-  and $H$, so a change in a parameter of the dynamics also changes the noise. In the
-  Langevin body this dependence is physical. Decide whether it is physical for static
-  noise too.
+- Question: what does the body hold about environmental quantities other than a contact
+  force, and do the T2 results carry over?
+- Three kinds to treat. Prescribed motions, such as terrain height $z$, which enter
+  through the contact spring and damper as the force $(k_c+i\omega b_c)z$. Parameters of
+  the dynamics, such as ground stiffness, ground damping, payload mass and friction,
+  which change $K$, $D$ or $H$ and the energy metric with them. Discrete states, such as
+  contact or no contact and contact location, which change $J$.
 - Done (2026-11-21, [research note](notes/2026-11-21-terrain.qmd)): terrain height
   enters as the force $k_cz+b_c\dot z$. Inside the body nothing changes (each part holds
   the same spectral share as for force); at the contact the two questions part ways.
   Stiffer ground helps for height and not for force; damping always hurts for force and
   hurts for height only up to $b_c=k_c/\omega$.
 - Folded into @sec-terrain.
-- Next step: implement $F$ for a general body (see T12) and check that it reproduces the
-  force and height results. Then treat ground stiffness on benchmark B1, where every
-  quantity has a closed form, both from the mean motion under load and from thermal
-  motion alone.
+- Done (2026-11-22, [research note](notes/2026-11-22-ground-stiffness.qmd)): ground
+  stiffness as an unknown parameter. One thermal snapshot of a part carries Fisher
+  information $\frac12\varepsilon^2$ about $\log k_c$, with $\varepsilon$ the ground
+  spring's share of the stored energy when the part is pushed. The whole body learns
+  $\log k_c$ at $k_c/(2b_c)$ per second for every design (proof sketch, confirmed
+  numerically). The SEA's rotor learns far less about stiffness than about force.
+- Done (2026-11-22, [research note](notes/2026-11-22-mass-and-resolution.qmd)): payload
+  mass. A velocity snapshot follows the same law with kinetic energy. Over time,
+  information about masses and dampings grows with the band of motion resolved,
+  $(2\varepsilon)^2$ per hertz for the link mass and 1 per hertz for the ground damping;
+  stiffness settles. A thermal bath with finite memory (Maxwell elements, consistent with
+  fluctuation-dissipation, `mibook.bath`) gives the same growth, so the cause is inertia,
+  not white noise.
+- Done (2026-11-22, [research note](notes/2026-11-22-finite-answers.qmd)): which
+  properties have a finite answer without an outside scale. A part's high-frequency
+  spectrum is $c/\omega^4$ with $c=2\sigma_T^2p^\top H^{-1}DH^{-1}p$; the information rate
+  about a property is finite exactly when it leaves $c$ unchanged, and otherwise grows by
+  $(\partial_\theta\log c)^2$ per hertz. A part learns without limit only about what it
+  touches: its own mass and the dampers attached to it.
+- Decided (2026-11-22): answers about the masses and dampers a part touches, and every
+  mass or damping question about the whole body, are given for a stated band, 100 Hz by
+  default.
+- To settle before these notes go into a chapter, since the reviewer is not yet
+  convinced: confirm Whittle (1953) and Ibragimov and Rozanov (1978) against the sources;
+  check the finite-window version directly (exact Gaussian Fisher information over longer
+  windows, not only Whittle's formula); check the several-coordinate form and a chain;
+  and ask whether a part's own mass and dampers belong to "the environment" at all.
+- Done (2026-11-25): the Whittle-type formula confirmed in Ljung (1999), Eqs. 13.24–13.26
+  (the 1953 and 1978 originals remain unread); exact finite-window Fisher information in
+  linear time agrees with the spectral rates to four digits and reproduces the growth of
+  4.00 per hertz for the link's mass; the several-coordinate form,
+  $\operatorname{tr}[(c^{-1}\partial c)^2]$ per hertz, agrees with exact windows on a chain to
+  three decimals. A caution: spectral rates of lightly damped bodies need very fine
+  frequency grids; the exact window method has no grid.
+- Open, for the reviewer: is a part's own mass (or a damper attached to it) "environment"?
+  Proposed answer: a property is environment when it can change from task to task without
+  redesigning the body (a payload, the ground); the body's own masses are design. On that
+  reading, the only properties that need a stated band are environmental masses and dampers
+  attached directly to the part reading them, such as a payload on the link read at the link.
+- Next step after the decision: payload on the SEA and on the bodies of @sec-inside;
+  whether $\varepsilon$ predicts what parts of chains and trees hold about the ground.
 
-**T12. Benchmarks and generality.** *Active.*
+**T10. Literature.** *Active.*
 
-- Question: which results hold for any body, and which are features of the SEA leg?
-- Audit (2026-12-10). Most theorems in Parts I to III are proved for a general body, and
-  the chain, tree and two-foot results are checked on random bodies. Most numbers and
-  figures, though, come from the rigid and series elastic legs of the Go2 study, and so
-  do the default constants in the analysis library: the noise scale is built from the
-  leg's encoder resolution, contact stiffness and gear radius, and the time window
-  (85 ms), the band of the input (100 Hz) and the sampling rate (4 kHz) are the leg's.
-  Results stated or checked only on the legs: @prp-sea, @prp-sea-parts,
-  @prp-deflection, the invariance and free-motion figures, the 8.4716-bit gap in the
-  stiff-limit figure, the Langevin rotor shares and the terrain sweeps.
-- Plan:
-  1. A general body in `mibook`: $H$, $D$, $K$, a contact map $J$, the environmental
-     quantities as functions of $\theta$, and named parts. Every quantity is written in
-     dimensionless groups (mass and stiffness ratios, damping ratios, the band and window
-     in units of a natural frequency of the body, and a signal-to-noise ratio), so no
-     constant of the leg enters.
-  2. A suite of benchmark systems. Each is small, standard and shows one effect clearly,
-     in the way the cart-pole is used to teach nonlinear control.
-  3. Every check in `tests/` runs on the whole suite and on random bodies.
-- Proposed suite, to be settled together:
-  - B1. One mass on a ground spring and damper. Everything has a closed form: the
-    contact ceiling, force against height, and ground stiffness from thermal motion.
-  - B2. Two masses joined by a spring and damper, one of them on the ground: the
-    smallest body with an inside. The SEA, a tuned-mass damper and a padded foot are
-    points on one map of mass ratio, stiffness ratio and damping ratios. Shows the
-    stiff limit, the double-counting artifact and the share held by each mass.
-  - B3. A uniform chain of $N$ masses and its limit, the elastic rod. Shows how
-    information fades with distance from the contact and independence from the mesh.
-    Already in `chain.py`.
-  - B4. A hanging double pendulum whose pivot is moved by the environment, or a
-    cart-pole near its stable hanging position. Geometry enters through link lengths
-    and angles, and gravity acts as a stiffness. The natural first step to nonlinear
-    bodies (T7).
-  - B5. A trunk on two legs, both feet down (the tree in `contacts.py`). Shows two
-    contacts, the total load and its split.
-  - B6. A bistable element, such as a buckled beam or a Duffing oscillator with two
-    wells. Mechanical memory (T7).
-  - B7. A free body that lands on the ground, such as a linearized spring-loaded
-    inverted pendulum. Floating bases (T6).
-  The SEA leg stays in the book as a worked application, no longer the main example.
-- Next step: build the general body and B1 and B2 in dimensionless form, rerun the
-  Part I and Part III checks on them and on random bodies, and list every result that
-  changes.
+- Done (2026-11-25): first survey of 95 papers supplied by the reviewer, read in nine
+  topic groups. One card per paper and a first map of the field are kept with the
+  literature collection. The [landscape note](notes/2026-11-25-landscape.qmd) records five
+  meanings of mechanical intelligence, draft axes, four proved links, and links still to
+  check.
+- Open: confirm the *secondary* citations (see T1); several sources, such as Zahedi and Ay
+  (2013), are now in the collection in full text. Check the links listed as unchecked in the
+  landscape note.
 
-**T10. Literature.** *Queued.*
+**T12. Common benchmarks for different approaches.** *Active.*
 
-- Confirm the *secondary* citations (see T1), then survey morphological computation,
-  physical reservoir computing and the thermodynamics of computation.
+- Question: computed at the book's resolution on the same bodies, where do the measures of
+  other approaches agree with the book's, and with each other, and where do they part?
+  Measures: information held (the book), memory capacity, Zahedi and Ay's measures,
+  transfer entropy, empowerment, control effort, and energy cost.
+- Principle: every benchmark is *ready to go*, not fully studied. Ready means a model, a
+  simulator with a declared noise, a connection to the shared measures, a test, and one
+  baseline number. Studies are run when a question needs them.
+- Code (`mibook.bench`), in three layers, so each body and each measure is written once:
+  1. *Bodies.* One small interface: state, a stochastic step with declared noise, named
+     environment channels (inputs such as forces, gusts and terrain; properties such as
+     stiffness, mass and flow speed), and a linearization at an operating point where one
+     exists.
+  2. *Engines.* An exact engine for linear bodies with Gaussian noise, using the filtering
+     (innovations) form so the cost grows linearly with the window, and frequency-domain
+     formulas for rates. A sampling engine that simulates batches of trajectories for
+     nonlinear and contact bodies, checked against the exact engine on linear ones.
+  3. *Measures.* Information held about an input or a property, Fisher information, memory
+     capacity, Zahedi and Ay's measures, transfer entropy, empowerment, energy cost and
+     entropy production; control effort later.
+- Benchmarks, in tiers:
+  - *Linear, closed forms:* the rigid and SEA legs (ported first; must reproduce the
+    book's numbers), random mass-spring-damper networks (the standard body of
+    morphological and reservoir computing), a whisker-like beam touched along its length.
+  - *Nonlinear, smooth:* a soft arm with stiffening springs; a chain of bistable elements
+    (hysterons at finite temperature).
+  - *Contact and switching:* a spring-loaded hopper; a compliant gripper holding objects of
+    unknown mass or stiffness; a passive walker on an unknown slope; a soft tentacle
+    grasping (planar discretized rod with contact); a hyper-redundant many-legged robot on
+    rough terrain.
+  - *Fluids:* a foil in a flow, including a vortex street (reduced-order unsteady
+    thin-airfoil model with the street as a travelling disturbance; a point-vortex model as
+    an upgrade; no CFD); gust rejection in a bird (longitudinal flight dynamics with a
+    compliant wing root, a gust-response filter and a turbulence spectrum).
+  - *Collectives:* a swarm of simple robots coupled physically or by local sensing.
+- Open modeling question for the fluid benchmarks: turbulence is naturally part of the
+  environment, so the resolution must come from the body's own dissipation. Settle it when
+  those benchmarks are first used.
+- Order: interface and engines; legs (regression against the book); linear tier;
+  nonlinear tier; contact, fluid and collective tiers. Several sessions; the foil and the
+  bird need the most care.
+- Then: compute the measures on chosen benchmarks and test the draft axes against the
+  results.
+- **Benchmark standard (agreed 2026-11-27).** Each benchmark (1) follows a published model,
+  cited in its code; (2) reproduces a published result, or a textbook result where the
+  model is a standard one, as a test; (3) passes a video check by the author. Bodies that
+  meet none of these are kept only as labelled test bodies. Audit, 2026-11-27:
+  - *Meets the standard:* legs (the book's own model, regression tests); hopper (Haeufle et
+    al. 2010 with the legs of Ghazi-Zahedi et al. 2016; reproduces the 1.070 m apex);
+    swarmalators (O'Keeffe, Ceron and Petersen 2017; the five states).
+  - *Partly:* soft arm (MuJoCo link chain, the pseudo-rigid-body beam model of Howell
+    2001; geometry after Nakajima et al. 2014, radii, modulus and damping assumed; passes
+    the cantilever and first-mode textbook checks, equipartition and a grasp check; no
+    published result reproduced yet); many-legged
+    robot (physical side-view model, kinematic speed check; to be rebuilt in MuJoCo after
+    Chong et al. 2023).
+  - *Bird, awaiting the video check:* `gull_glider` ports the longitudinal gliding model
+    of Harvey and Inman (2022, PNAS) from their code (AvianDynStab) and fitted coefficients
+    (figshare c.5895032), with the alpha hull of the gull's measured joint angles. It
+    reproduces the paper's counts and ranges exactly: 1,457 trimmed and 1,331 stable
+    configurations, trim speed 11.8-29.8 m/s, shallowest glide 12.2 deg, short period
+    8.9-41.0 rad/s, phugoid 0.45-1.10 rad/s, and the Fig. 6 decay times. Inputs:
+    streamwise and vertical gusts. The old `bird` body (invented suspension model) is now
+    a test body; it backs the provisional regimes note until that note is redone.
+  - *Network, awaiting the video check:* `hauser_network` is ported from the authors'
+    Matlab toolbox (Hauser et al. 2011; github.com/helmuthauser/Matlab_Morphological_
+    Computation_Simulation, commit 1e7a17f): construction, time stepping, and the Volterra
+    and NARMA task data, which our generators reproduce to 1e-11. Tested: the paper's Fig. 9
+    result that a linear readout of the spring lengths emulates both systems while a linear
+    model on the raw input does not (normalized test errors 0.04-0.28 against 2.0 and
+    1.03). The paper prints no errors for the recurrent networks, so this is the
+    reproduction available. The paper's numerical results (feedforward filter bank, robot
+    arm) are not ported. The comparison note now uses `hauser_linear`, the network linearized about rest; the old linear `network` is a test body.
+  - *Rimless wheel, awaiting the video check:* `rimless_wheel` (renamed from `walker`)
+    follows McGeer (1990, Sect. 2.1) with rotational inertia. It reproduces his worked
+    example (slope 0.02, leg 0.5 m, sigma 0.75: eta 0.90, 0.36 m/s); the simulated wheel
+    settles on his Eq. 8 steady speed and balances gravity work against impact loss.
+  - *Walker, awaiting the video check:* `walker` is the simplest walking model of Garcia
+    et al. (1998). It reproduces the long step-period root 3.8121 of their Eq. 5, stable
+    period-one gaits for 0 < gamma < 0.0151 (computed threshold 0.01509, an eigenvalue
+    leaving through -1), the unstable short-period gait, the gamma^(1/3) law of Fig. 3
+    (within 0.2% at small slopes), limping at 0.017, and falling above 0.019.
+  - *Vibrissa, awaiting the video check:* `vibrissa` follows Birdwell et al. (2007) and Quist
+    and Hartmann (2012): C2 geometry, a large-deflection rigid-link model and Birdwell's
+    closed forms. It reproduces Birdwell's E2 area moment, his Eqs. 4, 6 and 8 at small
+    angles (within 1.5%), and Quist's three claims (more curvature, more axial force; base
+    forces spanning about three orders of magnitude with contact location; larger force
+    with the concave side facing the object). The old `whisker` is now a test body (it backs
+    the comparison note).
+  - *Foil, awaiting the video check:* Theodorsen's typical section (NACA Report 496). The
+    exact C(k) reproduces his Table II except three entries where the printed values
+    differ from the exact function (F at k = 0.5; k = 0.1 and 0.025); the R. T. Jones lags
+    the state-space model uses are within 0.015 of it; the model's flutter speed is within
+    1% of the exact-Theodorsen flutter determinant (9.08 against 9.16 m/s, default section).
+    An unchecked flutter number credited to Hodges and Pierce was removed.
+  - *Bistable lattice, awaiting the video check:* `bistable_lattice` is the chain of
+    Nadkarni, Daraio and Kochmann (2014), bistable from its spring geometry. It reproduces
+    their double well (Eq. 8, Eq. 16), the discrete dispersion relation (Eq. 20), the small-
+    amplitude wavelength, and a subsonic kink whose profile follows their Eq. 63 (RMS 0.03).
+    Two printed equations disagree with their own definitions: Eq. 64 differs from the
+    integral of Eq. 63 by a factor 2/sqrt(1 + d^2), and the bracket of Eq. 69 has the wrong
+    sign; the code uses the definitions and the tests record both.
+  - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow);
+    a mechanical-memory benchmark from a published hysteron system (candidates: Bense and
+    van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain.
+    Benchmarks must come from the literature (author, 2026-12-03).
+    Standard results may be named without a source (author, 2026-12-03).
+  - *Parked:* Raney et al. (2016) chain (`bodies/raney.py`, not registered). With the beam
+    solved from the published dimensions and an assumed 5.4 mm depth, the element is
+    bistable, but its forces are 2 to 2.4 times lower than Fig. S3B, it loses bistability at
+    d = 16.7 mm where the measured element keeps it, and the predicted wave speed falls with
+    d where the measured one rises (1.9 to 3.4 m/s). Depth only rescales force; the gap
+    points to beam geometry not given in the paper. Not an active validation benchmark;
+    resume only with the element drawing or the authors' V(x, d). Nadkarni et al. (2014) is
+    the bistable-chain benchmark.
+  - *Removed 2026-12-04:* `agents` (tethered agents), an invented body. The comparison study
+    now uses the leg, the Hauser network (`hauser_linear`) and the vibrissa.
+  - *Nakajima, task layer only (2026-12-04):* `bodies/nakajima.py` holds the input,
+    targets, trial protocol and linear-regression baseline of Nakajima et al. (2013,
+    Front. Comput. Neurosci.). It reproduces the baseline column of Table 2 within 15%
+    and the target ranges of Fig. 4C. The printed Volterra scale A = 0.0001 contradicts
+    both; A = 0.001 agrees with both and is the default. The arm is a discretized
+    rigid-body model in MuJoCo (`NakajimaArm`, not registered): 20 plates on two hinges
+    each, the 80 longitudinal springs as spatial tendons, the paper's drag and lift. It does
+    not reproduce Table 2 yet (findings log). The missing values (ceiling mass and
+    inertia, reference area, rho_o) are in Kang et al. 2011 (IROS) and Kang et al. 2012
+    (Comput. Math. Appl. 64:1004-1016), requested from the user.
+  - *Qiu curved beam, awaiting the video check (2026-12-04):* `bodies/qiu.py` (an element,
+    not a registered body) has Qiu, Lang and Slocum's (2004) mode-superposition analysis
+    and a discretized nonlinear beam. The analysis reproduces Eqs. 39-44; the beam
+    reproduces the analysis with higher modes (f_top within 1%, zero crossings within
+    0.01 h). It is the building block for the multistable assemblies of Shan et al. (2015).
+  - *Shan tilted beam and assembly, work in progress (2026-12-04):* `bodies/shan.py` holds
+    SI Tables I and II (`data/shan2015/tables.csv`), a 2D plane-strain FE of the tilted
+    strip (Q1/P0, neo-Hookean, JAX derivatives) and the rows-in-series assembly of SI Eqs.
+    S5-S9. Not yet a reproduction: Fig. 2c leaves the shape of the beam's ends open, and
+    neither reading matches the tables (findings log).
+  - *Parked:* many-legged robot. The real robot's geometry and the authors' simulator are
+    not published, so the MuJoCo model cannot be checked against them.
+  - *Test bodies, not from the literature:* `ladder_arm`, `network` (old random network), `bird` (old suspension
+    model), `whisker` (old beam), `pendulum` (kept as a test body; the instability note now uses `gull_glider`),
+    `bistable_chain` (nonlinear-comparisons note), `gripper` (until the Fin Ray model),
+    `many_legged` (side-view model; the MuJoCo robot is parked).
+  - *Sources requested (2026-11-27):* gull aerodynamic data (figshare c.5275490 and
+    c.4334126; figshare is blocked from the container); Chong et al. 2023 PNAS and Chong
+    et al. 2022 Bioinspir. Biomim. for the many-legged robot's leg length, module mass and
+    friction; Hauser et al. 2011 supplementary material; the whisker, walker and foil
+    sources.
+  The soft arm and the tentacle are one benchmark. Order: soft arm, hopper, many-legged
+  robot, network.
+- **Licences to settle before a release.** The AvInertia port is a derivative of GPL-3
+  code and carries GPL-3.0-or-later headers; the repository has no licence file yet, so
+  how the subpackage fits needs deciding. The shipped specimen-data subset is from figshare
+  item 14935659 (collection c.5503989); its licence could not be confirmed from here.
+- **Simulator speeds (2026-11-27, this container, 4 cores).** Soft arm, simulated seconds
+  per wall second: PyElastica Cosserat rod about 0.5 to 0.7, no gain from batching; SoRoMoX
+  planar PCS, 5 segments, bending only, about 50 single and 65 batched with vmap (about 4
+  with axial and shear strains, which force a 0.1 ms step); MuJoCo link chain, 20 links,
+  about 16 single in a Python loop and 85 batched in MuJoCo's threaded rollout. MuJoCo was
+  chosen for contact; SoRoMoX stays an option where parameter gradients matter.
 
 ## Findings log
 
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
+
+- **2026-12-04.** Shan et al. (2015) tilted beam, 2D FE with the SI's material and loading.
+  With square ends (a rectangle clamped on its end faces), the bistable region matches
+  Tables I and II at the four converged points checked, and E_in is 0.78-0.84 of Table I.
+  E_out is 0.2-4.8 times Table II. With ends cut by the horizontal layers, the bistable
+  region starts 5-10 deg higher in theta, and E_in at (theta + 5, t/L) matches Table I at
+  (theta, t/L) within 2-6% for theta = 35-40. Table II's values sit near multiples of
+  3.85e-4, so its small entries are coarse. The printed fit S4 is unusable beyond about
+  2.3 mm because its coefficients are rounded; its peak (0.371 N, x8 = 2.97 N) agrees
+  with the measured row collapse force of about 3.1 N. Mesh not converged (40 x 4); some
+  runs fail to converge in Newton. `tests/test_bench_shan.py` pins the present state.
+- **2026-12-04.** Qiu et al. (2004) curved beam at Q = 10, centre rotation held: a
+  discretized nonlinear beam (80 segments, no modal truncation) gives f_top = 738 and
+  f_bot = 366 E I h / l^3 against 743 and 369 from Qiu's analysis with higher modes (printed
+  rounded: 740 and 370). Zero force at 1.334 h and 1.986 h (printed 4/3 h and 1.99 h).
+  Eq. 38's printed coefficients (4.18, 2.18) and threshold (1.67) correspond to
+  N2 = 2.89 pi, while the root of Eq. 4 is 2.86 pi, which gives 4.09, 2.09 and 1.65.
+  `tests/test_bench_qiu.py`.
+- **2026-12-04.** Nakajima arm with extensible compartments (prismatic strut, transverse
+  springs, Eq. 8 volume force; spring masses lumped at their ends). Default masses, one
+  trial: MSE ratios to the linear regressor 1.39, 0.78, 0.86 at R = 15 and 0.39, 0.20,
+  0.61 at R = 60, so the arm beats the regressor at R = 60 and the error falls with R as
+  in Fig. 5A (`tests/test_bench_nakajima.py`). Table 2's margins (0.18, 0.0075, 0.096) are
+  not reached; the Volterra ratio stays at 0.5-0.8 for mass scales 0.1-1. At R = 60 the
+  base turns at up to 28 rad/s and the compartments near the base stretch to about twice
+  their rest length (mean 41 mm), against 18-22 mm in Fig. 4B. With the printed springs
+  (4 x 196 N/m axially) and the printed input, centrifugal loading alone stretches the arm
+  this far; the paper's arm must differ in something not printed, or the input is applied
+  differently from how Eq. 16 reads.
+- **2026-12-04.** Why the MuJoCo Nakajima arm differs (one trial each, sensitivity runs, not
+  fits). (1) Linearity: at R = 15 the 80 spring lengths have 7 components holding 99% of
+  their variance. Adding their pairwise products to the readout lowers the MSE ratio to
+  the linear regressor from 0.82 to 0.072 (2nd order) and from 0.35 to 0.080 (Volterra),
+  below Table 2's 0.18 and 0.096, but only from 0.23 to 0.10 on the 10th-order task
+  (Table 2: 0.0075). At R = 60 the larger readout overfits. The paper's extensible
+  compartments (strut, transverse springs, volume constraint) are a likely source of such
+  squared terms; our compartments have fixed length. (2) Inertia: scaling the compartment
+  mass (not printed) by 0.1 brings the R = 60 spring lengths to 13-27 mm (Fig. 4B:
+  18-22 mm) and the ratios to 0.049, 0.006 and 0.36 (Table 2: 0.18, 0.0075, 0.096); by 2
+  the arm goes unstable at this timestep. No single mass matches all three tasks. With
+  results this sensitive to unprinted values, Table 2 cannot serve as a test target.
+- **2026-12-04.** The MuJoCo version of the Nakajima arm, with the parameters the 2013 paper
+  prints and stated stand-ins for the rest, moves about four times more than the paper's
+  arm: at R = 60 its spring lengths span 0.010-0.033 m against 0.018-0.022 m in Fig. 4B.
+  Its readout beats the linear regressor by factors of 1.0, 2.0 and 1.2 on the three tasks
+  (Table 2: 5.5, 134 and 10), and its error grows with R from R = 5 to 60, where Fig. 5A
+  shows the error falling from R = 15 to about 45-60. One trial each; not tuned. Not yet a
+  benchmark.
+- **2026-12-04.** Nakajima et al. (2013), Eq. 22 prints the Volterra scale A = 0.0001. That
+  value gives a target ten times smaller than Fig. 4C plots and a linear-regressor MSE
+  about 100 times below Table 2. A = 0.001 matches both (MSE 8.2e-4 against 9.28e-4).
+  With it, the regressor's MSEs over 20 trials are 9.3e-7, 4.8e-4 and 8.2e-4 against the
+  printed 1.01e-6, 5.05e-4 and 9.28e-4. Pinned by `tests/test_bench_nakajima.py`.
+
+- **2026-11-27.** Many-legged robot (MuJoCo, after Chong et al. 2023): flat-ground speed
+  grows with the number of modules N (0.18 m/cycle at N = 3 to 0.37 at N = 8), against the
+  Science paper's Prop. 2 and text. Not caused by friction, mass, band stiffness, hip height
+  or period (all tried), nor by yaw recoil (holding the head's heading leaves the trend),
+  nor by the shorter body wave alone (the SM thrust model given the amplitude a short
+  chain reaches drops only 13% at N = 3). The cause is roll: with xi = N/6 a robot shorter
+  than six modules holds less than one wave of the contact pattern, so for long stretches
+  most stance legs are on one side; the body rolls (sd 11 deg at N = 3, 2 deg at N = 8),
+  30% of stance feet lose contact and the belly touches down. The size of the effect
+  depends on the robot's lateral geometry (hip offset, leg sprawl, body width), which the
+  papers do not give. Scratch diagnostics; `bodies/myriapod.py` stays unregistered.
+- **2026-11-26.** Unstable bodies handled generally: window measures from a declared prior;
+  steady-state rates from the Riccati equation (no stationary law needed); the canonical
+  least-energy stabilization (unstable eigenvalues reflected) with its control power and
+  the data-rate bound, for stationary measures; the same feedback for nonlinear bodies at an
+  equilibrium. @prp-contact holds without stability, so the whole body's information about a
+  push is the same for stable and unstable bodies. Redone 2026-12-03 on the gull glider:
+  the unstable bird and the same bird under the canonical feedback hold the same
+  information about a vertical gust, to $5\times10^{-4}$ at 3.2 kHz. `tests/test_bench_unstable.py`;
+  [note](notes/2026-11-26-instability.qmd).
+- **2026-11-25.** Nonlinear comparisons: the soft arm's degree-2 capacity comes mainly from
+  large deflections (0.37 at 0.1 N with linear springs, 0.51 with strong stiffening, about
+  0.03 at 0.02 N) and costs a little linear memory; the bistable chain keeps 1.38 of 1.46 bits
+  about its peak force for 800 time units behind a 12 $\sigma_T^2$ barrier and 0.10 of 1.20 behind
+  6 $\sigma_T^2$, for 50 to 97 $\sigma_T^2$ of work per write. `tests/test_bench_nonlinear_study.py`;
+  [note](notes/2026-11-25-nonlinear-comparisons.qmd).
+- **2026-11-25.** The T11 checks: exact finite-window Fisher information (linear time, no
+  Whittle formula) matches the spectral rates on the leg to four digits; the link's mass
+  grows by 4.00 per hertz, the rotor's stays at 31.1 per second; the several-coordinate
+  form $\operatorname{tr}[(c^{-1}\partial c)^2]$ matches a chain to three decimals; Ljung (1999)
+  confirms the Whittle-type formula. `tests/test_bench_t11.py`.
+- **2026-11-25.** Compliance mapped across stiffness and frequency on the leg and the bird.
+  A series spring raises ground force per torque from about $f_r/3$ to $1.1f_r$ (up to
+  5.1 times) and lowers it above; it amplifies shocks at the rotor in that band and isolates
+  above $1.25f_r$. The rotor never perceives the ground better than the rigid leg's rotor,
+  and the spring never saves mechanical work per unit ground force (both proved); motor heat
+  per unit force falls in the resonance band. The bird's shoulder perceives gusts equally at
+  every stiffness (proved). `tests/test_bench_regimes.py`;
+  [note](notes/2026-11-25-holding-acting-paying.qmd).
+- **2026-11-25, redone 2026-12-04.** Measures compared on three families of linear
+  benchmarks (the leg, the Hauser network linearized, the C2 vibrissa): measures about the
+  contact force rank leg designs identically while $\mathrm{MC}_W$ reverses them; the motor's
+  empowerment over the foot peaks at intermediate series stiffness; on the network the
+  measures about the input largely agree (memory capacity against window information 0.80)
+  and the hold is read at the springs to the fixed nodes; along the vibrissa the force and
+  the contact point are held in different places ($-0.46$). Withdrawn with the invented
+  bodies: the 0.35 and $-0.79$ of the first network, and the input's band as a new axis.
+  `tests/test_bench_compare.py`; [comparison note](notes/2026-11-25-comparison.qmd).
+- **2026-11-25.** Four links from the literature checked: with the whole state observed, the
+  book's information about a white force is accumulated one-step transfer entropy and equals
+  directed information; for a part, one-step transfer entropy misses nearly everything
+  ($9\times10^{-7}$ against 0.093 bits per sample on the SEA rotor). Zahedi and Ay's measures
+  coincide for a passive body and separate under random actions; feedback raised
+  $\mathrm{MC}_W$ on the SEA, against the reading notes' guess. Empowerment bounds the
+  information at equal power (5.10 against 1.69 bits). A part's effective contact damping is
+  the dissipation, hence the entropy production, per squared contact speed when the part is
+  shaken. `tests/test_bridges.py`; [landscape note](notes/2026-11-25-landscape.qmd).
+- **2026-11-25.** The constant in @prp-contact is proved: $g\le\Delta t\,JD^+J^\top/(2\sigma_T^2)$
+  at every sampling step, with equality to first order as $\Delta t\to0$. The information
+  held about a force equals the KL control cost of applying it (@rem-kl). Four further links
+  between the book and other approaches are proved: memory capacity and information share
+  one Gramian spectrum; the thermal-force Gramian is the Gibbs law; $\mathrm{MC}_W$ is the
+  excess entropy of the thermal motion; and the energy-share rule for a spring in series
+  with the ground. `tests/test_bridges.py`;
+  [landscape note](notes/2026-11-25-landscape.qmd).
+
+- **2026-11-22.** Erasing a mechanical bit costs at least $\sigma_T^2(\ln2-H(p))$ for error
+  $p$; the simulated four-stage erasure costs 1.372 down to 0.695 $\sigma_T^2$ as each stage
+  lengthens from 5 to 200 time units, with a $1/\tau$ excess ($B=4.2$), and stays above
+  its bound at every speed (`tests/test_erasure.py`;
+  [research note](notes/2026-11-22-erasing-a-bit.qmd)).
+
+- **2026-11-22.** A bit inside a body: a part reads it only through a load path. A
+  bistable series element on the SEA moves the rotor by its full stroke and the link by
+  exactly zero; a bistable motor latch is read by the link at 0.38 bits from a snapshot
+  and 0.98 bits from 10 ms, and needs a barrier of 12 thermal energies to keep 8 inside the
+  body. A nonlinear simulation matches the link's predicted shift to 3% and spread to 1%
+  (`tests/test_bitbody.py`; [research note](notes/2026-11-22-bit-in-a-body.qmd)).
+
+- **2026-11-22.** Writing a mechanical bit: a steady push at 1.1 to 1.3 times the critical
+  force writes 98.5% to 99.4% of the time (0.93 to 0.96 bits) for 3.6 to 4.3 barriers of
+  work; the best sharp kick records 0.72 bits because the element bounces back. At a
+  barrier of $4\sigma_T^2$, 8% flip on their own and no write beats 0.57 bits
+  (`tests/test_bistable.py`; [research note](notes/2026-11-22-writing-a-bit.qmd)).
+
+- **2026-11-22.** A mechanical bit: from a barrier of 2 to 10 $\sigma_T^2$ the half-life of
+  a bit in a bistable element grows 1,100-fold, while the same push in a harmonic element
+  is forgotten after 1.3 to 2.2 time units. A window of a Markov body's history holds
+  exactly what its first state holds about a past event (checked to $10^{-9}$ on the rigid
+  leg) (`tests/test_bistable.py`; [research note](notes/2026-11-22-mechanical-bit.qmd)).
+
+- **2026-11-22.** A part's history holds a finite amount per second about a property
+  exactly when the property leaves the part's leading high-frequency coefficient
+  $p^\top H^{-1}DH^{-1}p$ unchanged; otherwise the information grows by
+  $(\partial_\theta\log c)^2$ per hertz. On the SEA all ten property-part pairs match: the
+  rotor holds a finite 31.2 per second about the link mass while the link gains 4 per
+  hertz (`tests/test_scale.py`; [research note](notes/2026-11-22-finite-answers.qmd)).
+
+- **2026-11-22.** Information about masses and dampings grows with the band of motion
+  resolved, because inertia sets the motion above a body's modes: on the rigid leg the
+  link mass gains $(2\varepsilon)^2=2.25$ per second per hertz ($\varepsilon=0.75$) and the
+  ground damping 1 per hertz, with white noise or with a bath of 0.1 or 1 ms memory. The
+  0 to 100 Hz band holds 205 per second about the mass. Ground stiffness settles at 833
+  per second. A velocity snapshot carries $\frac12\varepsilon^2$ about the mass
+  (`tests/test_parameters.py`, `tests/test_bath.py`;
+  [research note](notes/2026-11-22-mass-and-resolution.qmd)).
+- **2026-11-22.** Correction before release: the first draft of the mass note blamed white
+  thermal noise and proposed a bath with finite memory as the fix. Building that bath
+  showed the growth is unchanged, and the note now gives the inertia explanation.
+
+- **2026-11-22.** The body learns the ground's stiffness from its own thermal motion. A
+  snapshot of a part carries Fisher information $\frac12\varepsilon^2$ about $\log k_c$
+  ($\varepsilon$: the ground spring's energy share under a push at the part); the whole
+  body learns at $k_c/(2b_c)=833$ per second in every design (71.2 in 85 ms, the
+  stiffness to about 12%). The SEA's rotor holds 0.02% of that at $k_s=70$, against 6% of
+  the force information (`tests/test_parameters.py`;
+  [research note](notes/2026-11-22-ground-stiffness.qmd)).
 
 - **2026-11-21.** Terrain height reaches the body as the force $k_cz+b_c\dot z$. Every
   design holds 38.21 bits about it, and each part's share matches its share of force
@@ -308,8 +681,6 @@ written up.
 - **2026-11-21.** Two-tier publishing: dated research notes, and chapters that absorb them
   once stable.
 - **2026-11-21.** All prose goes through the humanizer skill.
-- **2026-12-03.** All prose is also written in plain textbook language, so that a student
-  new to the subject can follow it.
 - **2026-11-21.** Branch workflow: direct pushes to `main` for book content; pull
   requests for other repositories.
 - **2026-11-21.** The book is live at `mechintelligence.cyphilab.com`, tagged `v0.1`. The
@@ -328,17 +699,39 @@ written up.
   example, but terrain geometry, ground parameters, payload and contact state are in
   scope, and results name the quantity they are about. New thread T11.
 
-- **2026-12-10.** The book's results lean too much on the SEA leg. From now on results
-  are stated for a general body and any environmental quantity, and checked on a suite
-  of small standard benchmark systems and on random bodies (new thread T12, new
-  "Generality" rule). T11 is recast around one method for any environmental quantity:
-  the Fisher information of the body's Gaussian motion, which contains the current
-  force and height results as a special case.
-
 - **2026-11-21.** Thread T2 and the first T11 result are folded into a new Part III,
   "Information inside the body" (@sec-inside), rather than into the Langevin chapter:
   the material is about where information sits, not about whether energy is the right
   metric. Promoted notes become short dated records so theorem labels stay unique.
+
+- **2026-11-22.** The live book is no longer updated as results come in. Work goes to
+  the `drafts` branch, which tests and renders but does not deploy; the live book changes
+  only when the reviewer approves a release pull request from `drafts` to `main`, with a
+  quality-control checklist.
+- **2026-11-22.** Nonlinear bodies are in scope for later: thread T7 widened from
+  multistable elements to nonlinear springs, configuration-dependent inertia, switching
+  contact and mechanical memory.
+
+- **2026-11-22.** The book keeps the history view: what a part holds is what its whole
+  trajectory holds, because computation over time will need it. Defining "holding" by the
+  instantaneous state was considered and set aside.
+
+- **2026-11-22.** Masses and dampings are reported for a stated band, 100 Hz by default,
+  where the criterion of the finite-answers note says a band is needed. Accepted with
+  reservations; the checks listed under T11 come first.
+
+- **2026-11-25.** The live site is taken offline until the reviewer has polished the book;
+  work continues on `drafts`, and the next release republishes it. The nonlinear notes
+  are folded into a new Part IV, "Nonlinear bodies".
+
+- **2026-11-25.** The book's goal is a map of mechanical intelligence: a way to classify
+  it, and the relationships between the different ways people have thought about it. Other
+  approaches are treated as other views of the same subject, not as rivals, and they are
+  woven into the chapters where they bear on the question rather than kept in a separate
+  related-work section. Where two approaches overlap, the book should say how they relate:
+  when one reduces to the other, what each assumes, and what each can see that the other
+  cannot. The literature informs the map but does not limit it; new ideas are welcome
+  where the map has gaps.
 
 ## Paper candidates
 

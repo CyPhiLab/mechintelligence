@@ -38,8 +38,9 @@ threads with concrete next steps, and research notes record progress on them.
     becomes the Gibbs law $\exp(-V/T)$ on a non-quadratic potential. A mechanical memory
     then stores a reliable bit when its energy barrier is large compared with the noise
     energy, the classical criterion behind Landauer's bound
-    [@landauer1961irreversibility]. This connects the analysis to mechanical
-    metamaterials and latching mechanisms, though none of it is tested yet.
+    [@landauer1961irreversibility]. @sec-memory tests this for one bistable element:
+    its lifetime, the cost of writing and erasing it, and what the rest of a body reads
+    about it. Several bits, logic between them, and other nonlinear springs remain open.
 6. *Validation must be predictive.* A definition is checked by its consequences. The
     consistency checks pass: invariance, the limits, and agreement with the bandwidth
     argument of @wensing2017proprioceptive. The empirical test is whether the total,
@@ -56,6 +57,8 @@ threads with concrete next steps, and research notes record progress on them.
     SEA-rigid comparison (the analysis library shows this in
     `test_the_ground_decides_whether_series_compliance_helps_or_hurts`). That is
     physically right, since the ground does store energy, but any result should say so.
+    When the ground's stiffness is itself unknown, the body's thermal motion carries it
+    ([research note on ground stiffness](../notes/2026-11-22-ground-stiffness.qmd)).
 3. *Dissipation is not stored energy.* $D$ is absent from $\Em$, as it should be.
     Materials with internal variables, such as viscoelastic Maxwell elements, add states
     whose stored energy has to be defined first.
@@ -67,3 +70,8 @@ threads with concrete next steps, and research notes record progress on them.
     (@prp-snr(c)), so ranks should be reported alongside bits.
 6. *Two metrics, two questions.* $I(W;X)$ measures transmission and $\mathrm{MC}_W$
     measures retention (@prp-mcw), so the two should not be expected to agree.
+7. *Masses and dampings need a band.* Above a body's modes its motion is set by its
+    inertia and by how hard the thermal force shakes it. Information about masses and
+    dampings therefore grows with the band of motion resolved, whatever the thermal bath
+    ([research note](../notes/2026-11-22-mass-and-resolution.qmd)). Answers about them are
+    given for a stated band.

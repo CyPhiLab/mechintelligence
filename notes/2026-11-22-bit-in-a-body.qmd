@@ -1,0 +1,32 @@
+# 2026-11-22: A mechanical bit inside a body {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** promoted to @sec-bit-body · **Thread:** T7 · **Checked by:** `tests/test_bitbody.py`
+:::
+
+**Question.** The [mechanical-bit note](2026-11-22-mechanical-bit.qmd) studied a bistable
+element on its own. In a robot the element is part of a body. If a bistable element stores a
+bit, what do the other parts of the body hold about it, and does being in a body change the
+bit itself?
+
+**Findings.**
+
+- *The bit acts on the body as a static displacement.* Near either well the element is a
+    spring whose rest point depends on the bit, so flipping the bit shifts the static shape
+    of the body. A part reads the bit from that shift against its own thermal jiggling.
+- *A part reads the bit only if the element is in its load path.* Push on the part with
+    the element removed; if the element's coordinate does not move, the part reads nothing.
+    On the SEA with the motor undriven, a bistable element in place of the series spring
+    shifts the rotor by its full stroke and leaves the link exactly where it was: the link
+    holds nothing about the bit.
+- *Reading takes time when the shift is small.* A bistable latch on the motor sits in a load
+    path through the series spring to the link. A snapshot of the link gives 0.38 bits; a
+    10 ms window of its history gives 0.98, because the shift is constant and the noise
+    averages out.
+- *Pushing back has a price.* For a part to see the bit, the body has to resist the
+    element, and that resistance lowers the barrier. The latch needs a barrier of 12 thermal
+    energies on its own to keep 8 inside the body.
+
+**Where it lives now.** The definitions, proofs, figures and numbers moved to @sec-bit-body of
+the chapter on memory in mechanisms. This note keeps the dated record of the question and
+what was found.
