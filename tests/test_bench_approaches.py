@@ -308,3 +308,62 @@ def test_one_step_fisher_whole_state_is_the_record_rate():
     c = L.window_fisher(b, "fixed_scale", "node2", n_t=200, fs=50.0)
     assert (c - a) / 100 == pytest.approx(0.0687, abs=2e-4)
     assert ap.one_step_fisher(b, "fixed_scale", 50.0, "node2") == pytest.approx(0.00730, rel=1e-3)
+
+
+# -- Lozano-Duran and coworkers: information leak (2022) and SURD (2024) -------------------
+
+def test_leak_of_the_motor_side_grows_with_stiffness():
+    """Observe only the motor side of the SEA leg (rotor angle and rate). The share of the
+    rotor rate's next value that only the unobserved link explains grows with the spring
+    stiffness, as the rotor's share of information about the contact force does."""
+    fr = [ap.information_leak(make("sea", ks=ks), [1, 3], 3, 4000.0)["fraction"]
+          for ks in (70.0, 200.0, 1e3, 3e3, 1e4, 1e5)]
+    assert np.all(np.diff(fr) > 0)
+    assert fr[0] == pytest.approx(2.14e-4, rel=1e-2)
+    assert fr[-1] == pytest.approx(0.675, abs=1e-3)
+
+
+def test_surd_on_a_gaussian_target_needs_only_mutual_information():
+    """SURD's assignment, run on the exact specific information of a scalar Gaussian target
+    (quadrature over the target value), equals the same assignment run on the mutual
+    informations alone: the minimum-mutual-information decomposition."""
+    import itertools
+    rng = np.random.default_rng(3)
+    for _ in range(100):
+        n = 3
+        g = rng.normal(size=n)
+        M = rng.normal(size=(n, n))
+        N = M @ M.T + 0.1 * np.eye(n)
+        S = np.block([[np.ones((1, 1)), g[None]], [g[:, None], np.outer(g, g) + N]])
+        mi, snr = {}, {}
+        for r in range(1, n + 1):
+            for c in itertools.combinations(range(n), r):
+                idx = [i + 1 for i in c]
+                mi[c] = _gauss_mi_bits(S, [0], idx)
+                snr[c] = 2 ** (2 * mi[c]) - 1
+        Rq, Sq = ap.surd_gaussian_quadrature(snr, n)
+        Rc, Sc = ap.surd_gaussian(mi, n)
+        for k in Rc:
+            assert Rq[k] == pytest.approx(Rc[k], abs=1e-12)
+        for k in Sc:
+            assert Sq[k] == pytest.approx(Sc[k], abs=1e-12)
+        assert sum(Rc.values()) + sum(Sc.values()) == pytest.approx(mi[(0, 1, 2)], abs=1e-12)
+
+
+def test_surd_on_the_leg_gives_unique_information_to_one_coordinate(fams):
+    """Target: the mean force over the window. Only the link angle holds unique information;
+    the redundant parts form a chain, each shared by one coordinate fewer."""
+    import itertools
+    fam = fams["legs"]
+    kw = dict(channel=fam.channel, t_window=fam.t_window, fs=fam.fs,
+              band_hz=1 / (2 * fam.t_window), sigma_a=fam.sigma_a, eps=fam.eps)
+    nu = ap.coordinate_game(make("sea", ks=1e3), [np.eye(4)[i:i + 1] for i in range(4)], **kw)
+    mi = {c: nu(c) for r in range(1, 5) for c in itertools.combinations(range(4), r)}
+    R, S = ap.surd_gaussian(mi, 4)
+    assert mi[(0, 1, 2, 3)] == pytest.approx(2.2222, abs=1e-4)
+    assert R[(0,)] == pytest.approx(1.4616, abs=1e-4)
+    assert all(R[(i,)] == 0 for i in (1, 2, 3))
+    assert R[(0, 1)] == pytest.approx(0.5699, abs=1e-4)
+    assert R[(0, 1, 2)] == pytest.approx(0.1379, abs=1e-4)
+    assert R[(0, 1, 2, 3)] == pytest.approx(0.0425, abs=1e-4)
+    assert sum(S.values()) == pytest.approx(0.0103, abs=1e-4)

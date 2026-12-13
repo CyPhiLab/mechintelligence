@@ -372,3 +372,78 @@ def one_step_fisher(body, param: str, fs: float, part="whole", rel_step: float =
     m = C.shape[0]
     f = lambda idx: _gauss_fisher(S0[np.ix_(idx, idx)], dS[np.ix_(idx, idx)])
     return f(list(range(2 * m))) - f(list(range(m, 2 * m)))
+
+
+# -- SURD (Martinez-Sanchez, Arranz and Lozano-Duran 2024) on Gaussian targets ----------
+
+def _surd_assign(spec: dict, weights: np.ndarray, n_src: int):
+    """SURD's assignment step, written from the published algorithm: for each target value,
+    sort the subsets by their specific information, set a subset of size l+1 to zero if it is
+    below the largest subset of size l, sort again, and hand the increments to redundancy
+    (the singletons still in play), unique information (the last singleton) or synergy (a
+    larger subset). `spec[S]` holds the specific information of subset S at each target
+    value; `weights` are the probabilities of those values. Returns (R, S) dictionaries."""
+    combs = list(spec.keys())
+    R = {c: 0.0 for c in combs}
+    Syn = {c: 0.0 for c in combs if len(c) > 1}
+    sizes = np.array([len(c) for c in combs])
+    for t, w in enumerate(weights):
+        I1 = np.array([spec[c][t] for c in combs])
+        order = np.lexsort((sizes, I1))
+        I1, lab, lens = I1[order], [combs[i] for i in order], sizes[order]
+        for l in range(1, lens.max()):
+            big = np.where(lens == l + 1)[0]
+            I1[big[I1[big] < I1[lens == l].max()]] = 0.0
+        order = np.lexsort((lens, I1))
+        I1, lab = I1[order], [lab[i] for i in order]
+        D = np.diff(I1, prepend=0.0)
+        red = list(range(n_src))
+        for d, c in zip(D, lab):
+            if len(c) == 1:
+                R[tuple(red)] = R.get(tuple(red), 0.0) + d * w
+                red.remove(c[0])
+            else:
+                Syn[c] += d * w
+    return R, Syn
+
+
+def surd_gaussian_quadrature(snr: dict, n_src: int, n_q: int = 80):
+    """SURD for a scalar Gaussian target with Gaussian sources, by Gauss-Hermite quadrature
+    over the target value t. A subset with signal-to-noise ratio s has specific information
+    i(t) = 1/2 [ln(1 + s) - s / (1 + s) + u^2 s / (1 + s)] / ln 2 bits, u = t / std(t),
+    the divergence of p(sources | t) from p(sources)."""
+    x, w = np.polynomial.hermite_e.hermegauss(n_q)
+    w = w / w.sum()
+    spec = {c: 0.5 * (np.log1p(s) - s / (1 + s) + x ** 2 * s / (1 + s)) / np.log(2)
+            for c, s in snr.items()}
+    return _surd_assign(spec, w, n_src)
+
+
+def surd_gaussian(mi: dict, n_src: int):
+    """SURD for a scalar Gaussian target from the mutual information of each subset alone.
+
+    The specific information of a subset increases with its signal-to-noise ratio at every
+    target value, so the sorting is the same for every value, and averaging the increments
+    over the target turns specific information into mutual information. The result is the
+    minimum-mutual-information decomposition: the redundancy shared by all sources is the
+    smallest single-source information, and so on up the sorted list."""
+    return _surd_assign({c: np.array([v]) for c, v in mi.items()}, np.array([1.0]), n_src)
+
+
+# -- Lozano-Duran and Arranz (2022): information leak ------------------------------------
+
+def information_leak(body, observed, target: int, fs: float) -> dict:
+    """The part of Lozano-Duran and Arranz's information leak that does not depend on a
+    resolution, for one step of a body's stationary thermal motion.
+
+    The next value of the state coordinate `target` is predicted from the present of the
+    `observed` coordinates. `leak` = I(z_target'; unobserved | observed), the bits about the
+    next value that only the unobserved coordinates hold; `total` = I(z_target'; z), what the
+    whole present state holds; `fraction` = leak / total."""
+    s = body.discretize(1.0 / fs)
+    N = s.Ad.shape[0]
+    obs = list(observed)
+    hidden = [i for i in range(N) if i not in obs]
+    leak = one_step_cmi(s.Ad, s.Qd, s.P, hidden, [target], obs)
+    total = one_step_cmi(s.Ad, s.Qd, s.P, list(range(N)), [target], [])
+    return dict(leak=leak, total=total, fraction=leak / total)

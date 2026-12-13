@@ -1,0 +1,154 @@
+# 2026-12-13: Information leak and SURD on the book's bodies {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_approaches.py`
+:::
+
+**Question.** Lozano-Durán and his coworkers measure causality in dynamical systems with
+information. @lozano2022information define an *information flux* between variables and
+an *information leak*: what the observed variables cannot explain about the future.
+@martinez2024decomposing split the information that several sources hold about a target
+into *redundant*, *unique* and *synergistic* parts, a method called SURD. What do these
+give on the book's linear bodies with thermal noise?
+
+**Short answer.**
+
+- Their flux from one variable to another, given all the other observed variables, is the
+  transfer entropy given the rest of the state. The
+  [information-transfer note](2026-12-13-information-transfer.qmd) has already computed it
+  on the book's bodies.
+- Watch only the motor side of the series elastic leg. The share of the rotor's next motion
+  that only the unobserved link explains grows with spring stiffness, from 0.0002 to 0.68.
+  The same stiff coupling lets information about the contact force reach the rotor.
+- For a single Gaussian target, SURD needs only the mutual information of each group of
+  sources. Its result is the "minimum mutual information" split: only the single best
+  source gets unique information, and the synergy is exactly what all sources together hold
+  beyond the best single one.
+
+## The leak
+
+**Their definitions.** Let $y$ be the observed variables and $y_j'$ the next value of one of
+them. Lozano-Durán and Arranz define the flux from a variable $y_i$ to $y_j$ as the drop in
+the uncertainty of $y_j'$ when $y_i$ is added to all the other observed variables [their
+Eq. 33]:
+$T_{i\to j}=H(y_j'\mid y_{\text{rest}})-H(y_j'\mid y_i,y_{\text{rest}})=I(y_j';y_i\mid
+y_{\text{rest}})$. This is a conditional mutual information. The *leak* is what remains
+unexplained when every observed variable is known, $H(y_j'\mid y)$ [Eq. 25]. In their
+setting the full system is deterministic, so all of the leak comes from unobserved
+variables.
+
+**The version used here.** In a body with thermal noise, part of $H(y_j'\mid y)$ is the
+noise itself, and that part depends on how finely the values are binned. The part that
+does not is the information about $y_j'$ held only by the unobserved variables,
+$I(y_j';\text{unobserved}\mid y)$. This note calls that the leak. It reports it as a fraction
+of what the whole present state holds about $y_j'$.
+
+**On the leg.** Observe the rotor angle and rotor rate (the motor side, where a robot's
+encoder sits). The target is the rotor rate one sample later, at 4 kHz. The link angle and
+link rate are unobserved.
+
+| $k_s$ (N m/rad) | 70 | 200 | $10^3$ | $3\times10^3$ | $10^4$ | $10^5$ |
+|:--|--:|--:|--:|--:|--:|--:|
+| leak fraction | 0.0002 | 0.0007 | 0.006 | 0.027 | 0.118 | 0.675 |
+
+A soft spring barely couples the rotor to the link, so the rotor's next motion follows
+from the rotor's own present, and little leaks. A stiff spring couples them tightly, so
+the unobserved link explains much of what the rotor does next. The book found the same
+ordering for information about the contact force (@prp-contact and the
+[comparison note](2026-11-25-comparison.qmd)): the rotor's share rises from 0.06 at
+$k_s=70$ to 0.987 at $k_s=10^5$. In both cases the cause is the coupling through the
+spring. For predicting the rotor from the rotor alone, that coupling is a loss. For sensing
+the ground through the rotor, it is the channel.
+
+## SURD on a Gaussian target
+
+**What SURD does.** Let $T$ be the target and $A_1,\dots,A_n$ the sources. For each value
+$t$ of the target, SURD computes the *specific information* of every group of sources: the
+divergence between the law of the group given $T=t$ and its law overall. It sorts the
+groups by this amount and hands the increments out, from smallest to largest:
+
+- to *redundancy* shared by the single sources that have not yet been passed;
+- to *unique* information of the last single source;
+- to *synergy* of a larger group that exceeds every smaller one.
+
+It then averages over the target values.
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition (SURD on a scalar Gaussian target).** Let $T$ be a scalar Gaussian and let
+each group of sources be Gaussian, with a signal proportional to $T$ plus noise. Then
+SURD's redundant, unique and synergistic terms depend only on the mutual informations
+$I(T;A_S)$ of the groups. They are obtained by running SURD's assignment on those mutual
+informations instead of on the specific informations. In particular, only the source with
+the largest $I(T;A_i)$ has unique information, and the total synergy is
+$I(T;A_1,\dots,A_n)-\max_iI(T;A_i)$.
+:::
+
+*Why.* For a group with signal-to-noise ratio $s$, the specific information at target value
+$t$ is $\tfrac12\left[\ln(1+s)-\tfrac{s}{1+s}+u^2\tfrac{s}{1+s}\right]$ nats, with $u$ the
+target value in units of its standard deviation. For every $u$ this increases with $s$.
+Mutual information also increases with $s$, as $\tfrac12\ln(1+s)$. So the sorting of the
+groups is the same at every target value, and it is the sorting by mutual information.
+Averaged over $u$ (where $u^2$ averages to 1), the specific information of each group is
+its mutual information, so the averaged increments are differences of mutual
+informations. SURD sets aside any group whose value is below the largest group one size
+smaller. Since adding a source never lowers mutual information, every group that is kept
+has at least the largest single value, so all single sources come first in the sorted
+list. The single sources are passed in order of their mutual information. Each increment
+goes to redundancy among the single sources not yet passed, until only the best one is
+left; its increment, $\max_iI(T;A_i)$ minus the second largest, is the only unique
+information. The redundant and unique terms therefore add up to $\max_iI(T;A_i)$, and the
+synergy takes the rest. $\square$
+
+This split is the *minimum mutual information* decomposition [@barrett2015exploration],
+in which the redundancy of a group is the smallest information any member holds alone.
+
+**Check.** The book's library has SURD's assignment step, written from the published
+algorithm (`surd_gaussian_quadrature`). It is run on the exact specific information,
+integrated over the target value by quadrature. On 100 random three-source Gaussian
+examples it agrees with the shortcut (`surd_gaussian`) to $10^{-12}$ bits, and the terms
+always add up to the total.
+
+**On the bodies.** The target is the force averaged over the window. The sources are the
+coordinates' records.
+
+- *The leg* (SEA, $k_s=10^3$): the four coordinates hold 2.222 bits. The link angle gets
+  1.462 bits of unique information, and no other coordinate gets any. The redundant parts
+  form a chain: 0.570 bits shared by the link and rotor angles, 0.138 by those two and the
+  link rate, and 0.043 by all four. Synergy is 0.010 bits.
+- *The whisker*: the seven coordinates hold 0.054 bits. Only dof 15 gets unique
+  information (0.009 bits). Synergy is 0.014 bits, a quarter of the total, spread over 36
+  groups.
+
+## What this means for the landscape
+
+- *Flux.* The flux of Lozano-Durán and Arranz conditions on everything observed, so it
+  shares the behaviour of conditional transfer entropy found earlier. On a sampled body it
+  is nonzero between every pair of coordinates. It falls with the step $\Delta t$ in the
+  same way along a direct coupling and along a chain of two couplings into an angle.
+- *Leak.* The leak measures how much a part's future depends on the rest of the body. On
+  the leg it rises with stiffness together with the part's information about the
+  environment, because both come from the same coupling.
+- *SURD.* On the book's Gaussian bodies, SURD is a fixed rule applied to the mutual
+  informations that the book already computes. Its unique information marks only the
+  single best coordinate. Its synergy is the gain of the whole set over its best member. A
+  ranking of coordinates by SURD's unique information therefore says only which
+  coordinate is best. Study of the full ranking needs the Shapley credit or the "alone"
+  and "added last" numbers of the
+  [coordinate-credit note](2026-12-13-coordinate-credit.qmd).
+
+## Checks
+
+`tests/test_bench_approaches.py` pins:
+
+- the leak fraction rising with $k_s$ on the leg, with end values $2.14\times10^{-4}$ and
+  0.675;
+- the agreement of the quadrature and the shortcut on 100 random Gaussian examples;
+- the leg's SURD terms: total 2.2222, unique 1.4616 for the link angle and 0 for the
+  others, the redundancy chain 0.5699, 0.1379, 0.0425, and synergy 0.0103.
+
+## Open
+
+- SURD on a target that is not Gaussian, for example the contact state of a hopping leg,
+  where the shortcut does not apply.
+- The leak over many steps: how much of a part's future the unobserved coordinates explain
+  when the part's whole past is known.

@@ -4,6 +4,8 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note on Lozano-Durán and Arranz's information leak and on SURD. On the
+  book's Gaussian bodies SURD reduces to a fixed rule on mutual informations.
 - New research note on Fisher transfer entropy on the Hauser network. Unlike transfer
   entropy it can be negative; one step of a part misses most of what its record reveals.
 - New research note on how much a single coordinate knows: alone, added last, and Shapley

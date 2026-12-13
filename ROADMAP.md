@@ -492,7 +492,10 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Per-coordinate information (alone, added last, Shapley credit): done
   ([note](notes/2026-12-13-coordinate-credit.qmd)).
 - Fisher transfer entropy: done ([note](notes/2026-12-13-fisher-transfer.qmd)).
-- Next step: Lozano-Durán and Arranz (2022) and SURD on Gaussian bodies.
+- Lozano-Durán and Arranz (2022) and SURD (2024): done
+  ([note](notes/2026-12-13-causality-leak-surd.qmd)).
+- Next step: partial information decomposition (Williams and Beer) beside SURD, and the
+  information bottleneck with T9; then the T15 and T14 prototypes.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -545,6 +548,16 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-13.** Lozano-Durán and Arranz's information leak and SURD. Observing only the
+  SEA's motor side, the fraction of the rotor rate's next value that only the link explains
+  rises with k_s: 2.1e-4 (70) to 0.675 (1e5), the same ordering as the rotor's share about
+  the contact force. Proposition: for a scalar Gaussian target SURD depends only on the
+  mutual informations of the source groups and equals the minimum-mutual-information
+  split; only the best source has unique information, and the synergy is the total minus
+  the best single value. Checked against SURD's assignment on exact specific information
+  (quadrature), 100 random cases, 1e-12. Leg: unique 1.4616 (link angle) of 2.2222,
+  synergy 0.0103. Whisker: unique only for dof 15; synergy 0.014 of 0.054.
+  `tests/test_bench_approaches.py`; [note](notes/2026-12-13-causality-leak-surd.qmd).
 - **2026-12-13.** Fisher transfer entropy about the Hauser network's hold stiffness, from
   thermal motion at 50 Hz. Knowing the rest of the body raises one step's Fisher
   information for 24 of 28 nodes (node 2: 0.0073 to 0.0629) and lowers it for four, clearly
