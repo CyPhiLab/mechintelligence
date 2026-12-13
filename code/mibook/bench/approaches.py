@@ -257,3 +257,57 @@ def sv_input_transfer(body, part="whole", channel: str = "force", q: float = 1.0
     ld = lambda M, k: np.linalg.slogdet(M[:(k + 1) * m, :(k + 1) * m])[1]
     total = np.array([0.5 * (ld(on, k) - ld(off, k)) / L.LOG2 for k in range(n + 1)])
     return np.diff(total)
+
+
+# -- Credit for single coordinates: alone, added last, Shapley ---------------------------
+
+def coordinate_game(body, rows, channel: str = "force", t_window: float = 0.085,
+                    fs: float = 4000.0, band_hz: float = 100.0, sigma_a: float = 100.0,
+                    eps: float = 1e-9):
+    """The game nu(S) = bits about the input profile in the history of the players in S.
+
+    `rows` is a list of selectors, one per player (a coordinate or a part). nu(S) is the
+    book's `profile_bits` for the stacked selectors; nu of the empty set is 0. Values are
+    cached, so a full Shapley computation calls `profile_bits` once per subset.
+    """
+    cache = {(): 0.0}
+
+    def nu(S) -> float:
+        S = tuple(sorted(S))
+        if S not in cache:
+            C = np.vstack([np.atleast_2d(rows[i]) for i in S])
+            cache[S] = L.profile_bits(body, C, channel, t_window=t_window, fs=fs,
+                                      band_hz=band_hz, sigma_a=sigma_a, eps=eps)
+        return cache[S]
+    return nu
+
+
+def shapley_values(nu, P: int) -> np.ndarray:
+    """Exact Shapley values of a P-player game: each player's added value, averaged over
+    every order in which the players can join."""
+    import itertools
+    from math import factorial
+    phi = np.zeros(P)
+    for i in range(P):
+        others = [j for j in range(P) if j != i]
+        for r in range(P):
+            w = factorial(r) * factorial(P - r - 1) / factorial(P)
+            for S in itertools.combinations(others, r):
+                phi[i] += w * (nu(S + (i,)) - nu(S))
+    return phi
+
+
+def coordinate_credit(body, rows, **kw) -> dict:
+    """For each player: the bits it holds alone, nu({i}); the bits it adds when every other
+    player is already known, nu(all) - nu(all but i) = I(W; X_i | X_rest); and its Shapley
+    value. Also the pair terms nu({i, j}) - nu({i}) - nu({j}): negative when the pair
+    overlaps (redundancy), positive when it holds more than the two apart (synergy)."""
+    import itertools
+    P = len(rows)
+    nu = coordinate_game(body, rows, **kw)
+    N = tuple(range(P))
+    alone = np.array([nu((i,)) for i in N])
+    last = np.array([nu(N) - nu(tuple(j for j in N if j != i)) for i in N])
+    pair = {(i, j): nu((i, j)) - nu((i,)) - nu((j,)) for i, j in itertools.combinations(N, 2)}
+    return dict(total=nu(N), alone=alone, added_last=last, shapley=shapley_values(nu, P),
+                pair=pair)

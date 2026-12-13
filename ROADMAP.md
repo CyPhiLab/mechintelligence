@@ -489,8 +489,10 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - For each: its reduction on linear Gaussian bodies, its place on the axes of the
   [landscape note](notes/2026-11-25-landscape.qmd), a computation on the benchmark
   families of `bench.compare`, and a test.
-- Next step: per-coordinate conditional information and Fisher transfer entropy, then
-  Lozano-Durán and Arranz (2022) and SURD on Gaussian bodies.
+- Per-coordinate information (alone, added last, Shapley credit): done
+  ([note](notes/2026-12-13-coordinate-credit.qmd)).
+- Next step: Fisher transfer entropy, then Lozano-Durán and Arranz (2022) and SURD on
+  Gaussian bodies.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -543,6 +545,14 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-13.** Credit for single coordinates, in the history view with thermal noise.
+  Leg (SEA 1e3): the four coordinates hold 102.5 bits alone against 37.74 together; every
+  pair overlaps; none adds more than 1.81 bits last. Network (five nodes): Shapley ranking
+  equals the ranking by bits alone; one weakly synergistic pair (+0.033 bits). Whisker: the
+  base angle holds 0.030 bits alone, adds 0.072 last and earns 0.094 Shapley; every pair
+  with the base is synergistic; dof 15 leads alone but dof 19 leads in Shapley credit.
+  Proposition: readings with independent noise given the input cannot be synergistic.
+  `tests/test_bench_approaches.py`; [note](notes/2026-12-13-coordinate-credit.qmd).
 - **2026-12-13.** Sinha and Vaidya's information transfer (freezing the source). From the
   force to the SEA rotor: one step is the one-step transfer entropy (9.16e-7 bits); the
   sum over 120 steps is the window information (9.940 bits); the per-step value climbs to

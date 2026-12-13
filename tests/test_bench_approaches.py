@@ -178,3 +178,78 @@ def test_sv_input_transfer_is_one_step_te_then_window_information():
     assert inc[-1] == pytest.approx(L.di_rate(b, "rotor", q=q), rel=0.01)
     whole = ap.sv_input_transfer(b, "whole", q=q, n=5)
     assert np.allclose(whole, L.one_step_te(b, "whole", q=q), rtol=1e-8)
+
+
+# -- Credit for single coordinates: alone, added last, Shapley ------------------------------
+
+def _gauss_mi_bits(S, a, b):
+    ld = lambda idx: np.linalg.slogdet(S[np.ix_(idx, idx)])[1]
+    return 0.5 * (ld(a) + ld(b) - ld(a + b)) / np.log(2)
+
+
+def test_no_synergy_without_shared_noise():
+    """If two readings have independent noises once the input is fixed, the pair holds at most
+    the sum of what each holds. With shared noise it can hold more: here Y2 is the noise
+    alone, which is worth nothing by itself and removes the noise from Y1."""
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        g1, g2 = rng.normal(size=2)
+        s1, s2 = rng.uniform(0.1, 2, size=2)
+        S = np.array([[1, g1, g2], [g1, g1 * g1 + s1, g1 * g2], [g2, g1 * g2, g2 * g2 + s2]])
+        syn = _gauss_mi_bits(S, [0], [1, 2]) - _gauss_mi_bits(S, [0], [1]) \
+            - _gauss_mi_bits(S, [0], [2])
+        assert syn <= 1e-12
+    S = np.array([[1, 1, 0], [1, 2, 1], [0, 1, 1]])            # Y1 = W + N, Y2 = N
+    assert _gauss_mi_bits(S, [0], [2]) == pytest.approx(0, abs=1e-12)
+    assert _gauss_mi_bits(S, [0], [1, 2]) > 10
+
+
+def test_leg_coordinates_overlap(fams):
+    """On the SEA leg each coordinate's history holds most of what the whole body holds, so
+    no coordinate adds anything once the others are known, and every pair overlaps."""
+    b = make("sea", ks=1e3)
+    fam = fams["legs"]
+    kw = dict(channel=fam.channel, t_window=fam.t_window, fs=fam.fs, band_hz=fam.band_hz,
+              sigma_a=fam.sigma_a, eps=fam.eps)
+    r = ap.coordinate_credit(b, [np.eye(4)[i:i + 1] for i in range(4)], **kw)
+    assert r["total"] == pytest.approx(37.74, abs=0.01)
+    assert r["alone"] == pytest.approx([34.18, 18.63, 31.77, 17.91], abs=0.01)
+    assert r["shapley"] == pytest.approx([14.39, 5.70, 12.29, 5.36], abs=0.01)
+    assert r["shapley"].sum() == pytest.approx(r["total"], abs=1e-9)
+    assert np.all(r["added_last"] < 1.9)
+    assert all(v < 0 for v in r["pair"].values())
+
+
+def test_whisker_base_is_worth_more_with_others(fams):
+    """On the whisker the base angle holds 0.030 bits alone but adds 0.072 when every other
+    coordinate is known, and every pair with the base is synergistic. Its Shapley credit is
+    three times what it holds alone, and the Shapley ranking differs from the ranking by
+    bits alone."""
+    fam = fams["vibrissa"]
+    body = fam.items[0][1]
+    kw = dict(channel=fam.channel, t_window=fam.t_window, fs=fam.fs, band_hz=fam.band_hz,
+              sigma_a=fam.sigma_a, eps=fam.eps)
+    r = ap.coordinate_credit(body, [it[2] for it in fam.items], **kw)
+    assert r["alone"][0] == pytest.approx(0.030, abs=1e-3)
+    assert r["added_last"][0] == pytest.approx(0.072, abs=1e-3)
+    assert r["shapley"][0] == pytest.approx(0.094, abs=1e-3)
+    assert all(r["pair"][(0, j)] > 0.03 for j in range(1, 7))
+    assert int(np.argmax(r["alone"])) == 4                     # dof15 holds most alone
+    assert int(np.argmax(r["shapley"])) == 5                   # dof19 earns most credit
+
+
+def test_network_nodes_mostly_overlap(fams):
+    """Five nodes of the Hauser network: the Shapley ranking matches the ranking by bits
+    alone, every pair overlaps except the two weakest nodes, which are slightly synergistic."""
+    fam = fams["network"]
+    pick = ["node1", "node2", "node11", "node23", "node26"]
+    items = sorted([it for it in fam.items if it[0] in pick], key=lambda it: pick.index(it[0]))
+    body = items[0][1]
+    kw = dict(channel=fam.channel, t_window=fam.t_window, fs=fam.fs, band_hz=fam.band_hz,
+              sigma_a=fam.sigma_a, eps=fam.eps)
+    r = ap.coordinate_credit(body, [body.part(it[2]) for it in items], **kw)
+    assert r["total"] == pytest.approx(69.06, abs=0.01)
+    assert list(np.argsort(r["alone"])) == list(np.argsort(r["shapley"]))
+    syn = {k for k, v in r["pair"].items() if v > 0}
+    assert syn == {(0, 3)}                                     # node1 with node23
+    assert r["pair"][(0, 3)] == pytest.approx(0.033, abs=1e-3)

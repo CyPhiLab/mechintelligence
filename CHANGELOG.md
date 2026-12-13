@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note on how much a single coordinate knows: alone, added last, and Shapley
+  credit, on the leg, the network and the whisker. The whisker's coordinates can know more
+  together than apart, which needs shared noise.
 - New research note on Sinha and Vaidya's information transfer on the leg, the Hauser
   network and the whisker. For the environment's input it agrees exactly with the book's
   window information; between coordinates of a body it can be negative.
