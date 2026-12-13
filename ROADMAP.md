@@ -35,9 +35,17 @@ the findings recorded here.
   world, how it moves through the body, and what dissipation does to it. The world is
   more than forces: terrain geometry, ground stiffness and damping, payload mass,
   friction and contact state are environmental quantities too. Contact force is the
-  running example, and results should say which quantity they are about. Sensors,
-  readout noise and controllers come later, as their own threads. Results are stated
-  for the body and its parts.
+  running example, and results should say which quantity they are about. Results are
+  stated for the body and its parts. The theory of how a controller uses what the body
+  holds is in scope too: which information matters for a task, what the body's
+  information saves a controller with limited capacity, how robust a body is to changes
+  in its environment, and how a controller can move the body to learn more. Learned
+  controllers, the probing of neural networks, and hardware are outside the book.
+- **Generality.** A result is stated for a general environmental quantity: an input or a
+  property that enters the body at a stated place (a port). A contact force, a terrain
+  height, a ground stiffness and a gust are examples of such quantities, and no
+  statement should depend on which one is meant unless it says so. Every result is
+  checked on more than one benchmark body.
 - **Branches.** `main` is the live book and is changed only by merging a release pull
   request. All other book work goes to `drafts`. Changes to other repositories, such as
   the lab website, go through pull requests.
@@ -192,15 +200,32 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Next steps: a part watching a bit being written; erasing a bit inside a body; a
   stiffening ground spring.
 
-**T8. Latency.** *Queued.*
+**T8. Information over time.** *Queued.*
 
-- Question: when does information about the contact arrive at each part of the body,
-  and how does that depend on the transmission? Extends the temporal Shapley analysis.
+- Question: when does information about the environment arrive at each part of the
+  body, how long does it stay there, and how does that depend on the transmission?
+  Extends the temporal Shapley analysis.
+- Measures to compare: transfer entropy, directed information, Fisher transfer entropy
+  (Prokopenko and colleagues, 2015), and the information a part holds within a finite
+  time after the environment changes.
+- Next step: on the legs and a chain, the time at which each part reaches half of its
+  final information about a step change in the environment.
 
-**T9. Relevance.** *Queued.*
+**T9. Relevance and limited controllers.** *Queued.*
 
-- Question: which measures capture information relevant to the controller or the task,
-  such as $I(W;X\mid A)$ or control information?
+- Question: which part of what the body holds matters for a given task, and how much
+  computation does it save a controller whose own information processing is limited?
+- Approach: treat the body as the first of two channels, from the world to the body and
+  from the body to the action, and trade expected reward against the information used in
+  each (bounded rationality in the sense of Genewein and colleagues, 2015). For linear
+  bodies with Gaussian noise and quadratic costs both terms have closed forms. Already
+  proved: the information held about a force equals the KL control cost of applying it
+  (@rem-kl).
+- Related measures: the information bottleneck (Tishby and colleagues), task-driven
+  bottlenecks (Pacelli and Majumdar, 2020), $I(W;X\mid A)$, and the bound of mutual
+  information by Fisher information.
+- Next step: reward against information curves for the legs with a quadratic tracking
+  cost, comparing the SEA and rigid designs at equal information about the ground.
 
 **T11. Environments beyond force.** *Active.*
 
@@ -258,6 +283,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   attached directly to the part reading them, such as a payload on the link read at the link.
 - Next step after the decision: payload on the SEA and on the bodies of @sec-inside;
   whether $\varepsilon$ predicts what parts of chains and trees hold about the ground.
+- Open (2026-12-13): state the contact results for any port. @prp-contact says the whole
+  body holds a contact force exactly as well as the contact damper allows. The same
+  argument should hold for any input that enters through a port with its own damping,
+  and the proved result that the bird's shoulder perceives gusts equally at every
+  stiffness looks like a second case. Next step: state the port version and check it on
+  the gull glider and the foil.
 
 **T10. Literature.** *Active.*
 
@@ -375,7 +406,9 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     sign; the code uses the definitions and the tests record both.
   - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow);
     a mechanical-memory benchmark from a published hysteron system (candidates: Bense and
-    van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain.
+    van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain; a
+    tapered soft arm with a logarithmic-spiral profile (Wang, Freris and Wei 2025, the
+    SpiRob), which grasps by curling, as a body whose information varies along its length.
     Benchmarks must come from the literature (author, 2026-12-03).
     Standard results may be named without a source (author, 2026-12-03).
   - *Parked:* Raney et al. (2016) chain (`bodies/raney.py`, not registered). With the beam
@@ -431,6 +464,76 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   with axial and shear strains, which force a 0.1 ms step); MuJoCo link chain, 20 links,
   about 16 single in a Python loop and 85 batched in MuJoCo's threaded rollout. MuJoCo was
   chosen for contact; SoRoMoX stays an option where parameter gradients matter.
+
+**T13. Relating the approaches.** *Active.*
+
+- Question: for each established way of measuring what a body computes or knows, what
+  does it reduce to on a linear body with Gaussian noise, what does it assume, and what
+  can it see that the book's measure cannot (and the reverse)? This is the working thread
+  for the map of the 2026-11-25 decision.
+- Approaches, with their place in the literature collection:
+  - Zahedi and Ay (2013), morphological computation. Done for passive bodies and bodies
+    with random actions (`bridges.zahedi_ay_linear`).
+  - Geiger and Kubin (2013), information loss in deterministic input-output systems: an
+    answer without noise.
+  - Sinha and Vaidya (2018), information transfer in control systems, built to tell
+    direct influence from indirect influence.
+  - Lozano-Durán and Arranz (2022), information-theoretic causality, modeling and
+    control; Martínez-Sánchez, Arranz and Lozano-Durán (2024), SURD, which splits causal
+    influence into redundant, unique and synergistic parts; Yuan and Lozano-Durán (2025),
+    dimensionless learning (with T15).
+  - Also Fisher transfer entropy, directed information (done), partial information
+    decomposition (Williams and Beer), and the information bottleneck (with T9).
+- For each: its reduction on linear Gaussian bodies, its place on the axes of the
+  [landscape note](notes/2026-11-25-landscape.qmd), a computation on the benchmark
+  families of `bench.compare`, and a test.
+- Next step: Geiger and Kubin, then Sinha and Vaidya.
+
+**T14. How design shapes information.** *Queued.*
+
+- Question: which changes of a body's design (stiffnesses, dampings, masses, geometry,
+  transmission ratio) change what it holds the most, which change it not at all, and do
+  many designs fall into a few classes that hold the same information?
+- Known so far: the whole body's information about a contact force depends on the
+  contact damping only (@prp-contact), so every other design direction leaves it
+  unchanged; parts are not covered by this.
+- Next step: the gradient and Hessian of the whole body's and each part's information
+  with respect to the logarithms of the design parameters on the legs; their leading
+  directions and their null directions.
+
+**T15. Dimensionless coordinates from information.** *Queued.*
+
+- Question: can the Fisher information about a body's parameters find the dimensionless
+  groups that govern what the body holds, without being told the quantity of interest?
+- Approach: dimensional analysis says which products of parameters are dimensionless
+  (the nullspace of the dimension matrix). Project the Fisher metric, written in the
+  logarithms of the parameters, onto that nullspace; its leading eigenvectors are
+  candidate groups. Compare with dimensionless learning (Yuan and Lozano-Durán 2025),
+  which starts from a chosen output.
+- Next step: the SEA leg, where the stiffness ratio and the damping ratios are known
+  answers.
+
+**T16. Robustness.** *Queued.*
+
+- Question: how much does a task's cost rise when the environment departs from what a
+  body and its controller expect, and how does that rise depend on what the body holds?
+- Approach: near a nominal environment, the Cramér–Rao bound links the best estimate of
+  an environmental quantity to the Fisher information, so a cost that is quadratic in
+  the estimation error rises by at most a trace of the inverse Fisher information times
+  the disturbance covariance. Directions the body resolves poorly should cost the most.
+  Find where passive estimation stops being enough and the controller must probe.
+- Next step: a linear body with a quadratic cost, bound against exact cost increase.
+
+**T17. Moving to learn.** *Queued.*
+
+- Question: when a controller can choose how to move the body, how should it trade
+  learning about the environment against doing the task, and does seeking information
+  lead to recognizable behavior (probing, matching the environment's rhythm)?
+- Approach: inputs that maximize the Fisher information the body gathers, compared with
+  inputs that serve only the task and with mixtures of the two; also spreading effort in
+  proportion to expected information, as proposed in work on movement for sensing.
+- Next step: optimal probing inputs for the ground stiffness on the legs, with an
+  energy budget.
 
 ## Findings log
 
@@ -739,6 +842,13 @@ written up.
   with the world, body and controller in a row and three questions along the bottom. The
   glow along the body is a placeholder. Once the general body of thread T12 exists, the
   glow should show each link's computed share of the information.
+
+- **2026-12-13.** The scope widens to the theory of control that uses the body's
+  information: task relevance, controllers with limited capacity, robustness, and moving
+  to learn (threads T9, T16, T17). Learned controllers, neural networks and hardware stay
+  outside the book. Results are stated for a general environmental quantity and checked
+  on more than one benchmark (the "Generality" rule). New threads T13 (relating the
+  approaches), T14 (how design shapes information) and T15 (dimensionless coordinates).
 
 ## Paper candidates
 
