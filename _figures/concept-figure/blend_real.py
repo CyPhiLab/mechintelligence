@@ -66,11 +66,20 @@ def printed_plastic(name, glow=0.0):
     return m
 
 
-strap_mat, sb = principled('strap', (0.008, 0.008, 0.009), 1.0, **{'Sheen Weight': 0.6,
+strap_mat, sb = principled('strap', (0.012, 0.012, 0.013), 1.0, **{'Sheen Weight': 0.3,
                                                                    'Sheen Roughness': 0.4})
 tendon_mat, _ = principled('tendon', (0.9, 0.9, 0.88), 0.7)
 hub_mat, _ = principled('hub', (0.025, 0.025, 0.027), 0.45)
 panel_mat, _ = principled('panel', (0.88, 0.89, 0.9), 0.55)
+_nt = strap_mat.node_tree
+_tc = _nt.nodes.new('ShaderNodeTexCoord')
+_nz = _nt.nodes.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 900.0
+_nz.inputs['Detail'].default_value = 6.0
+_bp = _nt.nodes.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.8
+_bp.inputs['Distance'].default_value = 0.0005
+_nt.links.new(_tc.outputs['Object'], _nz.inputs['Vector'])
+_nt.links.new(_nz.outputs['Fac'], _bp.inputs['Height'])
+_nt.links.new(_bp.outputs['Normal'], sb.inputs['Normal'])
 bar_mat, _ = principled('bar', (0.58, 0.59, 0.6), 0.32, **{'Metallic': 1.0})
 
 # placeholder information value per link: 1 from the first contact on, decaying toward the base
@@ -110,14 +119,20 @@ for i in range(n):
         sv = vloc.copy()
         for ax in range(3):
             if ax != a:
-                sv[:, ax] = c[ax] + (sv[:, ax] - c[ax]) * 1.07
+                sv[:, ax] = c[ax] + (sv[:, ax] - c[ax]) * 1.09
         sm = bpy.data.meshes.new(f'strap{i}'); sm.from_pydata([tuple(v) for v in sv], [], faces); sm.update()
         so = link(bpy.data.objects.new(f'strap{i}', sm)); so.matrix_world = M
         so.data.materials.append(strap_mat)
-        size = [abs(hi[k] - lo[k]) * 3 for k in range(3)]; size[a] = 0.34 * L
+        size = [abs(hi[k] - lo[k]) * 3 for k in range(3)]; size[a] = 0.44 * L
         bpy.ops.mesh.primitive_cube_add(size=1)
         cut = bpy.context.active_object; cut.scale = size
-        cl = Vector(c); cut.matrix_world = M @ Matrix.Translation(cl) @ Matrix.Diagonal((*size, 1.0))
+        # tilt the band about the cross axis that faces the camera (world x), as the straps on
+        # the lab robot wrap diagonally
+        cross = [ax for ax in range(3) if ax != a]
+        tilt_ax = max(cross, key=lambda ax: abs(R[0, ax]))
+        axis = [0.0, 0.0, 0.0]; axis[tilt_ax] = 1.0
+        tilt = Matrix.Rotation(math.radians(18), 4, Vector(axis))
+        cl = Vector(c); cut.matrix_world = M @ Matrix.Translation(cl) @ tilt @ Matrix.Diagonal((*size, 1.0))
         mod = so.modifiers.new('cut', 'BOOLEAN'); mod.operation = 'INTERSECT'; mod.object = cut
         mod.solver = 'EXACT'
         bpy.context.view_layer.objects.active = so
@@ -165,9 +180,9 @@ area('rim', 30, 0.3, (0.6, -0.1, 0.5), centre, (0.9, 0.95, 1.0))
 area('fill', 4, 1.2, (-0.5, 0.4, -0.3), centre)
 
 # camera: from the -x side, looking along the bar, slightly above and turned
-cam = bpy.data.cameras.new('cam'); cam.lens = 95
+cam = bpy.data.cameras.new('cam'); cam.lens = 135
 co = link(bpy.data.objects.new('cam', cam)); scn.camera = co
-co.location = Vector(centre) + Vector((-1.25, 0.05, 0.40))
+co.location = Vector(centre) + Vector((-1.78, 0.07, 0.57))
 co.rotation_euler = (Vector(centre) - co.location).to_track_quat('-Z', 'Y').to_euler()
 cam.shift_x = 0.0
 cam.dof.use_dof = True; cam.dof.focus_distance = (Vector(centre) - co.location).length; cam.dof.aperture_fstop = 8
