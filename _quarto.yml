@@ -37,6 +37,7 @@ book:
     - part: "Research log"
       chapters:
         - notes/index.qmd
+        - notes/2026-12-13-fisher-transfer.qmd
         - notes/2026-12-13-coordinate-credit.qmd
         - notes/2026-12-13-information-transfer.qmd
         - notes/2026-12-13-information-loss.qmd

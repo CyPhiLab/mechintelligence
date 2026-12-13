@@ -491,8 +491,8 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   families of `bench.compare`, and a test.
 - Per-coordinate information (alone, added last, Shapley credit): done
   ([note](notes/2026-12-13-coordinate-credit.qmd)).
-- Next step: Fisher transfer entropy, then Lozano-Durán and Arranz (2022) and SURD on
-  Gaussian bodies.
+- Fisher transfer entropy: done ([note](notes/2026-12-13-fisher-transfer.qmd)).
+- Next step: Lozano-Durán and Arranz (2022) and SURD on Gaussian bodies.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -545,6 +545,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-13.** Fisher transfer entropy about the Hauser network's hold stiffness, from
+  thermal motion at 50 Hz. Knowing the rest of the body raises one step's Fisher
+  information for 24 of 28 nodes (node 2: 0.0073 to 0.0629) and lowers it for four, clearly
+  for nodes 11 and 20 (node 11: 0.00027 to 0.000052). A toy copy example gives -1/2. For
+  the whole state one step equals the record's Fisher information per sample (network
+  4.5030; leg 0.44447 against 0.44448); for node 2 the record gives 0.0687 per sample.
+  `tests/test_bench_approaches.py`; [note](notes/2026-12-13-fisher-transfer.qmd).
 - **2026-12-13.** Credit for single coordinates, in the history view with thermal noise.
   Leg (SEA 1e3): the four coordinates hold 102.5 bits alone against 37.74 together; every
   pair overlaps; none adds more than 1.81 bits last. Network (five nodes): Shapley ranking

@@ -311,3 +311,64 @@ def coordinate_credit(body, rows, **kw) -> dict:
     pair = {(i, j): nu((i, j)) - nu((i,)) - nu((j,)) for i, j in itertools.combinations(N, 2)}
     return dict(total=nu(N), alone=alone, added_last=last, shapley=shapley_values(nu, P),
                 pair=pair)
+
+
+# -- Fisher transfer entropy (Prokopenko et al. 2015) -----------------------------------
+
+def _transition_cov(body, blocks, fs: float) -> np.ndarray:
+    """Stationary covariance of stacked readings, each a pair (time, selector) with time 1
+    for the next sample z_{n+1} and 0 for the present z_n."""
+    s = body.discretize(1.0 / fs)
+    P, Ad = s.P, s.Ad
+    cov = {(1, 1): Ad @ P @ Ad.T + s.Qd, (1, 0): Ad @ P, (0, 1): P @ Ad.T, (0, 0): P}
+    return np.block([[A @ cov[(ta, tb)] @ B.T for tb, B in blocks] for ta, A in blocks])
+
+
+def _gauss_fisher(S: np.ndarray, dS: np.ndarray) -> float:
+    """Fisher information of a zero-mean Gaussian whose covariance S depends on a parameter
+    with derivative dS: 1/2 tr[(S^-1 dS)^2]."""
+    X = np.linalg.solve(S, dS)
+    return 0.5 * float(np.trace(X @ X))
+
+
+def fisher_transfer_entropy(body, param: str, part, context, fs: float,
+                            rel_step: float = 1e-4) -> dict:
+    """Prokopenko et al.'s Fisher transfer entropy about log(param), for the stationary
+    thermal motion of a body sampled at fs, with no input.
+
+    X is the part, Y the context (selectors). Returns
+      own     = F(x_{n+1} | x_n),        the Fisher information of one step of the part;
+      context = F(x_{n+1} | x_n, y_n),   the same when Y's present is also known;
+      gain    = context - own,           their Fisher transfer entropy F_{Y->X}.
+    Each conditional term uses the chain rule F(B | A) = F(A, B) - F(A) (their Eq. 4.7).
+    """
+    Cx = body.part(part) if isinstance(part, str) else np.atleast_2d(part)
+    Cy = body.part(context) if isinstance(context, str) else np.atleast_2d(context)
+    blocks = [(1, Cx), (0, Cx), (0, Cy)]
+    th = body.params[param]
+    S0 = _transition_cov(body, blocks, fs)
+    Sp = _transition_cov(body.with_params(**{param: th * np.exp(rel_step)}), blocks, fs)
+    Sm = _transition_cov(body.with_params(**{param: th * np.exp(-rel_step)}), blocks, fs)
+    dS = (Sp - Sm) / (2 * rel_step)
+    m, my = Cx.shape[0], Cy.shape[0]
+    i1, i0, iy = list(range(m)), list(range(m, 2 * m)), list(range(2 * m, 2 * m + my))
+    f = lambda idx: _gauss_fisher(S0[np.ix_(idx, idx)], dS[np.ix_(idx, idx)])
+    own = f(i1 + i0) - f(i0)
+    ctx = f(i1 + i0 + iy) - f(i0 + iy)
+    return dict(own=own, context=ctx, gain=ctx - own)
+
+
+def one_step_fisher(body, param: str, fs: float, part="whole", rel_step: float = 1e-4) -> float:
+    """F(x_{n+1} | x_n) about log(param) for a part's stationary thermal motion. For the whole
+    state, which is a Markov chain, this is the Fisher information per sample of the whole
+    record."""
+    C = body.part(part) if isinstance(part, str) else np.atleast_2d(part)
+    blocks = [(1, C), (0, C)]
+    th = body.params[param]
+    S0 = _transition_cov(body, blocks, fs)
+    Sp = _transition_cov(body.with_params(**{param: th * np.exp(rel_step)}), blocks, fs)
+    Sm = _transition_cov(body.with_params(**{param: th * np.exp(-rel_step)}), blocks, fs)
+    dS = (Sp - Sm) / (2 * rel_step)
+    m = C.shape[0]
+    f = lambda idx: _gauss_fisher(S0[np.ix_(idx, idx)], dS[np.ix_(idx, idx)])
+    return f(list(range(2 * m))) - f(list(range(m, 2 * m)))

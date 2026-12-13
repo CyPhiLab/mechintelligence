@@ -4,6 +4,8 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note on Fisher transfer entropy on the Hauser network. Unlike transfer
+  entropy it can be negative; one step of a part misses most of what its record reveals.
 - New research note on how much a single coordinate knows: alone, added last, and Shapley
   credit, on the leg, the network and the whisker. The whisker's coordinates can know more
   together than apart, which needs shared noise.

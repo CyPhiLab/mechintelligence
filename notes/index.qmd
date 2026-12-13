@@ -5,6 +5,7 @@ found, what checks it, and where it now lives in the chapters, if anywhere.
 
 | Date | Note | Status | Now in |
 |:--|:--|:--|:--|
+| 2026-12-13 | [Fisher transfer entropy](2026-12-13-fisher-transfer.qmd) | exploratory | not yet |
 | 2026-12-13 | [How much does one coordinate know?](2026-12-13-coordinate-credit.qmd) | exploratory | not yet |
 | 2026-12-13 | [Information transfer by freezing](2026-12-13-information-transfer.qmd) | exploratory | not yet |
 | 2026-12-13 | [Information loss without noise](2026-12-13-information-loss.qmd) | exploratory | not yet |

@@ -253,3 +253,58 @@ def test_network_nodes_mostly_overlap(fams):
     syn = {k for k, v in r["pair"].items() if v > 0}
     assert syn == {(0, 3)}                                     # node1 with node23
     assert r["pair"][(0, 3)] == pytest.approx(0.033, abs=1e-3)
+
+
+# -- Fisher transfer entropy (Prokopenko et al. 2015) ---------------------------------------
+
+def _rest(body, part):
+    idx = set(np.flatnonzero(body.part(part).any(0)))
+    n2 = 2 * body.n
+    return np.eye(n2)[[i for i in range(n2) if i not in idx]]
+
+
+def test_fisher_transfer_entropy_can_be_negative():
+    """Unlike transfer entropy, the Fisher version can be negative. Toy case: the next value
+    x' copies y, whose variance is theta. Alone, x' reveals theta; once y is known, x' adds
+    nothing, so the gain from knowing y is -1/2 (about log theta)."""
+    th, d = 1.0, 1e-8
+    S = np.array([[th + d, 0, th], [0, 1, 0], [th, 0, th]])     # (x', x, y)
+    dS = np.array([[th, 0, th], [0, 0, 0], [th, 0, th]])
+    f = lambda idx: ap._gauss_fisher(S[np.ix_(idx, idx)], dS[np.ix_(idx, idx)])
+    own = f([0, 1]) - f([1])
+    ctx = f([0, 1, 2]) - f([1, 2])
+    assert own == pytest.approx(0.5, abs=1e-6)
+    assert ctx == pytest.approx(0.0, abs=1e-6)
+
+
+def test_network_hold_stiffness_fte():
+    """The Hauser network's hold stiffness, seen through thermal motion at 50 Hz. Knowing the
+    rest of the body raises the one-step sensitivity of most nodes (node 2: 0.0073 to 0.063)
+    and lowers it for a few (node 11: 0.00027 to 0.000052)."""
+    b = make("hauser_linear")
+    r2 = ap.fisher_transfer_entropy(b, "fixed_scale", "node2", _rest(b, "node2"), 50.0)
+    r11 = ap.fisher_transfer_entropy(b, "fixed_scale", "node11", _rest(b, "node11"), 50.0)
+    assert r2["own"] == pytest.approx(0.00730, rel=1e-3)
+    assert r2["context"] == pytest.approx(0.06288, rel=1e-3)
+    assert r11["own"] == pytest.approx(2.729e-4, rel=1e-3)
+    assert r11["context"] == pytest.approx(5.160e-5, rel=1e-3)
+    nodes = [p for p in b.parts if p.startswith("node")]
+    gains = {p: ap.fisher_transfer_entropy(b, "fixed_scale", p, _rest(b, p), 50.0)["gain"]
+             for p in nodes}
+    assert len(nodes) == 28
+    assert {p for p, g in gains.items() if g < -5e-6} == {"node11", "node20"}
+
+
+def test_one_step_fisher_whole_state_is_the_record_rate():
+    """For the whole state (a Markov chain), one step carries the Fisher information per
+    sample of the whole record; for a part it falls short (network node 2: 0.0073 against
+    0.069 per sample)."""
+    s = make("sea", ks=1e3)
+    a = L.window_fisher(s, "ks", "whole", n_t=200, fs=4000.0)
+    c = L.window_fisher(s, "ks", "whole", n_t=400, fs=4000.0)
+    assert ap.one_step_fisher(s, "ks", 4000.0) == pytest.approx((c - a) / 200, rel=1e-4)
+    b = make("hauser_linear")
+    a = L.window_fisher(b, "fixed_scale", "node2", n_t=100, fs=50.0)
+    c = L.window_fisher(b, "fixed_scale", "node2", n_t=200, fs=50.0)
+    assert (c - a) / 100 == pytest.approx(0.0687, abs=2e-4)
+    assert ap.one_step_fisher(b, "fixed_scale", 50.0, "node2") == pytest.approx(0.00730, rel=1e-3)
