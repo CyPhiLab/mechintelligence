@@ -475,7 +475,8 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   - Zahedi and Ay (2013), morphological computation. Done for passive bodies and bodies
     with random actions (`bridges.zahedi_ay_linear`).
   - Geiger and Kubin (2013), information loss in deterministic input-output systems: an
-    answer without noise.
+    answer without noise. Done on the three linear families
+    ([note](notes/2026-12-13-information-loss.qmd), `bench.approaches`).
   - Sinha and Vaidya (2018), information transfer in control systems, built to tell
     direct influence from indirect influence.
   - Lozano-Durán and Arranz (2022), information-theoretic causality, modeling and
@@ -487,7 +488,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - For each: its reduction on linear Gaussian bodies, its place on the axes of the
   [landscape note](notes/2026-11-25-landscape.qmd), a computation on the benchmark
   families of `bench.compare`, and a test.
-- Next step: Geiger and Kubin, then Sinha and Vaidya.
+- Next step: Sinha and Vaidya.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -540,6 +541,17 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-13.** Geiger and Kubin's information loss on the linear families of
+  `bench.compare`. Every part (7 legs, 28 network nodes, 7 whisker coordinates) is lossless
+  without noise: the map from the input profile to the part's trajectory has full rank
+  (largest condition number about $10^3$), so the loss is zero for every part. The relative
+  loss of a snapshot only counts coordinates (0.75 for every SEA rotor). The book's bits at
+  noise scale $c$ are $k\log_2(1/c)$, the same for every design, plus a design term
+  $\tfrac12\log_2\det(\sigma_a^2Z^\top Z)$, plus $O(c^2)$: the gap is $5.9\times10^{-7}$
+  bits for the whole leg at $c=10^{-3}$. The design term ranks parts like the shares
+  (Spearman 1.00, 0.99, 0.96 on legs, network, whisker); the noise-free condition number
+  does not (1.00, 0.67, $-0.71$). `tests/test_bench_approaches.py`;
+  [note](notes/2026-12-13-information-loss.qmd).
 - **2026-12-04.** Shan et al. (2015) tilted beam, 2D FE with the SI's material and loading.
   With square ends (a rectangle clamped on its end faces), the bistable region matches
   Tables I and II at the four converged points checked, and E_in is 0.78-0.84 of Table I.

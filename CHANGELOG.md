@@ -4,6 +4,12 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note on Geiger and Kubin's information loss, computed on the legs, the
+  Hauser network and the vibrissa (`mibook.bench.approaches`). Every part is lossless
+  without noise; the book's bits at small noise split into a term common to all designs and
+  a design term that ranks parts as the shares do. The roadmap's scope now includes task
+  relevance, limited controllers, robustness and moving to learn, with new threads T13 to
+  T17.
 - Shan et al. (2015) tilted-beam element and multistable assembly (work in progress): the
   SI's energy tables, a 2D finite-element model of the beam and the rows-in-series
   assembly. The FE model does not yet reproduce the tables. JAX joins the physics extra.

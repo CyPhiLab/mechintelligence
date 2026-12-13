@@ -78,7 +78,10 @@ carries infinite information. They resolve it by quantizing the input and measur
 non-injective maps destroy. The book resolves it by declaring the noise on the body
 (@lem-noise). The two answers complement each other. The first sees only losses from maps
 that are not invertible. The second sees what dynamics and dissipation keep when the map is
-invertible.
+invertible. The [information-loss note](2026-12-13-information-loss.qmd) checks this on
+three benchmark families. Every part of every linear body has zero loss, and the book's bits
+at small noise exceed Geiger and Kubin's answer by a term common to all designs plus a
+log-volume term that ranks the parts as the book's shares do.
 
 ## Four proved links
 
