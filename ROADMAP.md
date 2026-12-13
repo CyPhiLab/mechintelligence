@@ -733,6 +733,13 @@ written up.
   cannot. The literature informs the map but does not limit it; new ideas are welcome
   where the map has gaps.
 
+- **2026-12-11.** A concept figure for proposals, the website and talks lives in
+  `_figures/concept-figure/`, on the branch `claude/brave-clarke-rng04i` for now. It shows
+  the Spirob, simulated with the lab's MuJoCo model and rendered in Blender, grasping a bar,
+  with the world, body and controller in a row and three questions along the bottom. The
+  glow along the body is a placeholder. Once the general body of thread T12 exists, the
+  glow should show each link's computed share of the information.
+
 ## Paper candidates
 
 - **The energy metric is unique, and free motion cannot create information under it.**
