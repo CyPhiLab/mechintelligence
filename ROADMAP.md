@@ -532,16 +532,22 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Next step: the SEA leg, where the stiffness ratio and the damping ratios are known
   answers.
 
-**T16. Robustness.** *Queued.*
+**T16. Robustness.** *Active.*
 
 - Question: how much does a task's cost rise when the environment departs from what a
   body and its controller expect, and how does that rise depend on what the body holds?
 - Approach: near a nominal environment, the Cramér–Rao bound links the best estimate of
-  an environmental quantity to the Fisher information, so a cost that is quadratic in
-  the estimation error rises by at most a trace of the inverse Fisher information times
-  the disturbance covariance. Directions the body resolves poorly should cost the most.
+  an environmental quantity to the Fisher information. A cost that is quadratic in the
+  estimation error then rises, for any unbiased estimate, by at least
+  $\tfrac12\operatorname{tr}(HF^{-1})$ to second order, where $H$ is the cost's curvature. Directions the body resolves poorly should cost the most.
   Find where passive estimation stops being enough and the controller must probe.
-- Next step: a linear body with a quadratic cost, bound against exact cost increase.
+- Done (2026-12-14, prototype): LQR on the legs holding the foot still, tuned for a
+  misjudged ground stiffness (`mibook.robustness`, note 2026-12-14 robustness). After
+  85 ms of whole-body motion, $\tfrac12H/F$ is within 6% of the exact expected regret for
+  every design. $F$ is the same for every design, so designs differ only through $H$.
+  With little information (short windows, the rotor alone) the quadratic formula fails.
+- Next step: a task where the ground matters more (tracking, or a cost on the contact
+  force), and stiffness and damping unknown together.
 
 **T17. Moving to learn.** *Queued.*
 
@@ -559,6 +565,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-14.** The cost of not knowing the ground (prototype). LQR holding the foot,
+  tuned for log k_c off by a Gaussian error of variance 1/F. Expected regret / (H / 2F) at
+  85 ms (F = 71.2, every design): rigid 0.995, SEA 70 1.015, SEA 1000 1.057, SEA 1e4
+  1.002; H / J: 0.244, 0.0104, 0.245, 0.355. Rigid at F = 10, 100, 1000: 0.970, 0.997,
+  0.9997. Rotor-only estimate (SEA 1000, F = 3.3): 29 times the regret, ratio 1.46.
+  `tests/test_robustness.py`; note 2026-12-14 robustness.
 - **2026-12-14.** How many bits must a controller receive. Gaussian information
   bottleneck per mode, rho_i^2 = s_i / (1 + s_i); keeping fraction f of a mode costs
   f b_i + 1/2 log2(rho_i^2 / (1 - (1 + s_i)^-(1 - f))) bits, tending to 1/2 log2(1/(1 - f))

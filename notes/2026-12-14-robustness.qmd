@@ -1,0 +1,89 @@
+# 2026-12-14: The cost of not knowing the ground {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory (prototype) · **Thread:** T16 · **Checked by:** `tests/test_robustness.py`
+:::
+
+**Question.** A controller tuned for one ground works worse on another. If it must learn
+the ground from the body's own motion, how much extra cost does its remaining uncertainty
+bring, and does the Fisher information the body gathers predict that cost?
+
+**Short answer.** Yes, near the truth. The expected extra cost is $\tfrac12H/F$, where $F$
+is the Fisher information about the ground and $H$ measures how sharply the cost rises
+when the controller is tuned for the wrong ground. On the book's legs, after 85 ms of
+motion this formula is within 6% of the exact extra cost for every design. The body
+supplies the same $F$ for every design, so the designs differ only through $H$. For the
+softest series elastic actuator (SEA) $H$ is small, because its motor barely moves the
+foot and so the right tuning matters little.
+
+## Setting
+
+The task: a motor on the leg holds the foot still against the body's thermal noise. The
+cost is the long-run average of $w\,q_{\rm foot}^2+u^2$, where $q_{\rm foot}$ is the
+foot's position, $u$ the motor torque and $w=10^8$ a weight. For a known ground the best
+controller is the linear quadratic regulator (LQR): a fixed gain on the full state,
+found from a Riccati equation. That gain depends on the ground's stiffness $k_c$.
+
+Write $\theta=\log k_c$. A controller tuned for $\hat\theta$ on the true ground $\theta$
+pays the *regret*
+
+$$
+\Delta J(\hat\theta)=J\big(K(\hat\theta);\theta\big)-J\big(K(\theta);\theta\big)\approx\tfrac12H\,(\hat\theta-\theta)^2,
+$$
+
+where $K(\hat\theta)$ is the gain tuned for $\hat\theta$ and $H$ is the second derivative
+of the regret at the truth. Both costs come from a Lyapunov equation for the closed loop.
+
+The estimate comes from a window of the body's motion. The ground-stiffness note
+([2026-11-22](2026-11-22-ground-stiffness.qmd)) computed the Fisher information $F$ about
+$\theta$ that such a window holds. The *Cramér–Rao bound* says an unbiased estimate has
+variance at least $1/F$. So, to second order, every unbiased estimate pays an expected
+regret of at least $\tfrac12H/F$. An estimate that reaches the bound, here a Gaussian
+estimate with variance exactly $1/F$, pays that amount to second order. Its exact expected
+regret is computed below by Gauss–Hermite quadrature (a weighted sum over well-chosen
+values of $\hat\theta$).
+
+## Results
+
+**The formula holds at the book's window.** With 85 ms of the whole body's motion,
+$F=71.2$ for every design, as the ground-stiffness note found.
+
+| design | $J$ with the true ground | $H/J$ | $\tfrac12H/F$ | exact regret | exact / formula |
+|---|---:|---:|---:|---:|---:|
+| rigid | 0.395 | 0.244 | 6.77e-4 | 6.74e-4 | 0.995 |
+| SEA, $k_s=70$ | 0.992 | 0.0104 | 7.25e-5 | 7.36e-5 | 1.015 |
+| SEA, $k_s=1000$ | 0.808 | 0.245 | 1.39e-3 | 1.47e-3 | 1.057 |
+| SEA, $k_s=10^4$ | 0.421 | 0.355 | 1.05e-3 | 1.05e-3 | 1.002 |
+
+Costs are in units of the cost with no control. The regret is small for every design,
+under 0.25% of the cost, because after 85 ms the ground is known to about 12%.
+
+**The formula fails when information is scarce.** For the rigid leg the ratio of exact
+regret to the formula is 0.970, 0.997 and 0.9997 at $F=10$, 100 and 1000. With 1 ms of
+motion ($F=1.2$) it is 0.82: wide errors in $\hat\theta$ cost less than the parabola says.
+For the SEA with $k_s=1000$, an estimate from the rotor alone ($F=3.3$ at 85 ms) pays 29
+times the whole body's regret, and the formula is off by 46%, in the other direction,
+because the regret is lopsided in $\hat\theta$.
+
+## What this means
+
+On this task the information the body gathers about the ground sets the extra cost
+through $1/F$, and the design sets it through $H$. Since the whole body's $F$ is the same
+for every design, the whole-body comparison of designs is a comparison of $H$ alone. A
+part that holds less (the rotor) raises the cost by $1/F$ and also breaks the quadratic
+approximation.
+
+## Checks
+
+`tests/test_robustness.py` pins: zero regret at the truth; control beats no control;
+the same whole-body $F$ for every design; agreement within 6% at 85 ms; the ratio
+approaching 1 as $F$ grows; and the soft SEA's small $H$.
+
+## Open
+
+- A task where the ground matters more: tracking a moving target, or a cost on the
+  contact force.
+- Several unknowns at once (stiffness and damping), where $H$ and $F$ are matrices and
+  the formula is $\tfrac12\operatorname{tr}(HF^{-1})$.
+- A controller that also estimates: the dual problem in T17, where moving to learn trades
+  against holding still.

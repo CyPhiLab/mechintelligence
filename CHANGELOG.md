@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note (prototype): the extra cost of a leg controller tuned for the wrong
+  ground. Near the truth it is the cost's curvature divided by twice the Fisher
+  information (`mibook.robustness`).
 - New research note: how many bits a controller must receive to use what a body part
   holds. Strong modes pass their bits on almost one for one; weak modes cost a fixed
   price each (`mibook.bench.relevance`).

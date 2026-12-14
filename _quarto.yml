@@ -37,6 +37,7 @@ book:
     - part: "Research log"
       chapters:
         - notes/index.qmd
+        - notes/2026-12-14-robustness.qmd
         - notes/2026-12-14-relevance.qmd
         - notes/2026-12-14-ports.qmd
         - notes/2026-12-13-causality-leak-surd.qmd
