@@ -36,16 +36,32 @@ and a brushed metal bar. The background is transparent. The script also writes a
 that gives the pixel position of every segment, the bar and the hub, so the overlay in step 3
 lines up with the render.
 
-**3. Lay out** (`layout.py`, `drawing.py`, `svg_to_png.js`). This step crops the render,
+**3. Lay out** (`layout.py`, `drawing.py`, `export.js`). This step crops the render,
 draws the information glow behind the body, and adds the arrows, the controller box and the
-three questions as an SVG. The arrows and labels stay as editable vector shapes, and
-`svg_to_png.js` exports a PNG.
+three questions as an SVG. `export.js` then writes a PNG at 300 dpi and a PDF.
+
+## Page size and editing
+
+The figure is drawn at its printed size: 6.5 inches (468 points) wide, which is the text width
+of a letter page with 1-inch margins. All sizes in `layout.py` and `drawing.py` are in points,
+so a label set at 8 pt prints at 8 pt. Labels are 8 pt and headings 9 pt. Keep new text at
+8 pt or larger so it stays readable on the page.
+
+`out/concept.svg` is the file to edit, in Inkscape or Illustrator. The text is live, and the
+arrows, boxes and network are vector shapes. Each part sits in its own named group (Inkscape
+shows these as layers): `glow`, `render`, `world`, `body`, `controller`, `signals` and
+`questions`. The render and the glow are embedded images. The font is Helvetica, with Arial
+as the fallback. `out/concept.pdf` also has live text, but it embeds the font that was on the
+machine that made it, so it is better for placing in a document than for editing.
+
+If you edit the SVG by hand, the changes are lost the next time `layout.py` runs. For a lasting
+change, edit `layout.py`, or save your edited copy under a new name.
 
 ## Running it
 
 You need a checkout of `spirob_mujoco`, Python 3.11 or later with `mujoco`, `numpy` and
 `pillow`, Blender's Python module (`bpy`, which needs Python 3.11), and Node with Playwright
-for the PNG export. On a machine without a display, MuJoCo needs `MUJOCO_GL=egl`.
+for the PNG and PDF export. On a machine without a display, MuJoCo needs `MUJOCO_GL=egl`.
 
 ```bash
 uv venv -p 3.11 .venv-fig && uv pip install -p .venv-fig/bin/python mujoco numpy pillow bpy
@@ -64,11 +80,12 @@ RES=2400 ASPECT=1.6 .venv-fig/bin/python blend_real.py out/grasp.npz "$PWD/out/r
 ```
 
 ```bash
-.venv-fig/bin/python layout.py out/render.png out/concept.svg && DSF=2 node svg_to_png.js out/concept.svg
+.venv-fig/bin/python layout.py out/render.png out/concept.svg && node export.js out/concept.svg
 ```
 
 A test render at `RES=800` with 8 samples takes about 15 seconds on four CPU cores. The full
-render at `RES=2400` with 96 samples takes several minutes.
+render at `RES=2400` with 96 samples takes several minutes. Set `DPI=600` before
+`node export.js` for a sharper PNG.
 
 ## Settings worth changing
 

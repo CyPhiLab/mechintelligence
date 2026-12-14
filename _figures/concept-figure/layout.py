@@ -1,12 +1,20 @@
-"""Compact concept figure around the photo-real Spirob render.
+"""Concept figure around the photo-real Spirob render, sized for a printed page.
 
-usage: python layout_real.py RENDER.png OUT.svg
+usage: python layout.py RENDER.png OUT.svg
+
+The canvas is 468 pt (6.5 in) wide, the text width of a letter page with 1-inch margins,
+and all sizes are in points, so 8 pt text here prints at 8 pt. Each part of the figure sits in
+its own named layer (render, glow, world, body, controller, signals, questions) so it can be
+edited in Inkscape or Illustrator. The render and the glow are embedded images; everything else
+is live text and vector shapes.
+
 RENDER.json (written by blend_real.py) gives where the segments, bar and hub land in the image.
-The teal glow behind the body is a PLACEHOLDER for the information each link holds.
+The teal glow behind the body is a PLACEHOLDER for the information each link holds, and the
+60/40 split in the controller box is a PLACEHOLDER too.
 """
 import sys, json, math, base64, io
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 from drawing import *
 
 src, out = sys.argv[1], sys.argv[2]
@@ -17,15 +25,22 @@ ys, xs = np.nonzero(a > 6)
 pad = 6
 x0, x1, y0, y1 = max(xs.min() - pad, 0), xs.max() + pad, max(ys.min() - pad, 0), ys.max() + pad
 im = im.crop((x0, y0, x1, y1))
-buf = io.BytesIO(); im.save(buf, "PNG"); img = base64.b64encode(buf.getvalue()).decode()
 
-W, H = 1600, 700
-RW = 1010                                   # rendered strip width on the canvas
+
+def b64(img):
+    buf = io.BytesIO(); img.save(buf, "PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+W = 468                                     # 6.5 in in points
+RX, RY, RW = 24, 30, 298                    # where the render strip sits
 s = RW / im.width; RH = im.height * s
-RX, RY = 110, 60
+CX, CW = 334, 132                           # controller box
+PY, PH = RY + RH + 22, 34                   # question pills
+H = PY + PH + 3
 
 
-def P(p):                                   # image pixel -> canvas
+def P(p):                                   # image pixel -> canvas point
     return RX + (p[0] - x0) * s, RY + (p[1] - y0) * s
 
 
@@ -38,70 +53,88 @@ def info(i):                                # placeholder: 1 from the first cont
     return 1.0 if i >= first else math.exp(-(first - i) / 5.5)
 
 
-b = ['<defs><filter id="glow" x="-20%" y="-50%" width="140%" height="200%">'
-     '<feGaussianBlur stdDeviation="13"/></filter></defs>']
-# information glow, drawn behind the robot
-g = ['<g filter="url(#glow)">']
+# ---- glow: drawn as a blurred raster so it looks the same in every editor ----
+K = 6                                       # pixels per point in the glow image
+gx0, gy0, gw, gh = RX - 24, RY - 24, RW + 48, RH + 48
+glow = Image.new("RGBA", (int(gw * K), int(gh * K)), (0, 0, 0, 0))
+alpha = Image.new("L", glow.size, 0)
+d = ImageDraw.Draw(alpha)
 for i in range(len(segs) - 1):
-    (ax, ay), (bx, by) = segs[i], segs[i + 1]
-    w = 120 * (1.0 - 0.6 * i / len(segs))     # canvas units, wider near the base like the body
-    g.append(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="#18a7b8" '
-             f'stroke-opacity="{0.6 * info(i) ** 1.5:.2f}" stroke-width="{w:.1f}" stroke-linecap="round"/>')
-g.append("</g>")
-b += g
-b.append(f'<image x="{RX}" y="{RY}" width="{RW}" height="{RH:.1f}" href="data:image/png;base64,{img}"/>')
+    (ax, ay), (bx_, by_) = segs[i], segs[i + 1]
+    w = 35 * (1.0 - 0.6 * i / len(segs))  # points, wider near the base like the body
+    v = int(255 * 0.6 * info(i) ** 1.5)
+    pa = ((ax - gx0) * K, (ay - gy0) * K); pb = ((bx_ - gx0) * K, (by_ - gy0) * K)
+    d.line([pa, pb], fill=v, width=int(w * K))
+    for c in (pa, pb):                      # round caps
+        r = w * K / 2
+        d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=v)
+alpha = alpha.filter(ImageFilter.GaussianBlur(3.8 * K))
+glow.paste((0x18, 0xa7, 0xb8, 255), (0, 0, *glow.size))
+glow.putalpha(alpha)
+glow = glow.resize((glow.width // 2, glow.height // 2), Image.LANCZOS)
 
-# world: arrows into the wrap
+L = {}
+L["glow"] = (f'<image x="{gx0}" y="{gy0}" width="{gw}" height="{gh}" '
+             f'href="data:image/png;base64,{b64(glow)}"/>')
+L["render"] = (f'<image x="{RX}" y="{RY}" width="{RW}" height="{RH:.2f}" '
+               f'href="data:image/png;base64,{b64(im)}"/>')
+
+# ---- world: what the body touches ----
 bx, by = bar
-b.append(curve(f"M{bx-120},{by-190} Q{bx-60},{by-170} {bx-25},{by-100}", LIME, 7, "lime"))
-b.append(curve(f"M{bx-150},{by+60} Q{bx-110},{by+10} {bx-70},{by+5}", LIME, 7, "lime"))
-b.append(text(RX, 40, "WORLD", 16, "#6f8226", weight=700))
-b.append(text(RX + 70, 40, "object shape, contact force, terrain, payload", 15, "#6f8226"))
+w = [badge(RX - 15, 8, 1, GREEN),
+     text(RX - 5, 11, "World", 9, LIME_TEXT, weight=700),
+     text(RX + 24, 11, "object shape, contact force, payload", 8, LIME_TEXT),
+     text(RX - 5, 21.5, "I(W ; X): what the body captures", 8, LIME_TEXT),
+     curve(f"M{bx-38},{by-52} Q{bx-20},{by-48} {bx-9},{by-29}", LIME, 2.2, "lime"),
+     curve(f"M{bx-38},{by+22} Q{bx-30},{by+5} {bx-22},{by+2}", LIME, 2.2, "lime")]
+L["world"] = "\n".join(w)
 
-# body label above the arm
-mid = segs[6]
-b.append(text(mid[0] - 40, mid[1] - 95, "BODY", 16, TEAL, weight=700))
-b.append(text(mid[0] + 18, mid[1] - 95, "glow: how much each link holds about the object", 15, TEAL))
+# ---- body label above the arm ----
+mid = segs[7]
+ly = mid[1] - 31
+L["body"] = "\n".join([badge(mid[0] - 26, ly - 3, 2, BLUE),
+                       text(mid[0] - 16, ly, "Body", 9, TEAL_TEXT, weight=700),
+                       text(mid[0] + 9, ly, "glow = information each link holds", 8, TEAL_TEXT)])
 
-# controller beside the hub
-cx0, cy0, cw, ch = 1150, 40, 410, 450
-b.append(f'<rect x="{cx0}" y="{cy0}" width="{cw}" height="{ch}" rx="24" fill="{ORANGE}" fill-opacity="0.08" stroke="{ORANGE}" stroke-width="2.5"/>')
-b.append(text(cx0 + cw / 2, cy0 + 36, "CONTROLLER", 16, "#c0663a", "middle", 700))
-b.append(network(cx0 + cw / 2, cy0 + 130, 230, 130, active=lambda l, j: (l + j) % 3 != 0))
-px, py, bw = cx0 + 30, cy0 + 245, cw - 60
-b.append(text(px, py, "Who predicts the next move?", 16, INK, weight=600))
-b.append(f'<rect x="{px}" y="{py+14}" width="{bw*0.6:.0f}" height="28" rx="6" fill="{TEAL}"/>')
-b.append(f'<rect x="{px+bw*0.6:.0f}" y="{py+14}" width="{bw*0.4:.0f}" height="28" rx="6" fill="{ORANGE}"/>')
-b.append(text(px + 10, py + 33, "body", 14, "#ffffff", weight=600))
-b.append(text(px + bw - 10, py + 33, "controller", 14, "#ffffff", "end", 600))
-b.append(text(px, py + 66, "I(S&#8345;&#8330;&#8321; ; S&#8345; | A&#8345;)", 14, TEAL, italic=True))
-b.append(text(px + bw, py + 66, "I(S&#8345;&#8330;&#8321; ; A&#8345; | S&#8345;)", 14, "#c0663a", "end", italic=True))
-b.append(text(px, py + 96, "Both can be high when body and controller", 13, "#55636b"))
-b.append(text(px, py + 114, "work together.", 13, "#55636b"))
+# ---- controller ----
+cy0, ch = RY - 4, RH + 8
+c = [f'<rect x="{CX}" y="{cy0}" width="{CW}" height="{ch:.1f}" rx="7" fill="{ORANGE}" fill-opacity="0.08" '
+     f'stroke="{ORANGE}" stroke-width="1"/>',
+     badge(CX + 13, cy0 + 11, 3, ORANGE),
+     text(CX + 23, cy0 + 14, "Controller", 9, ORANGE_TEXT, weight=700),
+     network(CX + CW / 2, cy0 + 37, 76, 27, r=1.9, active=lambda l, j: (l + j) % 3 != 0)]
+px, bw = CX + 9, CW - 18
+py = cy0 + 64
+c += [text(CX + CW / 2, py, "Who predicts the next move?", 8, INK, "middle", 700),
+      f'<rect x="{px}" y="{py+5}" width="{bw*0.6:.2f}" height="12" rx="2.5" fill="{TEAL}"/>',
+      f'<rect x="{px+bw*0.6:.2f}" y="{py+5}" width="{bw*0.4:.2f}" height="12" rx="2.5" fill="{ORANGE}"/>',
+      text(px + 4, py + 14, "body", 8, "#ffffff", weight=700),
+      text(px + bw - 4, py + 14, "controller", 8, "#ffffff", "end", 700),
+      text(px, py + 28, "I(S_{n+1} ; S_{n} | A_{n})", 8, TEAL_TEXT, italic=True),
+      text(px + bw, py + 39, "I(S_{n+1} ; A_{n} | S_{n})", 8, ORANGE_TEXT, "end", italic=True),
+      text(px, py + 53, "Both can be high when the body", 8, "#55636b"),
+      text(px, py + 63, "and controller work together.", 8, "#55636b")]
+L["controller"] = "\n".join(c)
 
-# information to the controller and action back to the motors
+# ---- signals between body and controller ----
 hx, hy = hub
-b.append(curve(f"M{hx+10},{hy-70} C{hx+30},{cy0+40} {cx0-60},{cy0+60} {cx0-8},{cy0+90}", TEAL, 7, "teal"))
-b.append(text(hx - 90, cy0 + 12, "what the controller can use", 15, TEAL, weight=600))
-b.append(text(hx - 90, cy0 + 32, "I(X ; A)", 15, TEAL, italic=True))
-b.append(curve(f"M{cx0-8},{cy0+ch-80} C{cx0-70},{cy0+ch-40} {hx+60},{hy+150} {hx+15},{hy+75}", ORANGE, 7, "orange", dash="2 13"))
-b.append(text(cx0 - 20, cy0 + ch + 12, "action: tendon commands", 15, "#c0663a", "end", 600))
-b.append(text(RX, 62, "what the body captures:", 15, "#6f8226", weight=600))
-b.append(text(RX + 182, 62, "I(W ; X)", 15, "#6f8226", italic=True))
+sg = [curve(f"M{hx+2},{hy-20} C{hx+4},{cy0+6} {CX-16},{cy0+14} {CX-3},{cy0+24}", TEAL, 2.2, "teal"),
+      text(CX - 4, 11, "I(X ; A): what the", 8, TEAL_TEXT, "end"),
+      text(CX - 4, 21.5, "controller can use", 8, TEAL_TEXT, "end"),
+      curve(f"M{CX-3},{cy0+ch-22} C{CX-18},{cy0+ch-8} {hx+18},{hy+42} {hx+5},{hy+22}", ORANGE, 2.2,
+            "orange", dash="0.1 4"),
+      text(CX - 4, RY + RH + 9, "action: tendon commands", 8, ORANGE_TEXT, "end")]
+L["signals"] = "\n".join(sg)
 
+# ---- the three questions ----
+pw = (W - 2 * 6 - 2 * 6) / 3
+L["questions"] = "\n".join([
+    pill(6, PY, pw, PH, 1, ["How much does the body", "capture at the contact?"], GREEN),
+    pill(6 + pw + 6, PY, pw, PH, 2, ["Where does it go", "inside the body?"], BLUE),
+    pill(6 + 2 * (pw + 6), PY, pw, PH, 3, ["What does the body", "save the controller?"], ORANGE)])
 
-def badge(p, n, c):
-    return f'<circle cx="{p[0]:.0f}" cy="{p[1]:.0f}" r="17" fill="{c}"/>' + text(p[0], p[1] + 6, str(n), 18, "#ffffff", "middle", 700)
-
-
-b.append(badge((bx - 175, by - 175), 1, GREEN))
-b.append(badge((mid[0] - 68, mid[1] - 101), 2, BLUE))
-b.append(badge((cx0 + cw, cy0), 3, ORANGE))
-
-y = 560
-b.append(pill(40, y, 1, "How much does the body capture?", "information at the contact", GREEN, 490))
-b.append(pill(555, y, 2, "Where does it go?", "how it spreads and fades inside", BLUE, 490))
-b.append(pill(1070, y, 3, "What does it save the controller?", "computation the body takes over", ORANGE, 490))
-
-open(out, "w").write(svg(W, H, "\n".join(b)))
-print("render strip height", RH)
+order = ["glow", "render", "world", "body", "controller", "signals", "questions"]
+body = f'<rect id="background" width="{W}" height="{H:.1f}" fill="#ffffff"/>\n'
+body += "\n".join(layer(k, L[k]) for k in order)
+open(out, "w").write(svg(W, H, body, 6.5))
+print(f"canvas {W} x {H:.1f} pt = 6.5 x {H/72:.2f} in; render strip {RW} x {RH:.1f} pt")
