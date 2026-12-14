@@ -1,7 +1,7 @@
 # Status of the literature claims {#sec-sources}
 
 ::: {.callout-note appearance="minimal" icon="false"}
-**Status:** stable · **Updated:** 2026-11-21
+**Status:** stable · **Updated:** 2026-11-25
 :::
 
 Each citation in the book is marked by how it was checked. *Full text* means the primary
@@ -19,11 +19,23 @@ text. This table is updated as sources are read in full (thread T10 of the
 | @vanderschaft2014port | full text | Eq. (4.10), input-state-output port-Hamiltonian form |
 | @buithanh2013computational | full text | Sec. 3.3, mass-weighted inner product |
 | @cotter2013mcmc | full text | robustness under mesh refinement (abstract and Sec. 1) |
+| @ljung1999system | full text | Eqs. 13.24–13.26, pp. 416–417: information per sample, split into input and noise terms (the Whittle-type formula of the parameter notes) |
+| @todorov2009efficient; @theodorou2012relative | full text | KL control: the control cost is the KL divergence between controlled and passive dynamics (@rem-kl) |
+| @nair2004stabilizability | secondary | the data-rate theorem: stabilizing an unstable linear system needs information at a rate of at least the sum of its unstable growth rates |
 | @kubo1966fluctuation | secondary | the FDT links noise intensity to dissipation; equipartition |
 | @moore1981principal | secondary | Gramians, coordinate dependence, balancing |
 | @li2007connection | secondary | the EfI and MKE connection, via iteration and re-orthonormalization |
 | @lee2020geometric | secondary | affine-invariant metric on inertial parameters (parameter space, not state space) |
-| @zahedi2013quantifying | secondary | discrete $\mathrm{MC}_W=I(W';W\mid A)$ on empirical distributions |
+| @zahedi2013quantifying | full text | Definition 2, p. 1894: $\mathrm{MC}_W=I(W';W\mid A)/\ln\lvert W\rvert$ on empirical distributions |
+| @lozano2022information | full text | Eqs. 17, 25 and 33, information flux; Eqs. 25 and 30-32, information leak and its normalization |
+| @martinez2024decomposing | secondary | the published SURD code (MIT licence, version 1.3.0), `surd.core.surd` and `assign`: specific information and the assignment to redundant, unique and synergistic terms |
+| @tishby1999information | secondary | the information bottleneck: the most relevant information at a given rate |
+| @chechik2005information | secondary | the Gaussian information bottleneck: optimal messages are Gaussian and act along the canonical modes |
+| @wolf1970transmission | secondary | a source seen through noise: the error splits into the estimation error and the error of describing the estimate |
+| @barrett2015exploration | secondary | the minimum-mutual-information decomposition for Gaussian systems with a scalar target |
+| @prokopenko2015fisher | full text | Eqs. 4.1-4.5, Fisher transfer entropy; Eq. 4.6, chain rule for Fisher information; Eq. 4.7, decomposition |
+| @sinha2018information | full text | Def. 3 and Eq. 5, transfer by freezing; Defs. 4 and 6, Thm. 5, $n$-step and average transfer; Thm. 7, Eqs. 15 and 16, linear Gaussian closed form; Thm. 8, zero transfer; Example 1 |
+| @geiger2013information | full text | Def. 1, information loss $L=H(X\mid Y)$; Def. 2 and Props. 3 and 4, relative loss through information dimension; Prop. 7, loss of piecewise bijective maps |
 | @patterson2026quantifying | own work | the leg models, settings and quadruped experiments that the book starts from |
 | @wensing2017proprioceptive | secondary | model parameters, as reproduced in @patterson2026quantifying [Sec. III] |
 | @cover2006elements | secondary | Ch. 12, maximum entropy; colored-noise channels |
@@ -31,6 +43,10 @@ text. This table is updated as sources are read in full (thread T10 of the
 | @willems1972dissipative; @stuart2010inverse | secondary | storage functions; the function-space viewpoint |
 | @dupont1973l2; @baker1976error; @geveci1984convergence | secondary | semi-discrete finite-element convergence (an assumption of @thm-mesh) |
 | @landauer1961irreversibility; @bennett1982thermodynamics | secondary | reversibility of conservative dynamics; dissipation as erasure |
+| @berut2012experimental; @esposito2011second | secondary | the four-stage erasure protocol and its $1/\tau$ excess work; the second law for nonequilibrium free energy and Landauer's bound with errors |
 | @callen1951irreversibility | secondary | quantum FDT, $\frac{\hbar\omega}{2}\coth\frac{\hbar\omega}{2k_BT}$ |
 | @nyquist1928thermal | secondary | thermal noise set by dissipation |
 | @duncan1970calculation | secondary | mutual information for signals in white Gaussian noise |
+| @whittle1953analysis | secondary | the large-window Fisher information of a stationary Gaussian process from its spectrum |
+| @ibragimov1978gaussian | secondary | equivalence and singularity of Gaussian processes with rational spectra on a finite interval |
+| @kramers1940brownian; @hanggi1990reaction | secondary | the escape rate over a barrier at moderate to strong damping, and its accuracy |

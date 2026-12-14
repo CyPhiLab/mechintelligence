@@ -1,0 +1,175 @@
+# 2026-12-13: How much does one coordinate know? {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_approaches.py`
+:::
+
+**Question.** A body has many coordinates, such as joint angles, joint rates and positions
+of masses. How much does a single coordinate know about the force on the body? There are
+three natural answers:
+
+- what the coordinate knows *alone*;
+- what it *adds last*, when every other coordinate is already known;
+- its *Shapley credit*, the fair share of the whole body's information used in
+  @sec-shapley.
+
+Do the three answers agree, and when do they differ?
+
+**Short answer.**
+
+- On the leg and the mass-spring network the coordinates mostly *overlap*: each one's
+  history repeats much of what the others carry. A coordinate then adds little when it
+  comes last, and the Shapley credit ranks the coordinates in the same order as the bits
+  they hold alone.
+- On the whisker some coordinates know *more together than apart*. The base angle knows
+  0.030 bits alone, adds 0.072 bits when it comes last, and earns 0.094 bits of Shapley
+  credit. The Shapley ranking differs from the ranking by bits alone.
+- Knowing more together than apart needs *shared noise*. If the noises on two readings are
+  independent once the force is fixed, the pair can never know more than the sum of the
+  two. Thermal noise moves through the body, so it is shared between coordinates, and this
+  is what makes the whisker's result possible.
+
+## Three ways to credit a coordinate
+
+Let $W$ be the force on the body over a window, and let $X_S$ be the record over the same
+window of a set $S$ of coordinates, with the body's own thermal noise (@sec-langevin). Write
+$\nu(S)=I(W;X_S)$ for the bits that the set $S$ holds about the force. This is the book's
+measure for a part (@sec-parts), applied to any set of coordinates. Let $N$ be the set of
+all the coordinates studied.
+
+- **Alone:** $\nu(\{i\})$, the bits held by coordinate $i$ by itself. This is the book's
+  bits for the part made of one coordinate.
+- **Added last:** $\nu(N)-\nu(N\setminus\{i\})=I(W;X_i\mid X_{N\setminus i})$, the bits that
+  coordinate $i$ adds when all the others are already known. This is the *conditional
+  mutual information* of the coordinate given the rest.
+- **Shapley credit:** imagine adding the coordinates one at a time, in some order, and
+  record what coordinate $i$ adds at its turn. Its Shapley credit $\phi_i$ is the average of
+  that amount over all orders. The credits add up to the total, $\sum_i\phi_i=\nu(N)$.
+
+"Alone" and "added last" are the two extreme turns, first and last. The Shapley credit
+averages over every turn, so it need not lie between them.
+
+To compare two coordinates $i$ and $j$, use the *pair term*
+$\nu(\{i,j\})-\nu(\{i\})-\nu(\{j\})$. It is negative when the two overlap, because the pair
+holds less than the sum. It is positive when the pair holds more than the sum: this is
+called *synergy*.
+
+## When can a pair know more than its parts?
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition (no synergy without shared noise).** Let $Y_1$ and $Y_2$ be two readings that
+are independent of each other once the force $W$ is fixed. Then
+$I(W;Y_1,Y_2)\le I(W;Y_1)+I(W;Y_2)$.
+:::
+
+*Proof.* By the chain rule, $I(W;Y_1,Y_2)=I(W;Y_1)+I(W;Y_2\mid Y_1)$. The second term is
+$H(Y_2\mid Y_1)-H(Y_2\mid W,Y_1)$. Since $Y_2$ is independent of $Y_1$ given $W$,
+$H(Y_2\mid W,Y_1)=H(Y_2\mid W)$. Conditioning cannot raise entropy, so
+$H(Y_2\mid Y_1)\le H(Y_2)$. Together, $I(W;Y_2\mid Y_1)\le H(Y_2)-H(Y_2\mid W)=I(W;Y_2)$.
+$\square$
+
+The standard example of the opposite case: let $Y_1=W+N$ and $Y_2=N$, with the same noise
+$N$ in both. Alone, $Y_2$ knows nothing about $W$. Together, $Y_1-Y_2=W$ exactly. The
+second reading is useful because it measures the noise.
+
+In the book, the noise is the thermal noise acting on the body. It moves through the
+springs and masses like any other force, so the noise in one coordinate is correlated with
+the noise in the others. The proposition therefore does not rule synergy out. Whether it
+appears depends on the body.
+
+## Setting
+
+The three linear families of the [comparison note](2026-11-25-comparison.qmd), with their
+windows, bands and noise:
+
+- the series elastic leg (SEA) at $k_s=10^3$: the four coordinates link angle, rotor
+  angle, link rate and rotor rate;
+- the Hauser mass-spring network: five nodes, each with its two position coordinates
+  (nodes 1, 2, 11, 23 and 26, chosen to span strong and weak nodes);
+- the rat whisker: seven coordinates along the beam, from the base angle (dof 0) to
+  deflections near the tip (dof 23).
+
+Code: `mibook.bench.approaches` (`coordinate_game`, `shapley_values`,
+`coordinate_credit`). The Shapley credits are exact: every subset of the players is
+computed.
+
+## Results
+
+**The leg: complete overlap.** The whole body holds 37.74 bits.
+
+| Coordinate | Alone | Added last | Shapley |
+|:--|--:|--:|--:|
+| link angle | 34.18 | 1.81 | 14.39 |
+| rotor angle | 18.63 | 0.00 | 5.70 |
+| link rate | 31.77 | 0.05 | 12.29 |
+| rotor rate | 17.91 | 0.00 | 5.36 |
+
+The four coordinates hold 102.5 bits alone, almost three times the total, so most of what
+they carry is shared. Every pair term is negative. The reason is simple: a coordinate's
+record over time also contains its rate (the rate is the slope of the record), and the
+spring ties the two angles together. No coordinate adds more than 1.81 bits when it comes
+last.
+
+**The network: mostly overlap.** The five nodes hold 69.06 bits together and 120.9 bits
+alone. Node 2 holds 48.78 bits alone and adds 16.41 bits last; node 23 holds 0.62 and adds
+0.11. The Shapley credits rank the nodes in the same order as the bits alone. Nine of the
+ten pairs overlap. The exception is the two weakest nodes, 1 and 23, whose pair term is
+$+0.033$ bits.
+
+**The whisker: synergy.** The seven coordinates hold 1.70 bits together, out of 1.89 bits
+for the whole whisker.
+
+| Coordinate | Alone | Added last | Shapley |
+|:--|--:|--:|--:|
+| dof 0 (base angle) | 0.030 | 0.072 | 0.094 |
+| dof 3 | 0.221 | 0.072 | 0.165 |
+| dof 7 | 0.385 | 0.025 | 0.187 |
+| dof 11 | 0.530 | 0.030 | 0.241 |
+| dof 15 | 0.668 | 0.133 | 0.326 |
+| dof 19 | 0.628 | 0.375 | 0.501 |
+| dof 23 | 0.379 | 0.085 | 0.188 |
+
+- The base angle adds more when it comes last than it holds alone, and its Shapley credit
+  is three times its bits alone. Every pair that contains the base is synergistic, with
+  pair terms from $+0.03$ to $+0.15$ bits.
+- At one instant, the thermal motion of the base angle is correlated with the thermal
+  motion of the other coordinates (correlations 0.07 to 0.53), while the base angle
+  responds only weakly to the force. This fits the example above: the base angle acts
+  partly as a measurement of the noise, which helps the other coordinates. The note does
+  not yet split the effect into its parts.
+- Dof 15 holds the most alone (0.668 bits), but dof 19 earns the most Shapley credit
+  (0.501 bits), because it is synergistic with the base and with dofs 3 and 7. A ranking by
+  bits alone and a ranking by Shapley credit can therefore disagree.
+
+## What this means
+
+- The book's part bits are the "alone" answer. On bodies where the coordinates overlap,
+  as on the leg and the network, the Shapley credit keeps that ranking. The two disagree
+  only where there is synergy.
+- The "added last" answer, the conditional mutual information, is small wherever there is
+  overlap. On the leg it is close to zero for every coordinate, even though each coordinate
+  holds between 18 and 34 bits alone. It answers a different question: which coordinates
+  could be removed without loss.
+- The Shapley game of @sec-shapley adds the noise at the readout, so it can contain
+  synergy only through the correlations of that noise (the energy metric). Here the noise
+  acts on the body and travels through it. The proposition shows that synergy needs this
+  shared noise.
+
+## Checks
+
+`tests/test_bench_approaches.py` pins:
+
+- the proposition on 200 random Gaussian examples with independent noises (pair term at
+  most 0), and the shared-noise example;
+- the leg's table, the Shapley credits summing to the total, and all pair terms negative;
+- the whisker's base angle (0.030, 0.072, 0.094), its six synergistic pairs, and the two
+  different rankings;
+- the network's total, its matching rankings, and the single synergistic pair (+0.033).
+
+## Open
+
+- Split the whisker's synergy into a part due to shared noise and a part due to the
+  signals, for example by replacing the thermal noise with independent noise of the same
+  size on each coordinate.
+- Compute the credits for all 28 network nodes, which needs an estimate of the Shapley
+  values from a sample of orders instead of every subset.

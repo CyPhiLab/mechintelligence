@@ -1,0 +1,157 @@
+# 2026-12-14: Any input, any port {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T11 · **Checked by:** `tests/test_bench_ports.py`
+:::
+
+**Question.** @prp-contact says that the whole body holds a contact force exactly as well
+as the damping at the contact allows, whatever the rest of the body is. Is this a fact
+about legs and forces, or about any environmental input entering a body at any point?
+
+**Short answer.** It holds for any input on any linear body, as long as the input enters
+where the body's noise also enters. The *port* is the place where an input acts on the
+body. What the whole body holds about the input then depends only on two things at the
+port: how the input enters and how the noise enters there. Nothing else about the body
+matters. Checked on the legs (force and motor torque), the Hauser network, the whisker, the
+gull glider (two gusts and a pitching moment) and a bird in gusty air. When an input
+enters a part of the body that has no noise of its own, the whole body's answer is not
+finite. Two of the book's fluid models are of this kind.
+
+## The result
+
+Write a linear body as $\dot x=Ax+Bu+G\xi$:
+
+- $x$ is the state;
+- $u$ is the environmental input, entering through the column $B$;
+- $\xi$ is unit white noise, entering through $G$.
+
+The matrix $GG^\top$ says how strongly the noise drives each direction of the state.
+Sample the body with step $\Delta t$, holding the input over each step. One sample then
+carries the signal-to-noise ratio $g=B_d^\top Q_d^{-1}B_d$ about the input. Here $B_d$ is
+the input's effect over one step and $Q_d$ is the noise's covariance over one step
+(@sec-langevin). Define the *port constant*
+
+$$
+\kappa=B^\top(GG^\top)^+B,
+$$
+
+where $^+$ is the pseudo-inverse. It is the size of the input's column measured against
+the noise.
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition (port).** If $B$ lies in the range of $GG^\top$, then at every step
+$g\le\Delta t\,\kappa$, and as $\Delta t\to0$, $g=\Delta t\,\kappa\,(1+O(\Delta t))$.
+:::
+
+*Proof.* This is the proof of @prp-contact with one change. There, Step 2 built a vector
+$m$ with $GG^\top m=2\sigma_T^2B$ from the damping matrix. Here, take
+$m=(GG^\top)^+B$. Since $B$ is in the range of $GG^\top$, $GG^\top m=B$. Then
+$m^\top B=\kappa$ and $m^\top GG^\top m=\kappa$, and Steps 3 and 4 go through unchanged
+with $2\sigma_T^2$ replaced by 1. $\square$
+
+So, for a white input, the whole body holds $\tfrac12\log_2(1+q\,\Delta t\,\kappa)$ bits per
+sample, where $q$ is the input's variance. Over a window, @prp-contact's argument gives
+the same for any input profile. In both cases only $\kappa$ appears.
+
+**Three cases follow.**
+
+- *Thermal noise.* The fluctuation–dissipation theorem puts the noise where the damping
+  is: $GG^\top=2\sigma_T^2\,\mathrm{diag}(0,H^{-1}DH^{-1})$. For a force entering through
+  $J^\top$, $\kappa=JD^+J^\top/(2\sigma_T^2)$, which is @prp-contact. Only the damping at
+  the port matters.
+- *An input through a damper.* Many environmental inputs act through a damper. The air
+  pushes a wing with the force $c\,(w_g-\dot y)$, where $w_g$ is the gust velocity and $c$
+  the air's damping. For the bird below this gives $\kappa=c/(2\sigma_T^2)$: only the
+  air's damping matters.
+- *Declared noise.* When a model declares its noise instead of deriving it from the
+  damping, as the gull glider does, $\kappa$ measures the input against that declaration.
+
+**When the proposition does not apply.** If part of $B$ lies outside the range of
+$GG^\top$, the input drives some direction of the state that no noise reaches. Watching
+that direction over time reveals the input exactly, and the whole body's information is
+unbounded. A finite answer then needs either a stated readout that leaves those states
+out, or a noise on them.
+
+## Setting
+
+Benchmarks from `mibook.bench`, each with its own noise:
+
+- the rigid leg and the SEA at three stiffnesses (contact force; also the motor torque);
+- the Hauser mass-spring network (force);
+- the whisker (force at the contact);
+- the gull glider (vertical gust, streamwise gust and pitching moment; noise declared on
+  its three dynamic rows);
+- the bird, in two versions:
+  - `bird`: the gust reaches the wing through the air's lag states, which carry no noise;
+  - `ports.bird_quasi_steady`: the lift is quasi-steady, $c\,(w_g-\dot y_w)$, and the air's
+    damping $c$ carries thermal noise as the fluctuation–dissipation theorem requires.
+- the foil (gust through the air's lag states, which carry no noise).
+
+Code: `mibook.bench.ports` (`port_constant`, `whole_state_gain`, `bird_quasi_steady`).
+
+## Results
+
+**The limit holds wherever the proposition applies.** For the legs, the network and the
+gull, $g/(\Delta t\,\kappa)$ stays at or below 1. At $\Delta t=10^{-5}$ s it is within
+$10^{-5}$ of 1 for every channel. The whisker gets there more slowly (0.873, 0.981 and
+0.9997 at $\Delta t=10^{-3},10^{-4},10^{-5}$ s). Its damping is proportional to its
+stiffness, so its stiffest modes are very fast.
+
+**The legs share one force port.** $\kappa=8.333$ for the rigid leg and for every SEA, as
+@prp-contact says.
+
+**The bird's gust port is the air.** In the quasi-steady bird, $\kappa=c/(2\sigma_T^2)$
+for shoulder stiffnesses of 5, 50 and 500 N/m and shoulder dampings of 0.03, 0.3 and
+3 N s/m, to ten digits. Over a 0.4 s window at 1 kHz:
+
+- the whole body holds the same bits about a white gust for every shoulder stiffness;
+- the bird's body velocity alone holds 168, 197 and 386 bits at shoulder stiffnesses of
+  5, 50 and 500 N/m.
+
+This is the leg's pattern. The design decides which part holds the information, not how
+much the whole body holds. The earlier result that the bird's shoulder perceives gusts
+equally at every stiffness (findings log, 2026-11-25) looks like another case of it; this
+note does not check that.
+
+**The gull's port depends on its wing.** With declared noise, $\kappa$ measures the gust's
+column in the noise's metric. That column contains the aerodynamic derivatives, which
+change when the wing changes shape. At wrist angles of 106°, 126° and 146°, $\kappa$ for
+the vertical gust is $2.0\times10^{12}$, $1.8\times10^{11}$ and $1.3\times10^{10}$. The
+proposition still holds. What changes is the port.
+
+**Two models have no finite whole-body answer.** In `bird` and in `foil`, the gust and
+the turbulence enter only through the air's lag states, which have no noise. Their
+columns lie wholly outside the range of $GG^\top$, $Q_d$ is singular, and the whole
+state holds unbounded information about the gust. These models were set up with the air's
+damping as a deterministic coupling, a choice already flagged as provisional under thread
+T12. The proposition says how to resolve it: give the air's damping its thermal noise, as
+for any damper. Then the gust has a port with constant $c/(2\sigma_T^2)$.
+
+## What this means
+
+The book's central result is not about legs or about force. For any environmental input
+on a linear body, what the whole body can hold is fixed at the port. Every other design
+choice moves that information between parts but cannot add to it. Force, terrain height
+(which enters as $k_cz+b_c\dot z$, [terrain note](2026-11-21-terrain.qmd)), gusts and
+motor torques are all instances.
+
+## Checks
+
+`tests/test_bench_ports.py` pins:
+
+- the limit and the bound for eight channels on five bodies;
+- the whisker's slower approach;
+- $\kappa=8.333$ for every leg;
+- the bird's $\kappa=c/(2\sigma_T^2)$ for five shoulders;
+- the whole body's equal bits and the parts' unequal bits in the bird;
+- the gull's $\kappa$ against wrist angle;
+- the unbounded cases (gust and turbulence in `bird`, gust in `foil`).
+
+## Open
+
+- Promote the port version into the Langevin chapter next to @prp-contact, after review.
+- Give the air's damping its thermal noise in `bird` and `foil`, keeping the lag states,
+  and decide what noise the lag states themselves should carry.
+- The same question for a property at a port. The ground-stiffness note found that the
+  whole body learns $\log k_c$ at a rate set by the ground alone. Is there a port version
+  of that result?

@@ -1,0 +1,30 @@
+# 2026-11-22: Writing a mechanical bit {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** promoted to @sec-write · **Thread:** T7 · **Checked by:** `tests/test_bistable.py`
+:::
+
+**Question.** The [note on a mechanical bit](2026-11-22-mechanical-bit.qmd) assumed the
+environment writes the bit perfectly: a push puts the element in the other well. How hard
+must the environment push for that to happen, how reliable is the write, and how much
+energy does it cost?
+
+**Findings.**
+
+- *A sharp kick is unreliable.* A kick must give the element at least the barrier energy,
+    but a kick strong enough to cross usually carries it to the far side, where it bounces
+    back over the barrier. With the barrier at 8 thermal energies, the best kick records
+    0.72 bits.
+- *A steady push beyond a critical force writes reliably.* Above the force
+    $F_c=8\Delta E/(3\sqrt3\,a)$ the starting well disappears, and the element is carried
+    into the other one. Pushing at 1.1 to 1.3 times $F_c$ for 3 time units writes the bit
+    98.5% to 99.4% of the time, 0.93 to 0.96 bits.
+- *It costs about 3.5 to 4.5 barriers of work,* all of it dissipated. Since the bit's
+    lifetime grows like $e^{\Delta E/\sigma_T^2}$, the energy to write a bit grows only like the
+    logarithm of how long it must last.
+- *A low barrier leaks.* At 4 thermal energies, 8% of elements flip on their own during
+    the time it takes to read the result, and no push records more than 0.57 bits.
+
+**Where it lives now.** The definitions, proofs, figures and numbers moved to @sec-write of
+the chapter on memory in mechanisms. This note keeps the dated record of the question and
+what was found.

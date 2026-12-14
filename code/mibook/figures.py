@@ -363,10 +363,286 @@ def fig_terrain():
     return _save(fig, "terrain")
 
 
+def fig_ground_stiffness():
+    """Fisher information about log k_c by part, and the rotor's share next to force."""
+    from mibook import parameters as pm
+    r = pm.check_parts()
+    ks = np.array([k for k in r if k != "rigid"])
+    get = lambda key: np.array([r[k][key] for k in ks])
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 2.6))
+    a.loglog(ks, get("whole"), color=INK2, ls="-.", label="whole body")
+    a.loglog(ks, get("link"), color=C3, marker="s", markersize=3, label="link")
+    a.loglog(ks, get("rotor"), color=C1, marker="o", markersize=3, label="rotor")
+    a.set_xlabel(r"series stiffness $k_s$ (N m/rad)")
+    a.set_ylabel(r"Fisher information about $\log k_c$")
+    a.set_title("(a) thermal motion, 85 ms", loc="left")
+    a.legend(loc="lower right", fontsize=7)
+    b.semilogx(ks, get("rotor_share"), color=C1, marker="o", markersize=3,
+               label="ground stiffness")
+    b.semilogx(ks, get("rotor_force_share"), color=C2, marker="D", markersize=3,
+               label="contact force")
+    b.set_ylim(0, 1.05)
+    b.set_xlabel(r"series stiffness $k_s$ (N m/rad)")
+    b.set_ylabel("rotor / whole body")
+    b.set_title("(b) share held by the rotor", loc="left")
+    b.legend(loc="lower right", fontsize=7)
+    fig.tight_layout()
+    return _save(fig, "ground_stiffness")
+
+
+def fig_resolution():
+    """Fisher rate against the band of motion resolved: mass and damping grow, stiffness settles."""
+    from mibook import bath
+    r = bath.check_band()
+    B = r["bands"]
+    fig, ax = plt.subplots(figsize=(4.2, 2.8))
+    ax.loglog(B, r["mass_white"], color=C1, marker="o", markersize=3, label="link mass")
+    ax.loglog(B, r["mass_tau3"], color=C1, marker="o", markersize=3, ls="--",
+              label=r"link mass, bath with $\tau=1$ ms")
+    ax.loglog(B, r["damp_white"], color=C2, marker="D", markersize=3, label="ground damping")
+    ax.loglog(B, r["stiff_white"], color=C3, marker="s", markersize=3, label="ground stiffness")
+    ax.loglog(B, 4 * r["eps"] ** 2 * B, color=INK2, ls=":", lw=0.9)
+    ax.set_xlabel("band of motion resolved (Hz)")
+    ax.set_ylabel("Fisher information per second")
+    ax.legend(loc="upper left", fontsize=6.5)
+    fig.tight_layout()
+    return _save(fig, "resolution")
+
+
+def fig_bistable():
+    """How long a bit lasts: a bistable element against a harmonic one."""
+    from mibook import bistable as bs
+    g = bs.GAMMA
+    t = np.geomspace(0.05, 2e4, 300)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 2.6))
+    for beta, col in ((4.0, C2), (6.0, C4), (8.0, C1)):
+        a.semilogx(t, bs.bit_information(t, bs.kramers_rate(beta, g)), color=col,
+                   label=rf"bistable, $\Delta E={beta:g}\,\sigma_T^2$")
+        a.semilogx(t, bs.linear_information(t, g, beta), color=col, ls="--", lw=0.9)
+    a.set_ylim(0, 1.05)
+    a.set_xlabel(r"time ($\sqrt{m a^2/\sigma_T^2}$)")
+    a.set_ylabel("bits about the push")
+    a.set_title("(a) solid: bistable; dashed: harmonic", loc="left")
+    a.legend(loc="lower left", fontsize=6.5)
+    r = bs.check_lifetimes()
+    b.semilogy(r["betas"], r["bistable"], color=C1, marker="o", markersize=3, label="bistable")
+    b.semilogy(r["betas"], r["linear"], color=C3, marker="s", markersize=3, label="harmonic")
+    k = bs.check_kramers()
+    from scipy.optimize import brentq
+    p = brentq(lambda q: bs.binary_entropy(q) - 0.5, 1e-6, 0.5 - 1e-9)
+    sim = {beta: -np.log(1 - 2 * p) / (2 * v["simulated"]) for beta, v in k.items()}
+    b.semilogy(list(sim), list(sim.values()), ls="none", marker="x", color=INK2,
+               label="bistable, simulated")
+    b.set_xlabel(r"barrier $\Delta E/\sigma_T^2$")
+    b.set_ylabel("half-life of the bit")
+    b.set_title("(b) time to fall to half a bit", loc="left")
+    b.legend(loc="upper left", fontsize=7)
+    fig.tight_layout()
+    return _save(fig, "bistable")
+
+
+def fig_write():
+    """Writing the bit: a sharp kick against a steady push."""
+    from mibook import bistable as bs
+    r = bs.check_writes()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 2.6))
+    for beta, col in ((4.0, C2), (8.0, C1)):
+        v = r[beta]
+        a.plot(v["step"]["energy"], v["step"]["bits"], color=col, marker="o", markersize=3,
+               label=rf"steady push, $\Delta E={beta:g}\,\sigma_T^2$")
+        a.plot(v["kick"]["energy"], v["kick"]["bits"], color=col, marker="s", markersize=3,
+               ls="--", label=rf"sharp kick, $\Delta E={beta:g}\,\sigma_T^2$")
+        b.plot(v["step"]["size"], v["step"]["q"], color=col, marker="o", markersize=3,
+               label=rf"$\Delta E={beta:g}\,\sigma_T^2$")
+    a.set_xlabel(r"energy put in by the push / $\Delta E$")
+    a.set_ylabel("bits recorded")
+    a.set_ylim(0, 1.35)
+    a.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+    a.set_title("(a) bits per write", loc="left")
+    a.legend(loc="upper center", fontsize=5.5, ncol=2, frameon=False)
+    b.axvline(1.0, color=INK2, lw=0.6, ls=":")
+    b.set_xlabel(r"steady push / critical force $F_c$")
+    b.set_ylabel("chance of landing in the right well")
+    b.set_ylim(0, 1.05)
+    b.set_title("(b) steady push", loc="left")
+    b.legend(loc="lower right", fontsize=7)
+    fig.tight_layout()
+    return _save(fig, "write")
+
+
+def fig_bitbody():
+    """What the rest of the body reads about a stored bit."""
+    from mibook import bitbody as bb
+    r = bb.check_reading(windows=(0.0, 0.001, 0.002, 0.005, 0.01, 0.015, 0.02))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 2.6))
+    styles = {("latch", "link"): (C1, "-", "latch: link"), ("latch", "rotor"): (C1, ":", "latch: rotor"),
+              ("series", "link"): (C3, "-", "series: link"), ("series", "rotor"): (C3, ":", "series: rotor")}
+    for key, (col, ls, lab) in styles.items():
+        v = r[key]
+        a.plot(1e3 * v["windows"], v["bits"], color=col, ls=ls, marker="o", markersize=3, label=lab)
+    a.set_ylim(-0.03, 1.05)
+    a.set_xlabel("window of history (ms)")
+    a.set_ylabel("bits about the stored bit")
+    a.set_title("(a) reading the bit", loc="left")
+    a.legend(loc="center right", fontsize=7)
+    up, su = bb.simulate_window_means("latch", "link", +1, 0.002, n=2000, seed=0)
+    dn, sd = bb.simulate_window_means("latch", "link", -1, 0.002, n=2000, seed=1)
+    shift = bb.static_reading("latch", "link")["shift"]
+    sdev = np.sqrt(bb.window_mean_variance("latch", "link", 0.002))
+    bins = np.linspace(-0.5 * shift - 5 * sdev, 0.5 * shift + 5 * sdev, 50)
+    b.hist(1e3 * up[su], bins=1e3 * bins, density=True, color=C1, alpha=0.5, label="bit = 1")
+    b.hist(1e3 * dn[sd], bins=1e3 * bins, density=True, color=C3, alpha=0.5, label="bit = 0")
+    xs = np.linspace(bins[0], bins[-1], 400)
+    for m, col in ((0.5 * shift, C1), (-0.5 * shift, C3)):
+        g = np.exp(-(xs - m) ** 2 / (2 * sdev ** 2)) / np.sqrt(2 * np.pi) / sdev / 1e3
+        b.plot(1e3 * xs, g, color=col, lw=1.0)
+    b.set_xlabel(r"link angle averaged over 2 ms ($10^{-3}$ rad)")
+    b.set_ylabel("density")
+    b.set_title("(b) latch: the link's view, simulated", loc="left")
+    b.legend(loc="upper right", fontsize=7)
+    fig.tight_layout()
+    return _save(fig, "bitbody")
+
+
+def fig_erasure():
+    """Erasing the bit: work against the protocol's duration, and the error it leaves."""
+    from mibook import erasure as er
+    r = er.check_erasure()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 2.6))
+    a.errorbar(r["tau"], r["work"], yerr=2 * r["work_err"], color=C1, marker="o", markersize=3,
+               capsize=2, label="simulated erasure")
+    tt = np.geomspace(r["tau"][0], r["tau"][-1] * 3, 200)
+    a.plot(tt, r["w_inf"] + r["b"] / tt, color=C1, ls=":", lw=0.9, label=r"$W_\infty+B/\tau$")
+    a.axhline(np.log(2.0), color=INK2, lw=0.8, ls="--")
+    a.text(r["tau"][0], np.log(2.0) - 0.08, r"Landauer: $\sigma_T^2\ln2$", fontsize=7.5)
+    a.set_xscale("log")
+    a.set_ylim(0.5, None)
+    a.set_xlabel(r"duration of each stage $\tau$")
+    a.set_ylabel(r"mean work / $\sigma_T^2$")
+    a.set_title("(a) cost of erasing", loc="left")
+    a.legend(loc="upper right", fontsize=7)
+    b.semilogx(r["tau"], 100 * (1 - r["left"]), color=C3, marker="s", markersize=3)
+    b.set_xlabel(r"duration of each stage $\tau$")
+    b.set_ylabel("ended in the wrong well (%)")
+    b.set_title("(b) error left by the erasure", loc="left")
+    fig.tight_layout()
+    return _save(fig, "erasure")
+
+
 if __name__ == "__main__":
     import matplotlib
     matplotlib.use("Agg")
     OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "figures")
     for f in (fig_invariance, fig_stiff_limit, fig_snr, fig_shapley, fig_rod, fig_ellipse,
-              fig_free_motion, fig_alternatives, fig_langevin, fig_propagation, fig_chain, fig_terrain):
+              fig_free_motion, fig_alternatives, fig_langevin, fig_propagation, fig_chain, fig_terrain, fig_ground_stiffness, fig_resolution, fig_bistable, fig_write, fig_bitbody, fig_erasure):
         f()
+
+
+_MEASURE_LABEL = {"bits": "window info", "di": "DI rate", "te1": "one-step TE",
+                  "mc": "memory capacity", "snap": "snapshot info", "cap": "capacity",
+                  "emp": "empowerment", "mcw": r"MC$_W$", "fisher": "Fisher (property)"}
+
+
+def fig_compare(res=None):
+    """Spearman rank agreement between measures, in three families of linear benchmarks."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from mibook.bench import compare
+    res = compare.run() if res is None else res
+    cmap = LinearSegmentedColormap.from_list("div", [C2, "#ffffff", C1])
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.6))
+    titles = {"legs": "leg designs (rotor)", "network": "Hauser network nodes",
+              "vibrissa": "vibrissa coordinates"}
+    for ax, (fam, r) in zip(axes.ravel(), res.items()):
+        names, rho = r["names"], r["rho"]
+        ax.imshow(rho, cmap=cmap, vmin=-1, vmax=1)
+        lab = [_MEASURE_LABEL[m] for m in names]
+        ax.set_xticks(range(len(names)), lab, rotation=60, ha="right")
+        ax.set_yticks(range(len(names)), lab)
+        ax.grid(False)
+        for i in range(len(names)):
+            for j in range(len(names)):
+                ax.text(j, i, f"{rho[i, j]:.1f}".replace("-0.0", "0.0"), ha="center",
+                        va="center", fontsize=6, color=INK)
+        ax.set_title(titles.get(fam, fam))
+    fig.tight_layout()
+    return _save(fig, "compare")
+
+
+def fig_regimes(s=None):
+    """Where compliance helps or hurts: ratio of each quantity to the stiffest design, as
+    log10, signed so that blue always means the compliant design does better."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from mibook.bench import regimes as R
+    s = R.summary() if s is None else s
+    cmap = LinearSegmentedColormap.from_list("div", [C2, "#ffffff", C1])
+    fig, axes = plt.subplots(2, 3, figsize=(7.0, 5.0), sharey="row")
+    fig.subplots_adjust(hspace=0.55, wspace=0.12, right=0.82)
+    leg, bird = s["leg"], s["bird"]
+    panels = [
+        (axes[0, 0], leg, "percep", "higher", 0, "rotor perception"),
+        (axes[0, 1], leg, "action", "higher", 0, "ground force per torque"),
+        (axes[0, 2], leg, "shock", "lower", 0, "shock at the rotor"),
+        (axes[1, 0], bird, "percep", "higher", -1, "shoulder perception"),
+        (axes[1, 1], bird, "gust", "lower", -1, "gust reaching the body"),
+        (axes[1, 2], bird, "action", "higher", -1, "stroke authority"),
+    ]
+    for ax, M, key, better, ref, title in panels:
+        X = M[key]
+        rows = X[1:] if ref == 0 else X[:-1]
+        k = M["ks"] if ref == 0 else M["ks"][:-1]
+        r = np.log10(rows / X[ref])
+        if better == "lower":
+            r = -r
+        im = ax.pcolormesh(M["f"], k, np.clip(r, -2, 2), cmap=cmap, vmin=-2, vmax=2,
+                           shading="nearest", rasterized=True)
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.grid(False)
+        ax.set_title(title)
+        if ref == 0:
+            ax.plot([R.sea_resonance_hz(x) for x in k], k, color=INK, lw=0.8, ls="--")
+            ax.set_xlim(M["f"][0], M["f"][-1])
+    axes[1, 0].text(0.5, 0.5, "the same for\nevery stiffness", transform=axes[1, 0].transAxes,
+                    ha="center", va="center", color=INK2, fontsize=7.5)
+    axes[0, 0].set_ylabel("series stiffness $k_s$ (N m/rad)")
+    axes[1, 0].set_ylabel("shoulder stiffness $k_s$ (N/m)")
+    for ax in axes[1]:
+        ax.set_xlabel("frequency (Hz)")
+    for ax in axes[0]:
+        ax.set_xlabel("frequency (Hz)")
+    cax = fig.add_axes([0.85, 0.2, 0.015, 0.6])
+    cb = fig.colorbar(im, cax=cax)
+    cb.set_label("log$_{10}$ advantage over the stiffest design")
+    return _save(fig, "regimes")
+
+
+def fig_nonlinear(res=None):
+    """Left: degree-1 and degree-2 capacities of the soft arm against spring stiffening.
+    Right: bits about the peak force held by the bistable chain while it waits."""
+    from mibook.bench import nonlinear_study as N
+    res = N.summary() if res is None else res
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.6, 2.6))
+    arm = res["arm"]
+    amps = sorted({r["amp"] for r in arm})
+    for A, ls in zip(amps, ("-", "--")):
+        rows = sorted([r for r in arm if r["amp"] == A], key=lambda r: r["alpha"])
+        x = [max(r["alpha"], 1e2) for r in rows]
+        a1.plot(x, [r["deg1"] for r in rows], ls, color=C1, marker="o",
+                label=f"degree 1, {A:g} N")
+        a1.plot(x, [r["deg2"] for r in rows], ls, color=C2, marker="s",
+                label=f"degree 2, {A:g} N")
+    a1.set_xscale("log")
+    a1.set_xlabel(r"stiffening $\alpha$ (1/m$^2$; 0 plotted at $10^2$)")
+    a1.set_ylabel("capacity (sum of $R^2$)")
+    a1.legend(fontsize=6.5, ncol=1)
+    for r, c in zip(res["chain"], (C3, C1, C4)):
+        waits = sorted(r["info"])
+        a2.plot(waits, [r["info"][w] for w in waits], color=c, marker="o",
+                label=fr"barrier {r['barrier']:g} $\sigma_T^2$")
+    a2.axhline(res["chain"][0]["ideal"], color=INK2, lw=0.8, ls=":", label="no thermal noise")
+    a2.set_xlabel("waiting time after the ramp")
+    a2.set_ylabel("bits about the peak force")
+    a2.set_ylim(bottom=0)
+    a2.legend(fontsize=6.5)
+    fig.tight_layout()
+    return _save(fig, "nonlinear")

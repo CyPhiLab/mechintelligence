@@ -1,0 +1,171 @@
+# 2026-12-13: Information loss without noise {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_approaches.py`
+:::
+
+**Question.** @geiger2013information measure what a deterministic system destroys, with no
+noise at all. The book measures what a body holds about its input, with a declared noise
+(@lem-noise). On the same bodies, do the two measures agree about which parts of a body
+know more?
+
+**Short answer.** They do not, and the reason can be stated exactly.
+
+- On every part of every linear benchmark body, Geiger and Kubin's loss is zero. The
+  noise-free map from the input to a part's trajectory can be undone, so nothing is lost,
+  and the measure gives every part the same score.
+- Their relative loss for a single instant of a part only counts coordinates. It does not
+  change with any mass, stiffness or damping.
+- The book's bits, as the noise is made small, split into two terms. The first grows
+  without limit and is the same for every design. The second is finite, depends on the
+  body, and is the logarithm of a volume, the same Jacobian term that Geiger and Kubin's
+  formula cancels. This design term ranks parts almost exactly as the book's shares do.
+  A noise-free summary of the same map, its condition number, does not.
+
+## Two ways to make information finite
+
+A deterministic body driven by a continuous input carries infinite information about it: an
+exact reading of the output pins the input down to infinitely many digits (@lem-noise(b)).
+Any finite measure has to say where the infinity goes.
+
+**Geiger and Kubin's answer.** They measure what the map from input $X$ to output $Y$
+*loses*, not what it keeps. Their *information loss* is
+
+$$
+L(X\to Y)=H(X\mid Y),
+$$
+
+the uncertainty about the input that remains after the output is seen [Def. 1]. If the map
+can be undone (it is *injective*: two different inputs never give the same output), the
+output fixes the input and $L=0$. If the map folds several inputs onto one output, $L$ can
+be finite. If it collapses a whole direction of a continuous input, $L$ is infinite. For
+that case they define the *relative loss* $l$: the fraction of the input's dimension that
+is destroyed [Def. 2, Props. 3 and 4]. For a linear map $Y=GX$ of a $k$-dimensional input,
+
+$$
+l=\frac{k-\operatorname{rank}G}{k}.
+$$
+
+For a map that is one-to-one on pieces of its domain, they give
+$L=h(X)-h(Y)+\mathbb E\log\lvert\det J\rvert$, with $J$ the Jacobian and $h$ the
+differential entropy [Prop. 7]. For a linear injective map the change of entropy
+$h(Y)-h(X)$ equals $\log\lvert\det J\rvert$, so the two terms cancel and $L=0$ whatever the
+body is.
+
+**The book's answer.** The book adds noise of a declared size to the body and counts the
+bits that the noisy trajectory carries about the input. The noise sets the resolution.
+
+## Setting
+
+The three linear families of the [comparison note](2026-11-25-comparison.qmd), from
+`mibook.bench.compare.families()`:
+
+- *legs*: a rigid leg and the series elastic actuator (SEA) at spring stiffnesses
+  $k_s=70$ to $10^5$ N/m, part = the rotor, input = the contact force;
+- *network*: the linear mass-spring network of Hauser et al., one node at a time;
+- *vibrissa*: the rat whisker, one degree of freedom at a time.
+
+The input is a force profile over a window, written in a cosine basis with $k$
+coefficients (17 for the legs, 40 for the network, 34 for the vibrissa). The noise-free map
+$G$ takes these coefficients to a part's sampled trajectory. The book's share of a part is
+its bits divided by the whole body's bits, at the family's own noise. Code:
+`mibook.bench.approaches` (`geiger_kubin_loss`, `snapshot_relative_loss`,
+`high_snr_split`).
+
+## Results
+
+**Every part is lossless.** For all 7 legs, 28 network nodes and 7 whisker coordinates,
+$G$ has full column rank, so $L=0$ and $l=0$. The worst condition number (the ratio of the
+largest to the smallest singular value of $G$) is about $10^3$, far from the tolerance of
+$10^{10}$ used to decide the rank, so the result does not depend on that tolerance. Over
+the same parts the book's shares range widely:
+
+| Family | Geiger–Kubin loss | Book's share of the whole body |
+|:--|:--|:--|
+| legs (rotor) | 0 for every leg | 0.060 (SEA 70) to 0.987 (SEA $10^5$); rigid 0.999 |
+| network (one node) | 0 for every node | 0.007 to 0.584 |
+| vibrissa (one coordinate) | 0 for every coordinate | 0.016 (base angle) to 0.353 |
+
+**A snapshot loss counts coordinates.** Reading one instant of a part, instead of the whole
+state, is the linear map $x\mapsto Cx$. Its relative loss is $1-\operatorname{rank}C/2n$,
+for a body with $n$ coordinates and $2n$ states. It is 0.75 for the rotor of every SEA leg
+and 0.5 for the rigid leg, 0.982 for any one network node, and 0.980 for any one whisker
+coordinate. It changes only when the number of coordinates changes, as between the rigid leg
+and the SEA, and never with a mass, stiffness or damping.
+
+**The book's bits split into a counting term and a design term.** Whiten the noise (rescale
+the trajectory so that its noise has unit variance in every direction), and call the
+whitened map $Z$. With $\sigma_a$ the scale of the input coefficients, the bits are
+$\tfrac12\log_2\det(I+\sigma_a^2Z^\top Z)$. Now multiply every noise standard deviation by
+a factor $c$. Then $Z$ becomes $Z/c$, and as $c\to0$
+
+$$
+\text{bits}(c)=k\log_2\frac1c+\underbrace{\tfrac12\log_2\det\!\left(\sigma_a^2Z^\top Z\right)}_{\text{design term}}+O(c^2).
+$$
+
+The first term grows without limit. It depends only on the number of input coefficients,
+so it is the same for every design: it is the infinite information of the noise-free body,
+which Geiger and Kubin's loss avoids by measuring the loss instead. The design term is
+finite. It is the logarithm of the volume that $G$ maps a unit cube of inputs onto,
+measured in the metric that the noise defines, so it is the $\log\lvert\det J\rvert$ that
+Prop. 7 cancels. The test checks the expansion. For the whole leg, the gap between
+$\text{bits}(c)$ and the first two terms is $5.9\times10^{-5}$ bits at $c=10^{-2}$ and
+$5.9\times10^{-7}$ at $c=10^{-3}$. For the rotor of the SEA 70 leg it is $1.45\times10^{-2}$
+and $1.45\times10^{-4}$. Both shrink by a factor of 100 when $c$ shrinks by 10, as the
+$O(c^2)$ term says.
+
+**The design term ranks parts as the shares do.** The table gives the Spearman rank
+correlation (+1 when two lists put the parts in the same order, −1 when the order is
+reversed) between the book's share and each summary of the same map.
+
+| Family | Design term | Condition number of $G$ (smaller ranks higher) |
+|:--|:--|:--|
+| legs | 1.00 | 1.00 |
+| network | 0.99 | 0.67 |
+| vibrissa | 0.96 | −0.71 |
+
+The condition number is a noise-free property of $G$ and gets the legs right. On the whisker
+it orders the coordinates almost backwards. The design term needs the noise metric, and
+with it the ranking holds on all three families.
+
+The design term is not the bits at the body's own noise. On the legs it is close (37.16
+against 37.74 for the whole leg). The whisker operates far from small noise: its whole body
+holds 1.89 bits, while its design term is $-61.9$. Its ranking of parts still agrees with
+the shares.
+
+## What this means for the landscape
+
+The [landscape note](2026-11-25-landscape.qmd) says that the two ways of resolving the
+infinity complement each other: a noise-free measure sees only maps that cannot be undone,
+and a noise-based measure sees what dynamics and dissipation keep when the map can be
+undone. These results support that statement with numbers on three bodies and make it
+precise in one respect. The book's bits and Geiger and Kubin's loss differ by a term that
+is the same for every design, plus the log-volume term that their formula cancels. On a
+linear body that can be undone, everything that tells one design from another sits in that
+log-volume term, and measuring it needs a metric. The noise provides one.
+
+The two measures would part company in the other direction on a body that folds its input,
+such as one with a hard stop, a clutch, or a contact that can lose touch. There Geiger and
+Kubin's loss is finite and positive, and it measures something the book's high-resolution
+limit does not separate from the counting term. That case is not computed here.
+
+## Checks
+
+`tests/test_bench_approaches.py` pins:
+
+- that every part of every family is lossless at relative tolerance $10^{-10}$;
+- the shares 0.060, 0.494, 0.987 (SEA 70, $10^3$, $10^5$) and 0.016, 0.353 (whisker
+  coordinates 0 and 15), to $10^{-3}$;
+- the snapshot loss of 0.75 for every SEA rotor;
+- the small-noise expansion on three legs, whole body and rotor, at $c=10^{-2}$ and
+  $10^{-3}$;
+- the rank correlations of the design term and of the condition number with the shares, on
+  the legs and the whisker.
+
+## Open
+
+- Compute Geiger and Kubin's loss on a body that folds its input (a hard stop or a contact
+  that can lose touch), where it is finite and nonzero, and set it beside the book's bits.
+- State the design term as a general result: for a linear body that can be undone, the
+  book's bits minus the counting term tend to $\tfrac12\log_2\det(\sigma_a^2Z^\top Z)$, and
+  ask whether its ranking of parts is the same as the ranking by shares in general.

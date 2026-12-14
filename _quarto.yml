@@ -30,10 +30,33 @@ book:
     - part: "Part III. Information inside the body"
       chapters:
         - chapters/inside-the-body.qmd
+    - part: "Part IV. Nonlinear bodies"
+      chapters:
+        - chapters/memory.qmd
     - chapters/open-problems.qmd
     - part: "Research log"
       chapters:
         - notes/index.qmd
+        - notes/2026-12-14-robustness.qmd
+        - notes/2026-12-14-relevance.qmd
+        - notes/2026-12-14-ports.qmd
+        - notes/2026-12-13-causality-leak-surd.qmd
+        - notes/2026-12-13-fisher-transfer.qmd
+        - notes/2026-12-13-coordinate-credit.qmd
+        - notes/2026-12-13-information-transfer.qmd
+        - notes/2026-12-13-information-loss.qmd
+        - notes/2026-11-26-instability.qmd
+        - notes/2026-11-25-nonlinear-comparisons.qmd
+        - notes/2026-11-25-holding-acting-paying.qmd
+        - notes/2026-11-25-comparison.qmd
+        - notes/2026-11-25-landscape.qmd
+        - notes/2026-11-22-erasing-a-bit.qmd
+        - notes/2026-11-22-bit-in-a-body.qmd
+        - notes/2026-11-22-writing-a-bit.qmd
+        - notes/2026-11-22-mechanical-bit.qmd
+        - notes/2026-11-22-finite-answers.qmd
+        - notes/2026-11-22-mass-and-resolution.qmd
+        - notes/2026-11-22-ground-stiffness.qmd
         - notes/2026-11-21-terrain.qmd
         - notes/2026-11-21-two-contacts.qmd
         - notes/2026-11-21-branching.qmd

@@ -1,0 +1,127 @@
+# 2026-12-13: Fisher transfer entropy {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_approaches.py`
+:::
+
+**Question.** Some properties of the environment, such as how stiffly a body is held, can
+be read from the body's own thermal motion (see the parameter notes, for example the
+[ground-stiffness note](2026-11-22-ground-stiffness.qmd)). The book measures this with
+*Fisher information*. @prokopenko2015fisher define a *Fisher transfer entropy*: how much
+more one step of a part's motion reveals about the property when another part's present
+state is also known. What does it give on the book's bodies?
+
+**Short answer.**
+
+- It can be negative. Knowing another part can make one step of a part's motion *less*
+  revealing. On the Hauser network this happens for 4 of the 28 nodes, clearly for two of
+  them. Ordinary transfer entropy can never be negative.
+- For the whole body, one step is enough: one step of the whole state carries exactly the
+  Fisher information per sample of its whole record.
+- For a single part, one step falls well short of the part's whole record: 0.0073 against
+  0.069 per sample for node 2 of the network. This matches what the
+  [information-transfer note](2026-12-13-information-transfer.qmd) found for information
+  about a force.
+
+## Fisher information and its transfer version
+
+Suppose a measurement $X$ has a probability law that depends on a parameter $\theta$. The
+*Fisher information* $F_X(\theta)$ measures how sharply $X$ pins down $\theta$: the
+smallest possible variance of an unbiased estimate of $\theta$ from $X$ is $1/F_X(\theta)$
+(the Cramér–Rao bound). Here $\theta$ is the logarithm of the property, so $1/F$ is a
+squared *relative* error. For a Gaussian $X$ with mean zero and covariance $S(\theta)$,
+
+$$
+F_X=\tfrac12\operatorname{tr}\!\left[\left(S^{-1}\,\partial_\theta S\right)^2\right].
+$$
+
+Fisher information obeys a chain rule like that of entropy: $F_{A,B}=F_A+F_{B\mid A}$, where
+$F_{B\mid A}$ is what $B$ adds once $A$ is known.
+
+Let $x_n$ be a part at sample $n$ and $y_n$ another part. Prokopenko et al. compare two
+numbers [Eq. 4.1]:
+
+- $F(x_{n+1}\mid x_n)$: how much one step of the part reveals, given its present;
+- $F(x_{n+1}\mid x_n,y_n)$: the same when $y$'s present is also known.
+
+Their *Fisher transfer entropy* is the difference,
+$F_{Y\to X}=F(x_{n+1}\mid x_n,y_n)-F(x_{n+1}\mid x_n)$. Each term is computed with the chain
+rule [Eq. 4.7].
+
+## It can be negative
+
+Transfer entropy is a conditional mutual information, and that is never negative. The
+Fisher version can be. A simple case: let $y$ have variance $\theta$, and let the next value
+$x_{n+1}$ copy $y$. Alone, $x_{n+1}$ reveals $\theta$ (its variance is $\theta$), and
+$F(x_{n+1}\mid x_n)=\tfrac12$. Once $y$ is known, $x_{n+1}$ is fixed and adds nothing, so
+$F(x_{n+1}\mid x_n,y_n)=0$. The transfer is $-\tfrac12$.
+
+The reason is that conditioning on $y$ does two things. It can sharpen the law of
+$x_{n+1}$, which helps. It also removes from $x_{n+1}$ whatever information about $\theta$
+it shares with $y$, which hurts. When the second effect wins, the transfer is negative.
+
+## Setting
+
+- The Hauser mass-spring network linearized about rest, sampled at 50 Hz. The property is
+  the stiffness with which the network is held to its surroundings (`fixed_scale`). There
+  is no input; the property shows only through thermal motion.
+- The SEA leg at $k_s=10^3$, sampled at 4 kHz, with the spring stiffness as the parameter,
+  used only to check the whole-state identity.
+
+The part $x$ is one node (its two position coordinates). The context $y$ is the rest of the
+state. Code: `mibook.bench.approaches` (`fisher_transfer_entropy`, `one_step_fisher`).
+
+## Results
+
+**One step of a node, with and without the rest of the body.**
+
+| Node | $F(x_{n+1}\mid x_n)$ | $F(x_{n+1}\mid x_n,y_n)$ | Transfer |
+|:--|--:|--:|--:|
+| 2 | 0.0073 | 0.0629 | +0.0556 |
+| 1 | 0.0463 | 0.2697 | +0.2234 |
+| 11 | 0.00027 | 0.000052 | −0.00022 |
+| 20 | 0.000015 | 0.0000053 | −0.0000094 |
+
+For 24 of the 28 nodes, knowing the rest of the body helps. For four it hurts, clearly for
+nodes 11 and 20 and only slightly for the other two.
+
+**The whole state.** The whole state is a *Markov chain*: its next value depends on the
+past only through its present value. So the chain rule gives the Fisher information of the
+whole record as a sum of one-step terms, and each term equals $F(z_{n+1}\mid z_n)$. The
+numbers agree: one step gives 4.5030 per sample on the network, and the record gives
+4.5030. On the leg they are 0.44447 and 0.44448.
+
+**A single part.** A part is not a Markov chain, so its past matters beyond its present.
+For node 2 the record gives 0.0687 per sample, against 0.0073 for one step given only the
+present. Adding the rest of the body's present raises one step to 0.0629, still below the
+record. The book's measure of a part uses the part's whole record (@sec-parts), and this
+is why.
+
+## What this means for the landscape
+
+On the axes of the [landscape note](2026-11-25-landscape.qmd), Fisher transfer entropy is
+about an *environmental parameter*, read over one *step*, and measured *relative to*
+another part. The results above mean:
+
+- A negative value says that the other part shares the property's signature with the
+  target, so it should not be read as information "flowing" from one part to the other.
+- A one-step measure of a part misses most of what the part's record reveals. For the
+  whole body nothing is missed. This holds for Fisher information about a property as it
+  did for Shannon information about a force.
+
+## Checks
+
+`tests/test_bench_approaches.py` pins:
+
+- the copy example ($\tfrac12$ alone, 0 given $y$);
+- the four values for nodes 2 and 11, and that nodes 11 and 20 are the only nodes with a
+  transfer below $-5\times10^{-6}$;
+- the whole-state identity on the leg, to $10^{-4}$ relative;
+- node 2's record rate (0.0687 per sample) and its one-step value (0.0073).
+
+## Open
+
+- Use a longer history for the part, $F(x_{n+1}\mid x_n,\dots,x_{n-k})$, and find how
+  many past samples it takes to reach the record rate.
+- Compute the transfer from one node to another, instead of from the whole rest of the
+  body, and compare the pattern with the network's springs.

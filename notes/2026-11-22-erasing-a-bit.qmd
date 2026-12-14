@@ -1,0 +1,32 @@
+# 2026-11-22: Erasing a mechanical bit, and the cost of a cycle {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** promoted to @sec-erase · **Thread:** T7 · **Checked by:** `tests/test_erasure.py`
+:::
+
+**Question.** A body that records events over and over must clear each record before it can
+take the next one. The notes on [writing](2026-11-22-writing-a-bit.qmd) and on
+[a bit inside a body](2026-11-22-bit-in-a-body.qmd) covered writing and reading. What does
+erasing cost, and what does a full write-read-erase cycle cost?
+
+**Findings.**
+
+- *Erasing has a floor.* Resetting a bit whose value is unknown to a fixed well costs, on
+    average, at least $\sigma_T^2\ln2\approx0.69\,\sigma_T^2$ of work (Landauer's bound),
+    because the body ends up knowing less about where the element might be. A reset that
+    is allowed an error $p$ needs at least $\sigma_T^2(\ln2-H(p))$.
+- *The simulated erasure reaches it slowly.* Lowering the barrier, tilting toward the
+    target, raising the barrier and removing the tilt costs $1.37\,\sigma_T^2$ when each
+    stage lasts 5 time units and $0.695\,\sigma_T^2$ when each lasts 200. The excess falls
+    like $1/\tau$, as measured in colloidal experiments.
+- *Slow erasure leaks.* The slowest erasure leaves 1.2% of bits in the wrong well, against
+    0.15% for the fastest, because the element has time to cross back. Speed, cost and
+    accuracy trade against each other.
+- *In a cycle, the write dominates.* A write driven by the environment's push costs about
+    $3.6\Delta E\approx29\,\sigma_T^2$ at a barrier of $8\,\sigma_T^2$, forty times the
+    erasure floor. Reading by another part of the body costs no work. Landauer's bound
+    applies only to the erasure.
+
+**Where it lives now.** The definitions, proofs, figures and numbers moved to @sec-erase of
+the chapter on memory in mechanisms. This note keeps the dated record of the question and
+what was found.
