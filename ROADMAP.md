@@ -935,6 +935,8 @@ written up.
   with the world, body and controller in a row and three questions along the bottom. The
   glow along the body is a placeholder. Once the general body of thread T12 exists, the
   glow should show each link's computed share of the information.
+  On 2026-12-14 the layout moved to its printed size, 6.5 inches wide with 8 pt labels, so
+  it fits a standard page. The SVG is the file to edit; the README says how.
 
 - **2026-12-13.** The scope widens to the theory of control that uses the body's
   information: task relevance, controllers with limited capacity, robustness, and moving
