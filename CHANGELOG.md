@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: how many bits a controller must receive to use what a body part
+  holds. Strong modes pass their bits on almost one for one; weak modes cost a fixed
+  price each (`mibook.bench.relevance`).
 - New research note: the contact result holds for any input at any port. What the whole
   body holds about an input depends only on how the input and the noise enter there.
   Checked on the legs, the network, the whisker, the gull glider and the bird

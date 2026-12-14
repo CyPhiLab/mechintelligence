@@ -1,0 +1,165 @@
+# 2026-12-14: How many bits must a controller receive? {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T9 · **Checked by:** `tests/test_bench_relevance.py`
+:::
+
+**Question.** A part of the body holds some number of bits about the environment. A
+controller does not read the part directly. It receives a message made from the part's
+record, and that message has a limited size. How many bits must the message carry for
+the controller to get most of what the part holds? Does the answer depend on the design,
+or only on how many bits the part holds?
+
+**Short answer.** It depends on the design. Two parts that hold the same number of bits
+can need very different messages. Each bit a part holds sits in one of several
+independent *modes*. A strong mode passes its bits on almost one for one. A weak mode
+costs about 1.66 message bits to pass on 90% of what it holds, however little that is.
+So a part that spreads its bits over many weak modes needs a much larger message than a
+part with a few strong ones. On the legs, the rigid leg needs 1.3 message bits for every
+useful bit, and the softest series elastic actuator (SEA) needs 10.5. On the Hauser
+network, the ranking of the parts by bits held is not the ranking by what a small message
+can deliver.
+
+## Setting
+
+The environmental input $W$ is the force profile of the book's measure (@sec-langevin):
+$k$ coefficients, each with variance $\sigma_a^2$. The part's record over the window is
+$X$. It holds $I(X;W)$ bits about $W$. The controller receives a message $T$ computed
+from $X$ alone. Two numbers describe the message:
+
+- its *rate* $I(X;T)$, the bits it carries about the record;
+- its *relevant information* $I(T;W)$, the bits it carries about the input.
+
+The rate is never smaller than the relevant information, since the message can only learn
+about $W$ through $X$. Usually it is larger, because the record also contains noise.
+
+**Modes.** After the record is whitened (rescaled so that its noise has unit variance in
+every direction), it reads $z=Zw+n$. A rotation of $w$ and a rotation of $z$ turn this
+into $k$ independent scalar channels, $x_i=\sqrt{s_i}\,w_i+n_i$, with unit-variance $w_i$
+and $n_i$. Each channel is a mode. Its signal-to-noise ratio $s_i$ is an eigenvalue of the
+Gram matrix $\sigma_a^2Z^\top Z$, the same matrix whose $\tfrac12\log_2\det(I+\cdot)$ is
+the book's bits. Mode $i$ holds $\tfrac12\log_2(1+s_i)$ bits. Its squared correlation with
+the input is $\rho_i^2=s_i/(1+s_i)$, a number between 0 and 1. A mode is *strong* when
+$s_i>1$ and *weak* when $s_i<1$.
+
+## Two closed forms
+
+**The information bottleneck.** Tishby, Pereira and Bialek [-@tishby1999information]
+asked for the message with the most relevant information at a given rate. For Gaussian
+variables the best message is Gaussian and treats each mode separately
+[@chechik2005information]. If it keeps $r_i$ nats about mode $i$ (a nat is $1/\ln 2$
+bits), it carries
+
+$$
+-\tfrac12\ln\!\big(1-\rho_i^2\,(1-e^{-2r_i})\big)
+$$
+
+nats about the input from that mode. The best way to share a total rate among the modes
+gives each mode with $\rho_i^2>\lambda$ the rate $r_i=\tfrac12\ln\big(s_i(1-\lambda)/\lambda\big)$,
+and the other modes nothing. The number $\lambda$, between 0 and 1, is the slope of the
+curve of relevant information against rate. A single search over $\lambda$ gives the
+whole curve.
+
+Three facts about the curve follow from the formula and are checked in the tests:
+
+- at large rates it rises to $I(X;W)$, and reaching all of $I(X;W)$ needs an unbounded rate;
+- its slope at zero rate is the largest $\rho_i^2$, so the first bit sent is worth
+  $\max_i\rho_i^2$ bits about the input;
+- it is increasing and concave.
+
+**The cost of one mode.** Keeping a fraction $f$ of mode $i$'s bits costs
+
+$$
+r_i(f)=f\cdot\tfrac12\log_2(1+s_i)+\tfrac12\log_2\frac{\rho_i^2}{1-(1+s_i)^{-(1-f)}}\ \text{bits}.
+$$
+
+The second term is the extra price. For a strong mode it shrinks toward zero, so the mode
+passes on its bits almost one for one. For a weak mode ($s_i\to0$) the whole cost tends to
+$\tfrac12\log_2\big(1/(1-f)\big)$: 0.5 bits for half of the mode's bits and 1.66 bits for
+90%. This does not depend on how weak the mode is. A mode that holds a hundredth of a bit
+costs as much to pass on as one that holds a tenth.
+
+**Distortion and rate.** A controller that needs an estimate $\hat W$ of the input, judged
+by the mean squared error $E|W-\hat W|^2$, faces a related limit. The best possible error
+from the record itself is $\sigma_a^2\sum_i1/(1+s_i)$. A message of rate $R$ adds the
+error of describing the best estimate $E[W\mid X]$ in $R$ bits. That estimate has
+variances $\sigma_a^2\rho_i^2$ along the modes, and the best description shares the bits
+by *reverse water-filling* [@cover2006elements, Ch. 10]: every mode with variance
+above a common level $\theta$ is described down to error $\theta$, and the rest are not
+described at all. That the two errors add is the result of Wolf and Ziv
+[-@wolf1970transmission] for a source seen through noise.
+
+## Results
+
+The numbers below use the settings of `compare.families()`: 17 input coefficients for the
+legs, 40 for the network and 34 for the whisker. $R_{90}$ is the smallest rate at which
+the message carries 90% of what the part holds.
+
+**Legs (the rotor or the rigid foot).**
+
+| design | bits held | $R_{90}$ | message bits per useful bit | strong modes | largest $\rho^2$ |
+|---|---:|---:|---:|---:|---:|
+| rigid | 37.7 | 49.6 | 1.32 | 17 of 17 | 0.954 |
+| SEA, $k_s=70$ | 2.27 | 23.8 | 10.5 | 0 | 0.435 |
+| SEA, $k_s=200$ | 5.59 | 28.1 | 5.0 | 4 | 0.669 |
+| SEA, $k_s=1000$ | 18.6 | 37.3 | 2.0 | 17 | 0.904 |
+| SEA, $k_s=3000$ | 29.0 | 43.9 | 1.51 | 17 | 0.943 |
+
+A softer spring holds fewer bits, and each of those bits is dearer to pass on, because the
+spring weakens every mode. On the legs the two effects point the same way, so the ranking
+of designs is the same at every rate.
+
+The error side tells the same story. A controller that receives 20 bits about the rigid
+leg's record can estimate the force profile with 23% of the error it would make with no
+information. The record itself allows 4.6%. For the SEA with $k_s=1000$ the numbers are
+39% and 24%, and for $k_s=70$ they are 86% and 84%.
+
+**Network.** Of the 28 parts of the Hauser network, 19 have no strong mode at all. Holding
+more bits is no longer enough to be the better part for a
+controller with a small message. Of the 378 pairs of parts, 19 swap order at a rate of
+1 bit. Node 6 holds 15.2 bits and node 7 holds 11.7, but node 7 has the stronger best
+mode ($\rho^2=0.522$ against 0.498), so it gives more for messages below about 2.5 bits.
+Node 8 holds 19.0 bits and node 3 holds 18.0, and node 3 stays ahead until the message
+reaches about 30 bits. The whole network holds 83.5 bits and needs 113 for 90% of them.
+
+**Whisker.** Every mode of every part is weak: the largest $\rho^2$ is 0.056. Degree of freedom 15
+holds 0.67 bits, and a controller must receive 39.8 bits to get 90% of them. The rule for
+weak modes explains the size: about 1.66 bits for each mode the message uses.
+
+## What this means
+
+The bits a part holds and the bits a controller must receive are different quantities.
+The first is a sum over modes. The second also depends on how that sum is spread. This
+gives the book a second way to compare designs, for a controller whose input is limited:
+the curve of relevant information against rate, whose start is set by the strongest mode
+and whose end is set by the bits held. When the two orderings agree, as on the legs and
+the whisker, the bits held are enough. When they disagree, as on the network, the place
+to read a part from depends on how much the controller can take in.
+
+This is one half of the bounded-rationality picture in the T9 roadmap entry: the channel
+from the body to the controller. The other half, from the controller to the action with a
+task cost, is not computed here.
+
+## Checks
+
+`tests/test_bench_relevance.py` pins:
+
+- the end points, the slope at zero and the concavity of the bottleneck curve;
+- the mode formula against a direct covariance computation of the optimal message, built
+  in the original coordinates of a two-mode example;
+- that no random linear Gaussian message, out of 4000, beats the curve;
+- the per-mode cost, its exact form, and its weak-mode limit;
+- the distortion-rate end points, the one-mode formula, and that no random linear message
+  has a smaller error at its rate;
+- that the mode signal-to-noise ratios reproduce the book's bits on the legs;
+- the ordering of message bits per useful bit across the leg designs.
+
+## Open
+
+- The task side: add a quadratic tracking cost on the legs and compute expected cost
+  against the controller's rate, comparing designs at equal bits about the ground.
+- Messages that must be computed causally, sample by sample, instead of from the whole
+  window. The bottleneck here allows any function of the whole record.
+- Whether a design rule follows: given a budget of bits held, a few strong modes serve a
+  limited controller better than many weak ones. Which body parameters concentrate the
+  modes?

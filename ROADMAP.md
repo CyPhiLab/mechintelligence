@@ -211,7 +211,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Next step: on the legs and a chain, the time at which each part reaches half of its
   final information about a step change in the environment.
 
-**T9. Relevance and limited controllers.** *Queued.*
+**T9. Relevance and limited controllers.** *Active.*
 
 - Question: which part of what the body holds matters for a given task, and how much
   computation does it save a controller whose own information processing is limited?
@@ -224,6 +224,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Related measures: the information bottleneck (Tishby and colleagues), task-driven
   bottlenecks (Pacelli and Majumdar, 2020), $I(W;X\mid A)$, and the bound of mutual
   information by Fisher information.
+- Done (2026-12-14): the channel from the body to a controller with a limited input. The
+  information bottleneck and distortion-rate curves in closed form from the mode
+  signal-to-noise ratios (`mibook.bench.relevance`, note 2026-12-14 relevance). A weak
+  mode costs about 1.66 bits to pass on 90% of what it holds, however little that is, so
+  parts that spread their bits over weak modes need larger messages. On the network the
+  ranking of parts by bits held differs from the ranking by what a small message delivers.
 - Next step: reward against information curves for the legs with a quadratic tracking
   cost, comparing the SEA and rigid designs at equal information about the ground.
 
@@ -497,8 +503,10 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Fisher transfer entropy: done ([note](notes/2026-12-13-fisher-transfer.qmd)).
 - Lozano-Durán and Arranz (2022) and SURD (2024): done
   ([note](notes/2026-12-13-causality-leak-surd.qmd)).
-- Next step: partial information decomposition (Williams and Beer) beside SURD, and the
-  information bottleneck with T9; then the T15 and T14 prototypes.
+- Information bottleneck (Tishby and colleagues): done with T9
+  ([note](notes/2026-12-14-relevance.qmd)).
+- Next step: partial information decomposition (Williams and Beer) beside SURD; then the
+  T15 and T14 prototypes.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -551,6 +559,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-14.** How many bits must a controller receive. Gaussian information
+  bottleneck per mode, rho_i^2 = s_i / (1 + s_i); keeping fraction f of a mode costs
+  f b_i + 1/2 log2(rho_i^2 / (1 - (1 + s_i)^-(1 - f))) bits, tending to 1/2 log2(1/(1 - f))
+  for weak modes (1.66 bits at f = 0.9). Bits for 90% of what the part holds: rigid leg
+  49.6 for 37.7 held, SEA k_s = 70 23.8 for 2.27 held. Network: 19 of 378 pairs of parts
+  swap order at a rate of 1 bit (node 7 beats node 6 below 2.5 bits). Whisker: every
+  rho^2 <= 0.056. `tests/test_bench_relevance.py`; note 2026-12-14 relevance.
 - **2026-12-14.** Any input, any port. Proposition: if the input column B lies in the
   range of G G^T, g <= dt kappa and g = dt kappa (1 + O(dt)), kappa = B^T (G G^T)^+ B.
   At dt = 1e-5 s the ratio is within 1e-5 of 1 for eight channels on the legs, network and

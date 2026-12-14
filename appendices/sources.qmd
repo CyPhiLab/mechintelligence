@@ -29,6 +29,9 @@ text. This table is updated as sources are read in full (thread T10 of the
 | @zahedi2013quantifying | full text | Definition 2, p. 1894: $\mathrm{MC}_W=I(W';W\mid A)/\ln\lvert W\rvert$ on empirical distributions |
 | @lozano2022information | full text | Eqs. 17, 25 and 33, information flux; Eqs. 25 and 30-32, information leak and its normalization |
 | @martinez2024decomposing | secondary | the published SURD code (MIT licence, version 1.3.0), `surd.core.surd` and `assign`: specific information and the assignment to redundant, unique and synergistic terms |
+| @tishby1999information | secondary | the information bottleneck: the most relevant information at a given rate |
+| @chechik2005information | secondary | the Gaussian information bottleneck: optimal messages are Gaussian and act along the canonical modes |
+| @wolf1970transmission | secondary | a source seen through noise: the error splits into the estimation error and the error of describing the estimate |
 | @barrett2015exploration | secondary | the minimum-mutual-information decomposition for Gaussian systems with a scalar target |
 | @prokopenko2015fisher | full text | Eqs. 4.1-4.5, Fisher transfer entropy; Eq. 4.6, chain rule for Fisher information; Eq. 4.7, decomposition |
 | @sinha2018information | full text | Def. 3 and Eq. 5, transfer by freezing; Defs. 4 and 6, Thm. 5, $n$-step and average transfer; Thm. 7, Eqs. 15 and 16, linear Gaussian closed form; Thm. 8, zero transfer; Example 1 |
