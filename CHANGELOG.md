@@ -4,6 +4,10 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: the contact result holds for any input at any port. What the whole
+  body holds about an input depends only on how the input and the noise enter there.
+  Checked on the legs, the network, the whisker, the gull glider and the bird
+  (`mibook.bench.ports`).
 - New research note on Lozano-Durán and Arranz's information leak and on SURD. On the
   book's Gaussian bodies SURD reduces to a fixed rule on mutual informations.
 - New research note on Fisher transfer entropy on the Hauser network. Unlike transfer

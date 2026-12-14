@@ -283,12 +283,15 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   attached directly to the part reading them, such as a payload on the link read at the link.
 - Next step after the decision: payload on the SEA and on the bodies of @sec-inside;
   whether $\varepsilon$ predicts what parts of chains and trees hold about the ground.
-- Open (2026-12-13): state the contact results for any port. @prp-contact says the whole
-  body holds a contact force exactly as well as the contact damper allows. The same
-  argument should hold for any input that enters through a port with its own damping,
-  and the proved result that the bird's shoulder perceives gusts equally at every
-  stiffness looks like a second case. Next step: state the port version and check it on
-  the gull glider and the foil.
+- Done (2026-12-14, [research note](notes/2026-12-14-ports.qmd)): the port version of
+  @prp-contact. For any input column $B$ in the range of the noise $GG^\top$, the whole
+  state's per-sample signal-to-noise ratio tends to $\Delta t\,B^\top(GG^\top)^+B$ and
+  never exceeds it. Checked on the legs, the network, the whisker, the gull glider and a
+  bird whose air damping carries thermal noise ($\kappa=c/2\sigma_T^2$ for every
+  shoulder). The shipped `bird` and `foil` let the gust in through noise-free lag states,
+  so their whole-state answer is unbounded.
+- Next step: promote the port version into the Langevin chapter; give the air's damping
+  its thermal noise in `bird` and `foil`; ask the same question for a property at a port.
 
 **T10. Literature.** *Active.*
 
@@ -548,6 +551,15 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-14.** Any input, any port. Proposition: if the input column B lies in the
+  range of G G^T, g <= dt kappa and g = dt kappa (1 + O(dt)), kappa = B^T (G G^T)^+ B.
+  At dt = 1e-5 s the ratio is within 1e-5 of 1 for eight channels on the legs, network and
+  gull; the whisker reaches 0.9997. kappa = 8.333 for every leg. Quasi-steady bird with
+  noise on the air damping: kappa = c / (2 sigma_T^2) for five shoulders; whole-body bits
+  equal for k_s = 5, 50, 500 while the body velocity's bits are 168, 197, 386. Gull: kappa
+  for the vertical gust falls from 2.0e12 to 1.3e10 as the wrist goes from 106 to 146 deg.
+  `bird` and `foil`: gust outside the noise range, whole state unbounded.
+  `tests/test_bench_ports.py`; [note](notes/2026-12-14-ports.qmd).
 - **2026-12-13.** Lozano-Durán and Arranz's information leak and SURD. Observing only the
   SEA's motor side, the fraction of the rotor rate's next value that only the link explains
   rises with k_s: 2.1e-4 (70) to 0.675 (1e5), the same ordering as the rotor's share about
