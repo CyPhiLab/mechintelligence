@@ -75,9 +75,9 @@ glow = glow.resize((glow.width // 2, glow.height // 2), Image.LANCZOS)
 
 L = {}
 L["glow"] = (f'<image x="{gx0}" y="{gy0}" width="{gw}" height="{gh}" '
-             f'href="data:image/png;base64,{b64(glow)}"/>')
+             f'xlink:href="data:image/png;base64,{b64(glow)}"/>')
 L["render"] = (f'<image x="{RX}" y="{RY}" width="{RW}" height="{RH:.2f}" '
-               f'href="data:image/png;base64,{b64(im)}"/>')
+               f'xlink:href="data:image/png;base64,{b64(im)}"/>')
 
 # ---- world: what the body touches ----
 bx, by = bar

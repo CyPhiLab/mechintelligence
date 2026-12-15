@@ -101,7 +101,9 @@ def layer(name, body):
 
 
 def svg(w, h, body, width_in):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" '
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" '
+            f'xmlns:xlink="http://www.w3.org/1999/xlink" '
             f'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
             f'width="{width_in}in" height="{width_in * h / w:.3f}in" viewBox="0 0 {w} {h:.1f}">\n'
             f'{arrow_defs()}\n{body}\n</svg>\n')
