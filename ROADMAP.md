@@ -672,8 +672,24 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   85 ms of whole-body motion, $\tfrac12H/F$ is within 6% of the exact expected regret for
   every design. $F$ is the same for every design, so designs differ only through $H$.
   With little information (short windows, the rotor alone) the quadratic formula fails.
-- Next step: a task where the ground matters more (tracking, or a cost on the contact
-  force), and stiffness and damping unknown together.
+- Done (2026-12-18, `mibook.bench.robust2`, note 2026-12-18 two-unknowns): stiffness
+  and damping of the ground unknown together, and a second task with a cost on the
+  contact force. $\tfrac12\operatorname{tr}(HF^{-1})$ is within 4% of the exact expected
+  regret for the whole body at 85 ms, for every design and both tasks. It fails for the
+  rotor alone on the softer springs, where some tuning errors destabilize the loop. The
+  statement that poorly resolved directions cost the most holds only when the Fisher
+  matrix is lopsided (the rotor of soft springs, where the damping axis carries the
+  regret); for the whole body the task decides the worst direction. The whole body's
+  Fisher information about damping is not the same for every design (78.3 for the
+  rigid leg, 87.7 to 88.8 with a series spring), unlike that about stiffness. A white
+  contact force adds exactly $\sigma^2B_c^\top PB_c$ to the cost; for a repeating force
+  profile the part a controller cannot cancel is $\sigma^2\sum m_i/(1+s_i)$ with the
+  mode signal-to-noise ratios $s_i$ (proved for an ideal canceller at the contact). In
+  open loop the cost's curvature in the stiffness error peaks just below the natural
+  frequency of the leg on the ground.
+- Next step: a closed-loop tracking task; why the damping entry for the stiffest spring
+  does not approach the rigid leg's; a prior on the tuning error with bounded support,
+  so that the exact regret is finite.
 
 **T17. Moving to learn.** *Active.*
 
@@ -743,6 +759,13 @@ written up.
   with cycle C (margin 0.014 against 0.004). Bits about a three-letter word in
   aaa|bbb|ccc|bac: 3.778 of 4.755, 2.659 at noise 0.003. `tests/test_bench_hysterons.py`;
   note 2026-12-18 hysteron-memory.
+- **2026-12-18.** Two unknowns. Expected regret in units of the no-control cost, whole
+  body, 85 ms, hold task: rigid 8.57e-4, SEA 70 1.11e-4, SEA 1000 2.04e-3, SEA 3000
+  3.12e-3. Force task against hold task: rigid 1.36 times, SEA 70 0.42 times. Remaining
+  fraction of a repeating disturbance: whole body 0.046; rotor 0.046 rigid, 0.220 SEA
+  1000. Open loop, rigid: curvature 2.26 at a quarter of the natural frequency, 22.7 at
+  its peak (488.6 rad/s), 0.214 at twice. `tests/test_bench_robust2.py`; note
+  2026-12-18 two-unknowns.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,

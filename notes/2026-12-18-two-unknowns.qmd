@@ -1,0 +1,222 @@
+# 2026-12-18: Two unknowns and a task that feels the ground {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T16 · **Checked by:** `tests/test_bench_robust2.py`
+:::
+
+**Question.** The earlier note ([2026-12-14](2026-12-14-robustness.qmd)) priced one unknown,
+the ground's stiffness, on one task. When the ground's stiffness and damping are both
+unknown, which mistake costs more: the one the body resolves worst, or the one the task is
+most sensitive to? And does the answer change when the task penalizes the contact force?
+
+**Short answer.** The expected extra cost is $\tfrac12\operatorname{tr}(HF^{-1})$, with
+$H$ and $F$ now 2 by 2 matrices. With the whole body's record this is within 4% of the
+exact value for every design and both tasks. The whole body resolves stiffness and damping
+about equally well, so the costly direction is the one the task is most sensitive to. The
+rotor of a series elastic actuator (SEA) resolves damping about ten times worse than
+stiffness, and there the costly direction is the damping axis, whatever the task prefers.
+So the statement "directions the body resolves poorly cost the most" holds when the body's
+record is more lopsided than the task, and fails otherwise. A cost on the contact force
+raises the regret of the stiff legs by about a third and lowers it for the soft ones.
+
+## Setting
+
+The leg and its controller are those of the earlier note: a linear quadratic regulator
+(LQR), a fixed gain on the full state found from a Riccati equation, tuned for an estimate
+of the ground. The unknown is now a pair,
+$\theta=(\log k_c,\log b_c)$, the logarithms of the ground's stiffness and damping. A
+controller tuned for $\theta+d$ and run on the true ground $\theta$ pays the *regret*
+$\Delta J(d)\approx\tfrac12 d^\top Hd$, where $H$ is the 2 by 2 matrix of second derivatives
+of the regret at $d=0$. It is computed by finite differences of the exact closed-loop cost.
+
+The estimate comes from a window of a part's thermal motion. The *Fisher matrix* $F$ is
+the 2 by 2 analogue of the Fisher information: the Cramér-Rao bound says an unbiased
+estimate has error covariance at least $F^{-1}$. An estimate at that level pays, to second
+order,
+
+$$
+\mathbb E\,\Delta J=\tfrac12\operatorname{tr}(HF^{-1})=\tfrac12(\mu_1+\mu_2),
+$$
+
+where $\mu_1\ge\mu_2$ are the eigenvalues of $F^{-1/2}HF^{-1/2}$. The *worst direction* is
+$d_1=F^{-1/2}v_1$, with $v_1$ the eigenvector of $\mu_1$: among tuning errors that are
+equally likely, it is the one that costs most. Its share of the regret is
+$\mu_1/(\mu_1+\mu_2)$. $F$ is computed as in the moving-to-learn note
+([2026-12-18](2026-12-18-moving-to-learn.qmd)), with reading noise $10^{-6}$. The exact
+expected regret is a 12 by 12 Gauss-Hermite sum over a Gaussian error with covariance
+$F^{-1}$; the sum reaches about 5 standard deviations.
+
+Two tasks. *Hold*: the cost $w\,q_{\rm foot}^2+u^2$ of the earlier note. *Force*: the cost
+$w_f f_c^2+u^2$ on the contact force $f_c$, the force of the ground's spring and damper,
+with $w_f=10^{-2}$ chosen so that the spring's part equals the hold cost. In the force
+task the cost itself depends on the ground, so a wrong estimate also misjudges what is
+being penalized. All costs are in units of each design's cost with no control.
+
+## Results
+
+**The Fisher matrix.** With 85 ms of the whole body's motion the stiffness entry of $F$ is
+71.1 for every design, as before. The damping entry is 78.3 for the rigid leg and between
+87.7 and 88.8 for every SEA, so the whole-body $F$ is shared across the SEAs but differs
+between the rigid leg and the SEAs. The ratio of its two eigenvalues is 1.11 (rigid) to
+1.25 (SEA): the whole body resolves the two properties about equally. With 340 ms the
+rigid leg's entries are 283.6 and 314.1, four times larger. The rotor of an SEA is
+lopsided: for $k_s=70$ and $k_s=1000$ the eigenvalue ratio of $F$ is 9.0 and 10.3, with
+damping the poorly resolved property.
+
+**Whole body, 85 ms.** "cos body" is the cosine between the worst direction and the
+direction $F$ resolves worst; "cos task" is the cosine with the direction $H$ is most
+sensitive to.
+
+| design | hold: $\tfrac12\operatorname{tr}(HF^{-1})$ | exact / formula | share | cos body | cos task | force: $\tfrac12\operatorname{tr}(HF^{-1})$ | exact / formula | share | cos body | cos task |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rigid | 8.57e-4 | 1.000 | 0.934 | 0.974 | 1.000 | 1.17e-3 | 0.996 | 0.982 | 0.952 | 1.000 |
+| SEA 70 | 1.11e-4 | 1.037 | 0.891 | 0.901 | 0.994 | 4.68e-5 | 1.035 | 0.966 | 0.669 | 0.994 |
+| SEA 200 | 4.39e-4 | 1.023 | 0.876 | 0.889 | 0.994 | 1.87e-4 | 1.023 | 0.976 | 0.645 | 0.994 |
+| SEA 1000 | 2.04e-3 | 1.038 | 0.724 | 0.931 | 0.990 | 2.00e-3 | 0.996 | 0.993 | 0.887 | 0.995 |
+| SEA 3000 | 3.12e-3 | 0.992 | 0.904 | 0.976 | 0.998 | 2.15e-3 | 1.015 | 0.983 | 0.959 | 0.998 |
+| SEA $10^4$ | 1.18e-3 | 1.003 | 0.904 | 1.000 | 1.000 | 6.93e-4 | 1.014 | 0.934 | 0.984 | 0.999 |
+| SEA $10^5$ | 8.13e-4 | 0.999 | 0.936 | 0.968 | 0.998 | 1.09e-3 | 0.996 | 0.977 | 0.978 | 0.999 |
+
+The formula is within 4% everywhere, and within 1.1% at 340 ms for the two designs tested
+(SEA 70 and SEA 1000, hold task). One direction carries 72% to 99% of the regret. That
+direction is the task's most sensitive one in every row (cosine at least 0.99). In the
+hold task it also lies close to the body's worst-resolved direction, because both are
+near the stiffness axis. The force task on the two softest SEAs separates them: the cosine
+with the body's direction falls to 0.65 to 0.67 while the cosine with the task's stays at
+0.994. The reason is that $H$ is more lopsided than $F$: the eigenvalue ratio of $H$ is at
+least 2.3 in the hold task, against at most 1.25 for $F$.
+
+**Rotor alone, 85 ms.** For the SEAs with $k_s\le1000$ the worst direction is the damping
+axis (component above 0.98), with cosine above 0.97 to the body's worst-resolved direction
+and below 0.83 to the task's. Here the body decides. For the stiffest SEA on the force
+task the rotor's record is less lopsided and the task decides again (cosines 0.355 and
+0.959).
+
+| design | hold: formula | cos body | cos task | force: formula | cos body | cos task |
+|---|---:|---:|---:|---:|---:|---:|
+| rigid | 8.57e-4 | 0.974 | 1.000 | 1.17e-3 | 0.952 | 1.000 |
+| SEA 70 | 2.50 | 0.994 | 0.683 | 1.53 | 0.996 | 0.818 |
+| SEA 200 | 1.47 | 0.996 | 0.703 | 0.868 | 0.997 | 0.820 |
+| SEA 1000 | 0.201 | 0.999 | 0.396 | 0.118 | 0.979 | 0.589 |
+| SEA 3000 | 2.59e-2 | 0.988 | 0.252 | 1.21e-2 | 0.900 | 0.583 |
+| SEA $10^4$ | 4.06e-3 | 0.984 | 0.384 | 1.75e-3 | 0.591 | 0.815 |
+| SEA $10^5$ | 1.66e-3 | 0.943 | 0.743 | 1.27e-3 | 0.355 | 0.959 |
+
+**Where the formula fails.** For the rotor of the SEAs with $k_s\le3000$ the formula is
+not a usable number at 85 ms. Some tuning errors within 5 standard deviations make the
+closed loop unstable, so the exact expected regret is infinite, and for $k_s=70$ and 200
+the errors are so wide that the Riccati solver fails; the formula there exceeds the cost
+of no control at all (2.50 and 1.47 in the hold task). For the stiff designs the formula
+is within 8% (ratio 1.074 for $k_s=10^4$, hold). With 340 ms the rotor of SEA 1000 is
+enough for the hold task (ratio 0.992).
+
+**Does the force task feel the ground more?** For the stiff legs, yes: the regret rises
+by a factor 1.36 (rigid) and 1.34 (SEA $10^5$). For the soft ones it falls: by a factor
+0.42 for SEA 70 and 0.59 for SEA $10^4$, and it is unchanged (0.98) for SEA 1000. The
+softest SEA has the smallest regret under both tasks, but its cost with the true ground is
+0.992 of the cost with no control: its motor can do almost nothing, so tuning it well or
+badly matters little. Softness lowers $H$ by removing authority, which is a different
+thing from filtering the mismatch.
+
+**Rankings.** By whole-body regret, smallest first:
+
+- hold: SEA 70, SEA 200, SEA $10^5$, rigid, SEA $10^4$, SEA 1000, SEA 3000;
+- force: SEA 70, SEA 200, SEA $10^4$, SEA $10^5$, rigid, SEA 1000, SEA 3000.
+
+The task moves SEA $10^4$ from fifth to third and leaves the rest in order. The middle
+stiffnesses (1000 and 3000) are worst under both. Since the whole-body $F$ is nearly the
+same for every design, these rankings are rankings of $H$. With the rotor alone the
+ranking is by stiffness under both tasks, stiffest first (rigid, $10^5$, $10^4$, 3000,
+1000, 200, 70), because the rotor's $F$ falls steeply as the spring softens.
+
+## Disturbance form
+
+Suppose the ground departs from nominal by a random force at the contact instead of a
+wrong parameter.
+
+**White force (proved, standard).** Let the force be white noise of intensity $\sigma_d^2$
+entering the state through $B_c$. Under the LQR gain the long-run cost is
+$\operatorname{tr}(PW)$, with $P$ the Riccati solution and $W$ the noise intensity, so the
+force adds exactly $\sigma_d^2B_c^\top PB_c$. Checked against the difference of two
+Lyapunov costs to 8 digits; for $\sigma_d^2=10^{-4}$ it is 3.29e-4 (rigid) and 5.91e-4
+(SEA 1000) on the hold task. A white force cannot be predicted, so no record helps
+against it.
+
+**Repeating force (proved under the stated assumptions).** Let the force over one window
+be a profile with coefficients $a\sim N(0,\sigma_a^2I)$ on $k$ cosine shapes, and let the
+same profile repeat over the next window, where it adds $a^\top Ma$ to the closed-loop
+cost ($M$ is positive semidefinite and includes $P$ for the cost after the window).
+Assume a reader of a part's record over the first window can apply an equal and opposite
+force at the contact in the second. The best it can subtract is the posterior mean of
+$a$, and the remaining error has covariance $(I/\sigma_a^2+Z^\top Z)^{-1}$, where $Z$ is
+the part's response divided by its noise. In the eigenvectors $v_i$ of
+$\sigma_a^2Z^\top Z$, whose eigenvalues $s_i$ are the *mode signal-to-noise ratios* of the
+relevance note,
+
+$$
+\text{cost unread}=\sigma_a^2\sum_i m_i,\qquad
+\text{cost read}=\sigma_a^2\sum_i\frac{m_i}{1+s_i},\qquad m_i=v_i^\top Mv_i .
+$$
+
+Each mode holds $\tfrac12\log_2(1+s_i)$ bits about the force, so a mode read with $I_i$
+bits keeps the fraction $2^{-2I_i}$ of its cost. The fraction of cost that remains lies
+between $1/(1+s_{\max})$ and $1/(1+s_{\min})$. Checked by sampling (20,000 draws, within
+3%) with $\sigma_a=100$: the whole body leaves 0.046 of the cost for the rigid leg and for
+SEA 1000; the rotor leaves 0.046 for the rigid leg and 0.220 for SEA 1000, inside its
+bounds 0.096 and 0.431. The assumption that the reader can push at the contact is an
+idealization; a motor behind a spring could cancel less.
+
+## Open-loop limit
+
+With no feedback, let the motor play the torque that would make the foot follow
+$r\cos\omega t$ on the estimated ground. If $G(i\omega)$ is the response of the foot to a
+sinusoidal torque, the foot's true amplitude is $rG/\hat G$, and the mean squared tracking
+error, in units of the mean squared target, has curvature
+
+$$
+H_{ij}(\omega)=2\operatorname{Re}\big[\overline{g_i}\,g_j\big],\qquad g=\nabla_\theta\log G(i\omega).
+$$
+
+Two facts follow.
+
+*Stiffness and damping errors do not interact (proved).* The ground enters the leg's
+impedance as $k_c+i\omega b_c$, so $g_b=i\,(\omega b_c/k_c)\,g_k$: the two sensitivities
+are a quarter cycle apart. Hence $H_{kb}=0$ and $H_{bb}=(\omega b_c/k_c)^2H_{kk}$ for every
+design and frequency (checked on three designs).
+
+*The curvature peaks at the leg-on-ground resonance.* For the rigid leg, whose natural
+frequency on the ground is 500 rad/s, $H_{kk}$ is 2.26 at a quarter of that frequency,
+22.2 at it, and 0.214 at twice it; the peak is 22.7 at 488.6 rad/s. At resonance
+$H_{kk}=2\,(k/(\omega_nD))^2$, with $k$ the ground's stiffness and $D$ the damping seen at
+the leg, and $H_{bb}=2$. So an open-loop drive at resonance is about ten times more
+sensitive to a misjudged stiffness than a slow one, and far less sensitive above
+resonance. The softest SEA ($k_s=70$) has two natural frequencies, 83.4 and 579.4 rad/s.
+At the first, where the rotor swings on its spring, $H_{kk}=2.11$, no higher than the slow
+value. At the second, where the link bounces on the ground, it is 15.6.
+
+## What this means
+
+With several unknowns the regret is a sum over directions, and one direction carries most
+of it. Which one depends on whether the body's record or the task is more lopsided. A
+whole body that reads all its coordinates is nearly even-handed, so the task picks the
+direction and the designs differ through $H$. A single part behind a soft spring is
+lopsided, and its blind direction picks.
+
+## Checks
+
+`tests/test_bench_robust2.py` pins every number above: the reduction to the earlier note;
+the Fisher entries; both tables; the failure for the rotor of soft designs; the rankings;
+the change of regret with the task; the two disturbance identities and the bounds; and the
+open-loop peak, its closed form and the zero cross term.
+
+## Open
+
+- Why the damping entry of the whole-body $F$ differs between the rigid leg and the
+  stiffest SEA (78.3 against 87.7), which should behave alike. Possibly the series
+  damper; not checked.
+- A closed-loop tracking task near resonance, between the LQR hold and the open-loop
+  drive.
+- The repeating-force result with the motor as the canceller, where the series spring
+  limits what can be cancelled.
+- The exact expected regret under a Gaussian error is infinite whenever some error
+  destabilizes the loop. A bounded error model would give finite numbers for the rotor.
