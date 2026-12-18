@@ -557,7 +557,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   `linear.window_fisher` returned negative values at a readout noise of 1e-9 and failed
   on the vibrissa, which needs a look.
 
-**T14. How design shapes information.** *Queued.*
+**T14. How design shapes information.** *Active.*
 
 - Question: which changes of a body's design (stiffnesses, dampings, masses, geometry,
   transmission ratio) change what it holds the most, which change it not at all, and do
@@ -568,8 +568,17 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Next step: the gradient and Hessian of the whole body's and each part's information
   with respect to the logarithms of the design parameters on the legs; their leading
   directions and their null directions.
+- Done (2026-12-18, `mibook.bench.design`, note 2026-12-18 design-directions): gradient
+  and Hessian of the bits over the logarithms of the SEA leg's seven parameters. The
+  whole body's bits move only with the contact damper, as @prp-contact says. Each part
+  ignores the inertia or stiffness on its own coordinate (checked numerically, proof
+  sketch). Every part ignores the change that scales the lever arm by $c$ and the
+  rotor-side inertia, stiffness and damping by $c^2$ (proved). The rotor's gradient
+  lies mostly along the stiffness ratio. The leading Hessian direction of the rotor and
+  the link is not stable across series stiffnesses.
+- Next step: prove the own-coordinate rule; repeat on a second body.
 
-**T15. Dimensionless coordinates from information.** *Queued.*
+**T15. Dimensionless coordinates from information.** *Active.*
 
 - Question: can the Fisher information about a body's parameters find the dimensionless
   groups that govern what the body holds, without being told the quantity of interest?
@@ -578,8 +587,18 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   logarithms of the parameters, onto that nullspace; its leading eigenvectors are
   candidate groups. Compare with dimensionless learning (Yuan and Lozano-Durán 2025),
   which starts from a chosen output.
-- Next step: the SEA leg, where the stiffness ratio and the damping ratios are known
-  answers.
+- Done (2026-12-18, same note): on the SEA leg the approach above does not find the
+  group that governs what the rotor holds. With the noise temperature and the sampling
+  time counted as parameters, the Fisher metric of a thermal record lies entirely on
+  the dimensionless products (proved). Its leading groups are the sampling time against
+  the rotor's period and the size of the thermal motion; the stiffness ratio carries
+  0.6% of its trace. A regression of the rotor's bits on sampled designs, standing in
+  for dimensionless learning (Yuan and Lozano-Durán 2025), finds the stiffness ratio.
+  The Fisher metric finds what the record identifies best, which is a different thing
+  from what governs a chosen output.
+- Next step: a metric built from the output's sensitivity (the gradient of T14) in
+  place of the record's Fisher information; the real estimator of Yuan and
+  Lozano-Durán; other window lengths and reading noises.
 
 **T16. Robustness.** *Active.*
 
@@ -620,6 +639,14 @@ written up.
   nearest-neighbour 1.55, 2.75, 3.82 bits against linear 0.90, 1.06, 1.13. Rimless
   wheel: linear 2.0 to 2.5 bits, nearest-neighbour up to 4.8. Standard errors from three
   batches. `tests/test_bench_estimators.py`; note 2026-12-18 beyond-linear.
+- **2026-12-18.** Design directions and dimensionless groups, SEA leg. Whole body: 37.74
+  bits, -11.70 bits per e-fold of the contact damper, every other entry below 1e-4.
+  Rotor gradient at k_s = 1e3 has norm 26.7 and cosine 0.88 with the stiffness ratio.
+  Fisher metric of a 48-sample thermal record with nine parameters: rank 6, zero along
+  every change of units. Leading groups for the rotor: 91.4% and 7.5% of the trace;
+  stiffness ratio 0.6%. Regression on 60 designs: best dimensionless direction R^2
+  0.951, cosine 0.90 with the stiffness ratio and 0.18 with the Fisher direction.
+  `tests/test_bench_design.py`; note 2026-12-18 design-directions.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,

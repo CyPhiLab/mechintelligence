@@ -4,6 +4,10 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: which design changes of the series elastic leg change what its parts
+  hold, and whether Fisher information finds the leg's dimensionless groups. It finds
+  the groups the record identifies best, which are not the ones that govern what the
+  rotor holds (`mibook.bench.design`).
 - New research note: the measures on two nonlinear benchmarks, with a nearest-neighbour
   estimator of mutual information. A linear estimate misses most of what the bistable
   lattice and the rimless wheel hold once they leave their linear range

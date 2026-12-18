@@ -10,6 +10,7 @@ found, what checks it, and where it now lives in the chapters, if anywhere.
 | 2026-12-18 | [Redundant, unique and synergistic information in a body](2026-12-18-decomposition.qmd) | exploratory | not yet |
 | 2026-12-18 | [What the body saves a controller with limited capacity](2026-12-18-limited-controller.qmd) | exploratory | not yet |
 | 2026-12-18 | [Beyond the linear tier: do the measures still agree?](2026-12-18-beyond-linear.qmd) | exploratory | not yet |
+| 2026-12-18 | [Which design changes matter, and which groups does the record see?](2026-12-18-design-directions.qmd) | exploratory | not yet |
 | 2026-12-14 | [The cost of not knowing the ground](2026-12-14-robustness.qmd) | exploratory | not yet |
 | 2026-12-14 | [How many bits must a controller receive?](2026-12-14-relevance.qmd) | exploratory | not yet |
 | 2026-12-14 | [Any input, any port](2026-12-14-ports.qmd) | exploratory | not yet |

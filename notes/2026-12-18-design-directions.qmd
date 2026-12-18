@@ -1,0 +1,274 @@
+# 2026-12-18: Which design changes matter, and which groups does the record see? {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T14, T15 · **Checked by:** `tests/test_bench_design.py`
+:::
+
+**Question.** The series elastic actuator (SEA) leg has seven physical parameters. Which
+changes of these parameters change the bits a part holds about the contact force, and
+which change nothing? Separately: the Fisher information says how well a record of the
+body's motion pins down its parameters. Does it find the dimensionless groups that
+govern what the body holds, without being told which quantity we care about?
+
+**Short answer.** For the first question the leg gives clean answers. The whole body's
+bits change only with the contact damper. Each part ignores the inertia or stiffness
+that acts on its own coordinate: the rotor ignores the rotor inertia, the link ignores
+the link mass and the ground stiffness, and the spring deflection ignores the series
+stiffness. Every part also ignores one combined change, in which the lever arm grows and
+the rotor-side inertia, stiffness and damping grow with its square. For the second
+question the answer on this leg is no. The Fisher metric does live entirely on the
+dimensionless products once the noise temperature and the sampling time are counted as
+parameters. Its leading groups, however, are the sampling time measured against the
+rotor's period and the size of the thermal motion. The stiffness ratio, which governs
+the rotor's bits, carries 0.6% of the metric. A method that starts from the output finds
+the stiffness ratio. The Fisher method finds what the record identifies best, and that
+is a different thing.
+
+## Setting
+
+The leg is the clamped SEA leg of the bench, with coordinates $q=(\theta_j,\theta_m)$:
+the link angle and the rotor angle. Its matrices are
+
+$$
+H=\begin{pmatrix}m_l r^2&0\\0&I\end{pmatrix},\quad
+K=k_s\begin{pmatrix}1&-1\\-1&1\end{pmatrix}+k_i r^2\begin{pmatrix}1&0\\0&0\end{pmatrix},\quad
+D=b_s\begin{pmatrix}1&-1\\-1&1\end{pmatrix}+b_c r^2\begin{pmatrix}1&0\\0&0\end{pmatrix},
+$$
+
+and the contact force $f$ enters as the torque $-rf$ on the link. The seven parameters
+are the link mass $m_l$, the lever arm $r$ from joint to foot, the rotor inertia $I$, the
+series stiffness $k_s$, the ground stiffness $k_i$, the contact damper $b_c$ and the
+series damper $b_s$. The bench sets the two dampers through damping ratios. Here they are
+free, and their default values reproduce the bench's leg exactly (tested).
+
+A *design* is the vector $\theta$ of the natural logarithms of the seven parameters. One
+unit of $\theta_i$ is one *e-fold*: parameter $i$ multiplied by $e\approx2.72$. A
+direction in $\theta$ is a list of exponents, so it is the same thing as a product of
+powers of the parameters.
+
+The *parts* are the rotor angle, the link angle, and the spring deflection
+$\theta_j-\theta_m$. The bits are the book's measure (@sec-langevin) with the leg
+settings of `compare.families()`: 17 force coefficients, a window of 0.085 s sampled at
+4000 Hz, and a fixed noise temperature.
+
+## Part 1: design directions
+
+The gradient $g_i=\partial\,\text{bits}/\partial\theta_i$ is in bits per e-fold. It and
+the Hessian (the matrix of second derivatives) come from central finite differences.
+Changing the step from $10^{-2}$ to $10^{-4}$ moves no gradient entry by more than 0.002,
+and changing the Hessian step from 0.02 to 0.05 moves no entry of the rotor's Hessian by
+more than 2% of the largest.
+
+**The whole body.** The book proves that the whole body's bits about a contact force
+depend on the contact damping only (@prp-contact). The gradient agrees at all three
+series stiffnesses, $k_s=200$, $1000$ and $10^4$: the whole body holds 37.74 bits, the
+gradient is $-11.70$ bits per e-fold of $b_c$, and every other entry is below $10^{-4}$.
+The Hessian has one entry, 0.54 in the $b_c$ direction. So six of the seven directions
+are null for the whole body.
+
+**The parts at $k_s=1000$.** Bits held and gradient, in bits per e-fold:
+
+| part | bits | $m_l$ | $r$ | $I$ | $k_s$ | $k_i$ | $b_c$ | $b_s$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| rotor | 18.63 | 4.22 | −14.33 | 0.00 | 13.54 | −15.50 | −5.17 | −6.37 |
+| link | 34.18 | 0.00 | 5.16 | −0.32 | −1.65 | 0.00 | −8.89 | −0.61 |
+| spring deflection | 17.47 | 1.56 | −7.29 | 6.77 | 0.00 | −7.25 | −4.95 | −3.13 |
+
+Two kinds of null direction appear, and both hold at all three stiffnesses.
+
+*A part ignores the conservative elements on its own coordinate.* A conservative element
+is a mass, an inertia or a spring: it stores energy and makes no noise. The rotor's bits
+do not change with $I$. The link's bits do not change with $m_l$ or $k_i$. The spring
+deflection's bits do not change with $k_s$. The gradient entries are below 0.002 and the
+matching rows of the Hessian are below 0.005 (checked numerically).
+
+Proof sketch, assuming continuous time and a part read without reading noise. Take the
+rotor. Its equation is $I\ddot\theta_m=\tau$, where $\tau$ is the torque of the spring
+and the series damper, with the damper's noise. An observer who has the record of
+$\theta_m$ can compute $I\ddot\theta_m$, and can subtract every term of every equation
+that is a known function of $\theta_m$. What remains is the response of the rest of the
+leg with the rotor held still, and $I$ does not appear in it. Subtracting known terms
+does not change the information. The same argument removes $m_l$ and $k_i$ for the link
+and $k_s$ for the deflection. Applied to the whole body it removes every mass and spring
+at once, which is the statement of @prp-contact that only dampers matter. The small
+remainders in the numbers come from sampling.
+
+*Every part ignores a change of the lever arm that keeps the reflected quantities.* Along
+the direction $(r,I,k_s,b_s)\to(cr,\,c^2I,\,c^2k_s,\,c^2b_s)$ no part's bits change: the
+gradient along it is below 0.002, the Hessian annihilates it, and a finite step of half
+an e-fold changes the bits by less than $10^{-4}$. The reason is a change of coordinates.
+Measured at the foot, with $x=r\theta_j$ and $x_m=r\theta_m$, the leg has masses $m_l$ and
+$I/r^2$, springs $k_i$ and $k_s/r^2$, and dampers $b_c$ and $b_s/r^2$, and the force
+enters with coefficient one. The lever arm acts as a transmission ratio, and only the
+*reflected* rotor-side quantities $I/r^2$, $k_s/r^2$, $b_s/r^2$ enter. This one is exact
+for thermal noise, because rescaling a coordinate does not change the information.
+
+So the number of null directions is 6 for the whole body, 3 for the link, and 2 each for
+the rotor and the deflection. The Hessians have exactly that many eigenvalues below 0.005.
+
+**The directions that matter most.** For the rotor the gradient has length 26.7 bits per
+e-fold at $k_s=1000$, and its cosine with the stiffness ratio $k_s/(k_ir^2)$ is 0.88. The
+rotor holds more when the series spring is stiff relative to the ground as seen at the
+joint. For the link the largest entry is the contact damper, as for the whole body,
+followed by the lever arm. For the deflection the gradient is spread over $r$, $I$ and
+$k_i$: a heavier rotor stands still and the deflection then follows the link.
+
+The leading eigenvector of the rotor's Hessian at $k_s=1000$ has eigenvalue $-24.9$ and
+exponents $(-0.55,\,0.05,\,0,\,-0.04,\,0.77,\,-0.32,\,0.02)$ in the order of the table.
+It is close to the product $k_i/m_l$, the square of the contact mode's frequency. The
+next eigenvalues are 5.1, $-1.5$, 1.5 and $-1.4$. The leading eigenvalues for the link and
+the deflection are $-7.96$ and $-12.7$.
+
+**Is the leading direction stable across operating points?** The table gives the cosine
+between the unit gradients, and between the leading Hessian eigenvectors, at pairs of
+series stiffnesses.
+
+| part | gradient: 200 and 1000 | 1000 and $10^4$ | 200 and $10^4$ | Hessian: 200 and 1000 | 1000 and $10^4$ | 200 and $10^4$ |
+|---|---:|---:|---:|---:|---:|---:|
+| rotor | 0.987 | 0.690 | 0.704 | 0.340 | 0.678 | 0.863 |
+| link | 0.945 | 0.874 | 0.980 | 0.997 | 0.432 | 0.386 |
+| spring deflection | 0.998 | 0.994 | 0.989 | 0.978 | 0.966 | 0.891 |
+
+The deflection's leading direction is stable. The rotor's is stable among soft springs
+and then turns: at $k_s=10^4$ the rotor already holds 35.1 of the whole body's 37.7 bits,
+the gradient shrinks from 26.7 to 11.8, its cosine with the stiffness ratio falls from
+0.88 to 0.50, and the contact damper becomes the largest entry. The null directions are
+the stable part of the picture. The leading Hessian eigenvector is not a stable object
+for the rotor or the link, so a claim that one curvature direction describes a part over
+the whole range of designs is false here.
+
+## Part 2: dimensionless groups from the Fisher metric
+
+**Dimensional analysis.** Each parameter has units made of mass, length and time. The
+*dimension matrix* $D$ lists the exponents, one column per parameter. For the seven leg
+parameters followed by the noise temperature $\sigma_T^2$ (an energy) and the sampling
+time $\Delta t$:
+
+| | $m_l$ | $r$ | $I$ | $k_s$ | $k_i$ | $b_c$ | $b_s$ | $\sigma_T^2$ | $\Delta t$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mass | 1 | 0 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| length | 0 | 1 | 2 | 2 | 0 | 0 | 2 | 2 | 0 |
+| time | 0 | 0 | 0 | −2 | −2 | −1 | −1 | −2 | 1 |
+
+A product of powers of the parameters with exponent vector $v$ is dimensionless exactly
+when $Dv=0$. The solutions form the *null space* of $D$. Here $D$ has rank 3, so the
+null space has $9-3=6$ dimensions. Six textbook groups span it (tested): the stiffness
+ratio $k_s/(k_ir^2)$, the inertia ratio $I/(m_lr^2)$, the contact damping ratio
+$b_c/\sqrt{k_im_l}$, the series damping ratio $b_s/\sqrt{k_sI}$, the thermal angle
+$\sigma_T^2/k_s$ (the variance of the spring's thermal deflection, in rad$^2$), and the
+sampling group $\Delta t\sqrt{k_s/I}$ (the sampling time against the rotor's period).
+
+A change of units moves the design along the rows of $D$: dividing the units of mass,
+length and time by $e^{a_M},e^{a_L},e^{a_T}$ changes $\theta$ to $\theta+D^\top a$.
+
+**The Fisher metric.** The record is the simplest one: a part's angle sampled $n$ times
+with no input, moved by thermal noise alone, plus a small reading noise in radians. It
+is Gaussian with zero mean and covariance $S(\theta)$. Its Fisher information matrix is
+
+$$
+F_{ij}=\tfrac12\operatorname{tr}\!\big(S^{-1}\,\partial_iS\,S^{-1}\,\partial_jS\big),
+$$
+
+in nats per squared e-fold. $F$ measures how far the record's distribution moves when the
+design moves, so it is a metric on designs. The numbers use 48 samples 1 ms apart and a
+reading noise of $10^{-5}$ rad. The diagonal agrees with the bench's exact window Fisher
+information to five digits, and the matrix is stable to $10^{-5}$ under a tenfold change
+of the difference step.
+
+**What the record can and cannot see.** With all nine parameters, $FD^\top=0$ to rounding
+(below $10^{-9}$ of the trace) for every part and every stiffness. Proof: the record is a
+list of angles indexed by sample number, so it has no units. A change of units changes
+the nine numbers and leaves the record's distribution unchanged, so $F$ vanishes along
+it. The rank of $F$ is 6 in every case, the full dimension of the null space of $D$. So
+the record sees every dimensionless product and nothing else.
+
+This fails as soon as a scale is held fixed outside the parameter list. With $\sigma_T^2$
+and $\Delta t$ fixed and only the seven leg parameters varied, 37% of the trace of the
+rotor's metric lies along changes of units, and projecting onto the dimensionless
+products of the seven keeps 60% of the trace. A change of the unit of time is visible
+because the sampling time is a clock. A change of the unit of energy is visible because
+the noise temperature is a ruler. Exactly one change of units stays hidden: the unit of
+length multiplied by $c$ together with the unit of mass divided by $c^2$, which leaves
+energy and time alone. The metric's only null vector is that direction (tested).
+
+**Leading groups.** The projected metric $PFP$, with $P$ the projector onto the null
+space of $D$, equals $F$ here. Its eigenvectors are the candidate groups. At
+$k_s=1000$:
+
+| part | share of leading eigenvector | second | number for 99% of the trace | closest known group to the leading one (cosine) |
+|---|---:|---:|---:|---|
+| rotor | 91.4% | 7.5% | 3 | sampling group (0.95) |
+| link | 82.6% | 16.2% | 3 | sampling group (0.63) |
+| spring deflection | 87.8% | 7.9% | 4 | sampling group (0.83) |
+
+The rotor's leading eigenvector, written in the six known groups, is 1.02 of the
+sampling group plus 0.22 of the thermal angle plus 0.15 of the series damping ratio. Its
+second eigenvector is closest to the thermal angle (cosine 0.87). At $k_s=200$ the
+numbers of eigenvectors for 99% of the trace are 2, 3 and 4 for the rotor, link and
+deflection, and at $k_s=10^4$ they are 5, 4 and 3.
+
+The share of the trace of $F$ along each known group (these shares do not add to one,
+because the groups are not orthogonal):
+
+| part | stiffness ratio | inertia ratio | contact damping ratio | series damping ratio | thermal angle | sampling group |
+|---|---:|---:|---:|---:|---:|---:|
+| rotor | 0.006 | 0.043 | 0.000 | 0.078 | 0.059 | 0.838 |
+| link | 0.169 | 0.262 | 0.062 | 0.000 | 0.020 | 0.338 |
+| spring deflection | 0.073 | 0.092 | 0.020 | 0.029 | 0.058 | 0.624 |
+
+So the Fisher metric of the rotor's record is governed by how the sampling time compares
+with the rotor's own period. The stiffness ratio and the damping ratios, the groups a
+designer would name first, are weak directions of this metric.
+
+## Comparison with dimensionless learning
+
+Yuan and Lozano-Durán (2025) pick, among all dimensionless products, those that carry
+the most mutual information about a chosen output. Their method needs samples of the
+inputs and of that output, and an estimate of mutual information from the samples.
+
+A simple version of the idea was run here. The output is the rotor's bits. Sixty designs
+were drawn uniformly within 0.3 e-folds of the $k_s=1000$ design, and the output was
+regressed on $\theta$. A single direction explains 99.1% of the variance, and it is the
+gradient of Part 1 (cosine 1.000). Restricting the fit to dimensionless products of the
+seven leg parameters still explains 95.1%, and that best dimensionless direction has
+cosine 0.90 with the stiffness ratio. The remaining 5% belongs to directions with units,
+which the output can see because the force scale, the window and the noise temperature
+are fixed.
+
+The two methods do not find the same leading group. The leading eigenvector of the
+Fisher metric over the same seven parameters, projected in the same way, has cosine 0.18
+with the output's direction and 0.14 with the stiffness ratio. Its largest exponent,
+0.66, is on the rotor inertia. The rotor's bits do not depend on the rotor inertia at
+all (Part 1), yet the rotor's record identifies that inertia better than anything else,
+because the inertia sets the rotor's period.
+
+The difference in what each method needs is the difference in what each one answers. The
+Fisher method needs a model of the record and no output. It ranks groups by how well the
+record identifies them. The output-based method needs an output and samples of it. It
+ranks groups by how much they move that output. A group can be easy to identify and
+irrelevant to a given output, as the rotor inertia is here.
+
+## What this means
+
+For T14, the null directions are the useful result. They say what a designer is free to
+change without changing what a part holds: the inertia and stiffness on the part's own
+coordinate, and the lever arm when the reflected rotor-side quantities are kept. The
+first rule has only a proof sketch and should be proved or refuted on the Hauser network,
+where a part has several neighbours.
+
+For T15, the approach stated in the roadmap does not work as stated on this leg. The Fisher
+metric of a thermal record respects dimensional analysis exactly, which is a check worth
+keeping. Its leading eigenvectors are groups of the record, set by sampling and noise
+scales. To find the groups of an information quantity one has to differentiate that
+quantity, as Part 1 does, or sample it, as dimensionless learning does. A Fisher metric
+taken with the force input present, or for the force itself as the parameter, has not
+been tried and may behave differently.
+
+## Limits
+
+- One body, one window length and one reading noise for the Fisher metric. The shares in
+  Part 2 will move with the number of samples and the sampling time.
+- The stand-in for dimensionless learning is a linear regression on a small box, where
+  the output is close to linear. It is not the authors' estimator.
+- The Hessians are finite-difference estimates. Eigenvalues below about 0.005 are
+  reported as zero.
