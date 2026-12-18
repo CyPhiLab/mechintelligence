@@ -121,6 +121,9 @@ def _rows(rng):
     yield "foil", "flutter speed of the default section (m/s)", flutter_speed()
     yield "bird", "body acceleration in turbulence, compliant / stiff shoulder", (
         body_acceleration_rms(make("bird", k_s=20.0)), body_acceleration_rms(make("bird", k_s=1e4)))
+    from .bodies.hysterons import count_bits
+    yield "beam_counter", "bits the state holds about the number of cycles (0 to 10), no noise / " \
+        "threshold noise 0.003", (count_bits(0.0), count_bits(0.003))
     cl = L.mirror_stabilize(make("pendulum", k=5.0), "motor")
     yield "pendulum", "weak spring: least data rate (bits/s) / control power of the canonical stabilizer", (
         cl.min_data_rate, cl.control_power)

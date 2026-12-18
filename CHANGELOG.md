@@ -4,6 +4,8 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New benchmark: the beam counter of Kwakernaak and van Hecke (2023), a mechanical
+  memory that counts compression cycles, with a research note (`beam_counter`).
 - New research note: which methods find the dimensionless groups that govern what a part
   holds. An information-based metric that needs no chosen output is found
   (`mibook.bench.groups`).

@@ -461,9 +461,23 @@ Order is chosen together at the start of a session. Status is one of *active*, *
     Two printed equations disagree with their own definitions: Eq. 64 differs from the
     integral of Eq. 63 by a factor 2/sqrt(1 + d^2), and the bracket of Eq. 69 has the wrong
     sign; the code uses the definitions and the tests record both.
-  - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow);
-    a mechanical-memory benchmark from a published hysteron system (candidates: Bense and
-    van Hecke 2021; Kwakernaak and van Hecke 2023), to replace the bistable chain; a
+  - *Beam counter, awaiting the video check (2026-12-18):* `bodies/hysterons.py`
+    (`beam_counter`) is the counting metamaterial of Kwakernaak and van Hecke (2023): a
+    row of bistable beams in which each cycle of compression copies a state one cell
+    along, with the printed critical and peak strains. It reproduces, as exact
+    discrete-state matches, their Fig. 2b and 2c, the BAC pathway of Sect. III, Fig. 4c,
+    4e and 4f, all 35 rows of supplement Tables III and IV, and the 23 states of
+    supplement Fig. 8. Three statements in the paper's text disagree with the model:
+    aaaa|bbb|ccc|bac under BAC ends in {1,1,2,0} where the text says {0,1,2,0}; the
+    supplement says eight states and lists nine; the end state of Fig. 2c starts with a
+    0. Declared noise: each critical strain shifted by a Gaussian of standard deviation
+    $s$ per cycle (an assumption; the paper gives scatter between cells only). Baseline:
+    11 cells hold 3.459 bits about the number of cycles with no noise and 2.294 at
+    $s=0.003$; half is lost at $s=0.0048$ (note 2026-12-18 hysteron-memory). Bense and
+    van Hecke (2021) was not built: its pathways are drawn, with too few thresholds
+    printed to recompute them. This is the mechanical-memory benchmark that replaces the
+    bistable chain.
+  - *Owed:* gripper (the author will supply their Fin Ray model; more grippers may follow); a
     tapered soft arm with a logarithmic-spiral profile (Wang, Freris and Wei 2025, the
     SpiRob), which grasps by curling, as a body whose information varies along its length.
     Benchmarks must come from the literature (author, 2026-12-03).
@@ -724,6 +738,11 @@ written up.
   search 0.970, 0.922 (three seeds: 0.965 to 0.989). Whole body: one group,
   sigma_a^2 dt / (sigma_T^2 b_c). `tests/test_bench_groups.py`; note 2026-12-18
   groups-that-govern.
+- **2026-12-18.** Beam counter (Kwakernaak and van Hecke 2023). Bits about the number
+  of cycles, 11 cells, threshold noise 0, 0.003: 3.459, 2.294 with cycle B; 3.459, 3.459
+  with cycle C (margin 0.014 against 0.004). Bits about a three-letter word in
+  aaa|bbb|ccc|bac: 3.778 of 4.755, 2.659 at noise 0.003. `tests/test_bench_hysterons.py`;
+  note 2026-12-18 hysteron-memory.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,

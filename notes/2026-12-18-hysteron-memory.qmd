@@ -1,0 +1,203 @@
+# 2026-12-18: A published mechanical memory as a benchmark: the beam counter {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T7 · **Checked by:** `tests/test_bench_hysterons.py`
+:::
+
+**Question.** The benchmark set has a chain of double wells standing in for mechanical
+memory, and that chain does not reproduce any published result. Is there a published body
+whose state remembers a discrete driving history, whose model is fully stated in print,
+and which can be given a declared noise and one number from the book's measures?
+
+**Short answer.**
+
+- Yes. The counting metamaterial of Kwakernaak and van Hecke (2023) is a strip of buckled
+  beams with a printed update rule, printed thresholds and printed driving amplitudes. It
+  is now the body `beam_counter` in `mibook.bench.bodies.hysterons`.
+- The model reproduces every pathway and table checked: the count from 10 to 0, the
+  three-cycle transient, the transition graph of the mixed counter, the lock that opens
+  only for one driving word, and all 35 rows of the two tables of unique states in the
+  paper's supplement.
+- Two printed statements differ from the model. Both are small and are reported below.
+- With thresholds that shift by a random amount in each cycle, a counter of 11 cells holds
+  3.459 bits about the number of cycles applied when the shift is zero. It holds 2.294
+  bits when the shift has the size of the printed scatter (0.003 in strain), and half of
+  the noiseless bits at a shift of 0.0048.
+- The corrugated sheet of @bense2021complex was the other candidate. Its switching fields
+  are printed only in part, so its pathways cannot be recomputed from the text. It was not
+  built.
+
+## Setting
+
+**Hysteron.** A hysteron is an element with two states, 0 and 1, and two thresholds. It
+switches from 0 to 1 when the driving rises above the upper threshold, and from 1 to 0
+when the driving falls below the lower one. Between the thresholds it keeps the state it
+has. Its state therefore depends on the history of the driving.
+
+**The two candidates.** @bense2021complex compress a corrugated sheet. Each groove snaps
+and acts as a hysteron, and the thresholds of one groove depend on the states of the
+others. Their model is their Eqs. 1 and 2: the next groove to switch is the one with the
+lowest upper threshold (going up) or the highest lower threshold (going down) in the
+present state. To run that model one needs every threshold in every state. The paper
+prints a few of them (for example 1.47 mm and 1.50 mm in its Fig. 6) and gives the rest
+only as drawn graphs. Kwakernaak and van Hecke (2023) print the complete rule and all the
+numbers it needs. Their body was chosen for that reason.
+
+**The body.** A rubber strip holds $n$ unit cells side by side and is compressed along the
+beams. The compression is measured by the strain $\varepsilon$, the shortening divided by
+the beam length. Each cell has a thin beam, called the m-beam, that buckles either left
+(state 0) or right (state 1). The strain is kept above the buckling strain of the m-beams
+at all times, so each m-beam keeps its state. Each cell also has a thicker beam, called
+the s-beam, that passes the state on to the next cell.
+
+**The rule.** The strain is cycled from a low value $\varepsilon_m$ up to a peak
+$\varepsilon_M$ and back. Cell $i$ has a critical strain $\varepsilon^\dagger_i$. On the
+way up, if m-beam $i$ is in state 1 and the strain passes $\varepsilon^\dagger_i$, its
+s-beam snaps to the right. On the way down, the m-beam of cell $i+1$, now pressed from the
+left, snaps to the right as well. In symbols, one cycle does
+
+$$
+s_{i+1} \leftarrow s_{i+1} \ \text{or}\ \big(s_i \ \text{and}\ \varepsilon_M > \varepsilon^\dagger_i\big)
+$$
+
+for all cells at once. A 1 moves at most one cell to the right per cycle. Releasing the
+strain to zero and compressing again resets the strip to $\{100\ldots0\}$.
+
+**Counting.** From the reset state, the strip is always a run of 1s followed by 0s. The
+number of 0s, written $\sigma$, falls by one in each cycle that is large enough. A strip
+of $n$ cells counts down from $\sigma=n-1$ to 0.
+
+**Printed values.** There are three kinds of cell, a, b and c, with critical strains
+0.073, 0.085 and 0.092, and three driving cycles, A, B and C, with peak strains 0.078,
+0.089 and 0.099. Cycle A advances only a cells, B advances a and b cells, and C advances
+all three. The low strain is 0.026. A counter is named by its cells in order, so "bac" has
+four m-beams and three copy steps. Several counters compressed together form an aggregate,
+written "aaa|bbb|ccc|bac".
+
+## What the model reproduces
+
+Each line names where the result is printed. All are exact matches of discrete states.
+
+| Printed result | Where | Model |
+|---|---|---|
+| 11 cells count down from $\sigma=10$ to 0, one per cycle | Fig. 2b | same |
+| $\{01000111010\}$ stops changing after 3 cycles | Fig. 2c | 3 cycles |
+| aaa\|bbb\|ccc after A, B or C: $\{2,3,3\}$, $\{2,2,3\}$, $\{2,2,2\}$ | Sect. III | same |
+| aaa\|bbb\|ccc under BAC: $\{3,3,3\}\to\{2,2,3\}\to\{1,2,3\}\to\{0,1,2\}$ | Fig. 4a | same |
+| bac: 3 to 2 needs B or C, 2 to 1 takes any cycle, 1 to 0 needs C | Fig. 4c | same |
+| bac ends at 0 for BAC and at 1 for the other five orders of A, B, C | Fig. 4e | same |
+| aaa\|bbb\|ccc\|bac reaches $\{0,1,2,0\}$ for BAC alone among the 27 words of length 3 | Fig. 4f | same |
+| 8 keys of length 2, each with an aggregate and a state reached by that key alone | Suppl. Table III | 8 of 8 |
+| 27 keys of length 3, likewise | Suppl. Table IV | 27 of 27 |
+| aba\|baa\|caa: graph of 23 states; 7 states reached by a single word of any length | Suppl. Fig. 8 | same |
+| measured critical strains of each cell give the same pathways as the nominal ones | Suppl. Table II | same |
+
+The last row uses the twelve measured critical strains in place of the three nominal
+ones. The closest call is the first step of the bac sample, whose measured critical strain
+0.0785 is 0.0005 above the peak of cycle A.
+
+**Where print and model differ.**
+
+1. The main text says that the longer lock aaaa|bbb|ccc|bac "only reaches state
+   $\{0,1,2,0\}$ for input BAC" among all input sequences. In the model, BAC leaves the
+   longer a counter at 1, so the state after BAC is $\{1,1,2,0\}$. That state is reached
+   by BAC alone among all words of up to 7 cycles, which is the claim the sentence is
+   making. The state $\{0,1,2,0\}$ is reached by ABAC, BAAC and BACA and by longer words.
+   The printed state looks like a slip carried over from the shorter lock.
+2. The supplement says that "eight states" of aba|baa|caa encode a unique word of length
+   three and then lists nine. The model finds the nine listed states.
+
+One smaller remark: the state of Fig. 2c starts with a 0, which nothing can change, so the
+strip ends at $\{0111\ldots1\}$. The text calls the end state $\{11\ldots\}$.
+
+## Noise and the baseline number
+
+**Declared noise.** The paper reports scatter of 0.002 to 0.004 in the critical strains.
+It does not say how much a critical strain varies from one cycle to the next. The
+benchmark declares the following, as an assumption of this book: in each cycle, each
+critical strain is shifted by an independent Gaussian random number with standard
+deviation $s$. A copy step whose margin is $\varepsilon_M-\varepsilon^\dagger_i$ then
+happens with probability $\Phi\big((\varepsilon_M-\varepsilon^\dagger_i)/s\big)$, where
+$\Phi$ is the standard normal distribution function. For a b cell under cycle B the margin
+is 0.004, and at $s=0.003$ the step happens with probability 0.909. The strip has a
+finite number of states, so the probability of each final state is computed exactly, with
+no sampling.
+
+**Baseline 1: bits about the number of cycles.** Take the counter of Fig. 2 with b cells
+and drive it with $K$ cycles of type B, where $K$ is equally likely to be any of
+$0,1,\ldots,10$. The mutual information $I(K;S)$ between $K$ and the final state $S$ is
+the number of bits the strip holds about how often it was driven.
+
+| noise $s$ (strain) | 0 | 0.001 | 0.002 | 0.003 | 0.004 | 0.006 | 0.010 |
+|---|---|---|---|---|---|---|---|
+| $I(K;S)$, bits | 3.459 | 3.457 | 2.968 | 2.294 | 1.910 | 1.542 | 1.274 |
+
+Without noise the value is $\log_2 11$. Half of it is lost at $s=0.0048$, a little more
+than the margin. Driving the same strip with cycle C, whose margin is 0.014, keeps all
+3.459 bits at $s=0.003$ and moves the half-loss point to $s=0.0167$. The margin between
+the peak strain and the critical strain sets the noise the count can stand.
+
+The bits do not fall to zero. At very large noise every copy step is a coin toss, the
+count advances in about half of the cycles, and the strip still holds 0.92 bits about $K$.
+
+**Baseline 2: bits about the driving word.** Take the lock aaa|bbb|ccc|bac and drive it
+with one of the 27 words of three cycles, all equally likely. Without noise the 27 words
+lead to 16 distinct states, so the strip holds 3.778 of the $\log_2 27=4.755$ bits.
+
+| noise $s$ (strain) | 0 | 0.001 | 0.002 | 0.003 | 0.004 | 0.006 | 0.010 |
+|---|---|---|---|---|---|---|---|
+| $I(\text{word};S)$, bits | 3.778 | 3.763 | 3.295 | 2.659 | 2.127 | 1.468 | 0.802 |
+
+Half is lost at $s=0.0046$. Here the bits do fall to zero at large noise. The word is
+carried by which cycles are large enough for which cells, and noise much larger than the
+spacing of the thresholds makes the three cycles act alike.
+
+## What this body adds to the comparison
+
+The bistable lattice in the benchmark set (`bistable_lattice`) is a set of masses in a
+stated potential energy. Its measures come from simulating the equations of motion with
+thermal noise, and its memory is described by wells and barriers.
+
+The beam counter is stated one level up. The paper gives no potential energy and no
+equations of motion. It gives a table of which state follows which under each cycle. The
+quantities the book can compute on it are therefore those of a finite-state machine: the
+information the final state holds about a discrete history, exactly, as a function of a
+declared noise. This is the memory of a count or of an order of events. A single double
+well cannot hold either, because it only records whether a level was ever crossed.
+
+Two things follow for the comparison of approaches.
+
+- A method that needs a state-space model, such as the linear Gaussian engine or a
+  simulation, has nothing to act on here. A method that works on input and output
+  sequences can be applied directly. The body tests whether a measure can be stated
+  without a mechanical model.
+- The design parameter is a margin in strain, and the noise is in the same units. The
+  half-loss noise is close to the margin in both baselines. That gives a rule of the same
+  form as the barrier height divided by thermal energy for a double well, which is how
+  the two kinds of memory can be put on one axis.
+
+## Checks
+
+`tests/test_bench_hysterons.py` (16 tests, under 1 s) pins:
+
+- every row of the table of reproduced results, including all 35 rows of the supplement's
+  Tables III and IV and the state sets of its Fig. 8;
+- the two differences between print and model;
+- the copy probability, and the noise-free limit of the Markov chain;
+- every entry of the two baseline tables, the three half-loss points, the 16 distinct
+  states and the value at very large noise.
+
+## Open
+
+- The body is registered under the name `beam_counter`. It is a discrete-state body, so
+  the engines for linear and simulated bodies do not apply to it.
+- The noise model is an assumption. The paper's scatter is between cells and between
+  samples. The cycle-to-cycle variation of one cell has not been published, and it is
+  the number the baselines depend on.
+- The model has no energy. The work needed per cycle and the heat released at each snap
+  cannot be computed, so this body cannot yet enter comparisons of information per unit
+  of work. A beam model of one unit cell would supply both.
+- The video check of the benchmark standard has not been done.
+- The sheet of @bense2021complex shows behaviour the counter lacks, such as a threshold
+  that depends on the state of a neighbour. It needs the full set of measured switching
+  fields before it can be built.
