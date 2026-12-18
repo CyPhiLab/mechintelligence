@@ -1,0 +1,330 @@
+# 2026-12-18: Finding the groups that govern what a part holds {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T15, T14 · **Checked by:** `tests/test_bench_groups.py`
+:::
+
+**Question.** The earlier note of this date found that the Fisher metric of a part's
+thermal record ranks dimensionless groups by how well the record identifies them, and
+that this ranking misses the groups that govern the bits the part holds about the
+contact force. Is there a method that finds the governing groups? How many governing
+groups are there? And is there an information-based metric that finds them without a
+chosen output?
+
+**Short answer.** Three methods find the governing groups on this leg: the gradient of
+the bits, its average over a box of designs (the active subspace), and a search over
+dimensionless products for the one that shares the most mutual information with the
+sampled bits (dimensionless learning). Their leading groups agree with cosines of 0.94
+to 1.00. The Fisher information that the record carries about the design through its
+response to the force does not find them. Its leading group is again the sampling group,
+and it explains 10% of the variance of the rotor's bits where the others explain 92% to
+95%. A different information-based metric does work: the Fisher metric of the law of the
+error that remains about the force after the record is read. It needs the input channel
+and no chosen output. Every direction it ignores is ignored by the bits (proved), and
+its two leading groups explain 99% of the variance for all three parts. The count of
+governing groups is 5 for the rotor, 4 for the link, 5 for the spring deflection and 1
+for the whole body, out of the 7 that dimensional analysis allows. The count holds near
+the nominal design. Over a decade of designs one of the invariances behind it is only
+approximate, so the count there is 6 for every part.
+
+## Setting
+
+The leg, its parts and the bits are those of the earlier note
+(`notes/2026-12-18-design-directions.qmd`). The *bits* a part holds are
+$f=\tfrac12\log_2\det M$ with $M=I+Z^\top Z$. Here $Z=\sigma_a WY$: the matrix $Y$ holds
+the part's response to each of 17 cosine modes of the contact force, $\sigma_a$ is the
+standard deviation of each mode's coefficient, and $W$ is the filter that turns the
+part's thermal motion into white noise of unit variance.
+
+One change from the earlier note matters for everything below. There, the noise
+temperature $\sigma_T^2$, the sampling time $\Delta t$ and the force size $\sigma_a$ were
+fixed numbers, so the bits could change under a change of units. Here they are design
+quantities. The design $\theta$ is the vector of logarithms of ten quantities: the seven
+leg parameters, then $\sigma_T^2$, $\Delta t$ and $\sigma_a$. The record keeps 341
+samples and the force keeps 17 modes, so the window is $340\,\Delta t$ long. At the
+nominal values the bits equal the earlier ones: 18.63 for the rotor, 34.18 for the link,
+17.47 for the spring deflection and 37.74 for the whole body.
+
+The dimension matrix $D$ now has ten columns and rank 3, so the dimensionless products
+form a space of $10-3=7$ dimensions. Seven groups span it: the six of the earlier note
+(stiffness ratio, inertia ratio, contact damping ratio, series damping ratio, thermal
+angle, sampling group) and a *force group* $\sigma_a r/\sqrt{k_s\sigma_T^2}$, the work of
+a typical force over the lever arm compared with the thermal energy.
+
+Exponent vectors below are listed in the order
+$(m_l,\,r,\,I,\,k_s,\,k_i,\,b_c,\,b_s,\,\sigma_T^2,\,\Delta t,\,\sigma_a)$ and have unit
+length. The *cosine* between two exponent vectors is their inner product; its absolute
+value is 1 when they describe the same group.
+
+## How many groups govern a part?
+
+**The bound from dimensional analysis.** With all ten quantities in the design, the bits
+have no units and nothing with units is held fixed. A change of units then cannot change
+the bits. Buckingham's theorem says that the bits are a function of at most 7
+dimensionless groups. The gradient of the bits is orthogonal to every change of units to
+within $2\times10^{-4}$ bits per e-fold, at all three series stiffnesses and for the rotor, the link and the
+spring deflection (tested).
+
+**Invariances that remove more groups.** An *invariance* is a change of the design that
+leaves the bits unchanged. Three kinds are known.
+
+1. *Lever arm.* $(r,I,k_s,b_s)\to(cr,c^2I,c^2k_s,c^2b_s)$, from the earlier note.
+2. *Force against noise.* $(\sigma_a,\sigma_T^2)\to(c\sigma_a,c^2\sigma_T^2)$. Proof:
+   $Z=\sigma_aWY$, the response $Y$ does not depend on the noise, and $W$ scales as
+   $1/\sigma_T$, so $Z$ depends on the two only through $\sigma_a/\sigma_T$.
+3. *Own elements.* Each part ignores the mass, inertia or spring on its own coordinate
+   (earlier note, proof sketch in continuous time).
+
+The first two are the same invariance once changes of units are allowed. Their exponent
+vectors add up to the change of the unit of length (tested). So they remove one group
+between them.
+
+**Predicted count.** The number of governing groups is 10 minus the rank of the list
+made of the three changes of units and the invariances.
+
+| part | own elements | predicted count | rank of the active-subspace matrix |
+|---|---|---:|---:|
+| rotor | $I$ | 5 | 5 |
+| link | $m_l$, $k_i$ | 4 | 4 |
+| spring deflection | $k_s$ | 5 | 5 |
+| whole body | all but $b_c$ | 1 | (one gradient direction) |
+
+The last column comes from the next section: the number of eigenvalues of the
+active-subspace matrix above $10^{-6}$ of the largest, in a box of half an e-fold around
+the $k_s=1000$ design. It matches the prediction. The share of that matrix along the
+predicted invariant directions is below $10^{-8}$.
+
+For the whole body the single group can be written down. The gradient at the nominal
+design has cosine 1 with the product $\sigma_a^2\Delta t/(\sigma_T^2b_c)$, and its entry
+for the contact damper is $-11.70$ bits per e-fold, as in the earlier note.
+
+**Is the count exact over a wide range? No.** Designs were drawn within a decade each
+way of the nominal one, in all ten quantities. The bits range over more than 20 bits in
+this box. Each design was then moved by one e-fold along every invariance (checked
+numerically, 8 designs per part).
+
+| part | largest change along units, lever arm, force against noise | largest change along own elements, decade box | same, box of half an e-fold |
+|---|---:|---:|---:|
+| rotor | below $5\times10^{-5}$ | 0.235 | 0.00015 |
+| link | below $5\times10^{-5}$ | 0.226 | 0.0010 |
+| spring deflection | below $5\times10^{-5}$ | 0.075 | 0.00002 |
+| whole body | below $5\times10^{-5}$ | 0.722 | 0.0004 |
+
+The changes of units and the two scalings are exact. The small remainder is attributed
+to the reading noise of $10^{-9}$ rad, a fixed number that does not rescale with the
+angle (this attribution was not checked separately). The own-element
+invariance is not exact. It was derived for a record in continuous time, and a sampled
+record loses it when the sampling time is long compared with the body's time constants,
+which happens in parts of the decade box. So the statement "the rotor's bits do not
+depend on the rotor inertia" is false as an exact statement about the sampled record.
+It holds to about 0.001 bits or better per e-fold within half an e-fold of the nominal
+design. Strictly, the exact count is 6 for every part: the 7 of Buckingham minus the
+lever arm.
+
+## Four metrics on designs
+
+A *metric* here is a positive semidefinite matrix over the ten log-quantities. Its
+eigenvectors with large eigenvalues are candidate groups. Each is projected on the
+dimensionless products before its eigenvectors are taken.
+
+**(a) Gradient.** $G=gg^\top$ with $g=\partial f/\partial\theta$ at one design. It has
+rank one, so it gives one direction.
+
+**(b) Active subspace** (Constantine, 2015). $C$ is the average of $gg^\top$ over designs
+drawn uniformly in a box. Its eigenvectors with non-zero eigenvalue span every direction
+along which the bits change somewhere in the box. Here the box has half-width 0.5
+e-folds and holds 12 designs.
+
+**(c) Response Fisher metric.** Given the force coefficients $w$, the record is Gaussian
+with mean $Y(\theta)w$ and covariance $S(\theta)$. Its Fisher information about the
+design has a term from the mean and a term from the covariance. The covariance term is
+the thermal metric of the earlier note. The mean term, averaged over
+$w\sim N(0,\sigma_a^2I)$, is
+
+$$
+F_{ij}=\sigma_a^2\operatorname{tr}\!\big(\partial_iY^\top S^{-1}\,\partial_jY\big).
+$$
+
+It measures how far the part's response to the force moves when the design moves.
+
+**(d) Posterior metric.** After the record is read, the error left in the force
+coefficients is Gaussian with covariance $\sigma_a^2M^{-1}$. The Fisher metric of this
+family of Gaussians over the design is
+
+$$
+Q_{ij}=\tfrac12\operatorname{tr}\!\big(M^{-1}\partial_iM\,M^{-1}\partial_jM\big).
+$$
+
+It measures how far the remaining uncertainty about the force moves when the design
+moves. The record enters only through $M$, so any change of the record that an observer
+could undo leaves $Q$ at zero.
+
+**What each metric is blind to.**
+
+- (a), (b) and (d) are built from $M$, and $M$ does not change under any change of
+  units. Proof: $Z$ is the response in radians to a force of typical size, divided by
+  the thermal motion in radians. The share of each of these metrics along changes of
+  units is below $10^{-10}$ (tested).
+- (d) is blind only to directions that the bits ignore. Proof: for a direction $u$ put
+  $A=M^{-1/2}(\partial_uM)M^{-1/2}$. Then $g\cdot u=\operatorname{tr}A/(2\ln2)$ and
+  $u^\top Qu=\tfrac12\operatorname{tr}A^2$. Since $A$ is a symmetric $17\times17$ matrix,
+  $(\operatorname{tr}A)^2\le17\operatorname{tr}A^2$, so
+  $(g\cdot u)^2\le\frac{17}{2\ln^22}\,u^\top Qu$. If $Q$ vanishes along $u$, so does the
+  gradient of the bits. The inequality and the formula for $g$ are also tested.
+- (c) is blind to $\sigma_T^2$ and $\sigma_a$, because $Y$ contains neither. It is blind
+  to the two changes of units that keep the unit of force (for example mass up and
+  length down by the same factor), because $Y$ is in radians per newton. It is not blind
+  to the change of the unit of force: 0.78% of the trace of the rotor's metric at
+  $k_s=1000$ lies along changes of units. It is also not blind to the invariances of the
+  bits. For the rotor, 11.3% of its trace lies along the rotor inertia and 0.28% along
+  the lever-arm scaling, two directions the bits ignore.
+
+**Results at three series stiffnesses.** The first table is for (d): the number of
+eigenvectors that carry 99% of the trace, the share of the leading one, and the absolute
+cosine of the leading one with the gradient direction (a).
+
+| $k_s$ | part | number for 99% | share of leading | cosine with gradient |
+|---|---|---:|---:|---:|
+| 200 | rotor | 3 | 0.728 | 0.962 |
+| 200 | link | 2 | 0.949 | 1.000 |
+| 200 | spring deflection | 2 | 0.750 | 0.971 |
+| 1000 | rotor | 3 | 0.805 | 0.997 |
+| 1000 | link | 3 | 0.649 | 0.946 |
+| 1000 | spring deflection | 2 | 0.766 | 0.954 |
+| $10^4$ | rotor | 3 | 0.969 | 1.000 |
+| $10^4$ | link | 2 | 0.988 | 1.000 |
+| $10^4$ | spring deflection | 2 | 0.764 | 0.898 |
+
+In all nine cases the gradient direction lies inside the span of those two or three
+eigenvectors, with cosine above 0.9995.
+
+The second table is for (c): the same two columns, then the cosine of its leading
+eigenvector with the sampling group and with the gradient.
+
+| $k_s$ | part | number for 99% | share of leading | cosine with sampling group | cosine with gradient |
+|---|---|---:|---:|---:|---:|
+| 200 | rotor | 4 | 0.734 | 0.714 | 0.306 |
+| 200 | link | 3 | 0.868 | 0.638 | 0.296 |
+| 200 | spring deflection | 3 | 0.913 | 0.658 | 0.433 |
+| 1000 | rotor | 3 | 0.783 | 0.966 | 0.124 |
+| 1000 | link | 4 | 0.779 | 0.744 | 0.291 |
+| 1000 | spring deflection | 3 | 0.837 | 0.858 | 0.491 |
+| $10^4$ | rotor | 3 | 0.932 | 0.749 | 0.233 |
+| $10^4$ | link | 3 | 0.911 | 0.754 | 0.366 |
+| $10^4$ | spring deflection | 2 | 0.931 | 0.794 | 0.626 |
+
+In all nine cases the sampling group is the known group closest to the leading
+eigenvector of (c), and the cosine of that eigenvector with the stiffness ratio stays
+below 0.37 in absolute value. So (c) behaves like the thermal metric of the earlier
+note. The response of an angle to a force is a function of time, and the design change
+that moves it most is a change of the clock.
+
+**The leading groups for the rotor at $k_s=1000$.**
+
+| metric | $m_l$ | $r$ | $I$ | $k_s$ | $k_i$ | $b_c$ | $b_s$ | $\sigma_T^2$ | $\Delta t$ | $\sigma_a$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| (a) gradient | 0.12 | −0.42 | 0.00 | 0.40 | −0.46 | −0.15 | −0.19 | −0.27 | 0.09 | 0.55 |
+| (d) posterior | 0.15 | −0.41 | 0.00 | 0.39 | −0.48 | −0.15 | −0.19 | −0.27 | 0.03 | 0.54 |
+| (c) response | −0.11 | −0.02 | −0.33 | 0.27 | 0.15 | −0.06 | 0.05 | 0.01 | 0.88 | 0.02 |
+
+The gradient has length 33.98 bits per e-fold. Its cosines with the seven known groups,
+in the order listed in the setting, are 0.69, 0.29, 0.01, −0.32, −0.48, 0.24 and 0.04.
+The stiffness ratio is the closest known group at $k_s=200$ (0.732) and at $k_s=1000$
+(0.693), and it falls to 0.192 at $k_s=10^4$, where the force group is closest. The
+earlier note reported 0.88 at $k_s=1000$ with seven parameters. The value is lower here
+because the direction now also has entries on $\sigma_a$ and $\sigma_T^2$: a larger
+force or a colder body raises the bits of any part. The governing group of the rotor is
+a product of the stiffness ratio and the ratio of force to noise, and no single textbook
+group equals it. For the link and the spring deflection at $k_s=1000$ the cosine of the
+gradient with the stiffness ratio is −0.166 and 0.396.
+
+## Dimensionless learning from samples
+
+Yuan and Lozano-Durán (2025) choose dimensionless inputs
+$\Pi=\exp(a\cdot\theta)$, with $a$ in the null space of $D$, so that the mutual
+information between $\Pi$ and a chosen output is as large as possible. The core of the
+method was implemented here. The output is the bits a part holds. The designs are 200
+draws from the same box as (b). The mutual information is estimated with the
+nearest-neighbour estimator of the bench (`ksg_bits`, 4 neighbours). The search starts
+from 300 random exponent vectors and the coordinate axes and polishes the best three
+with the Nelder-Mead method. The authors' own estimator and optimiser were not used, so
+this is a test of the idea and not of their code.
+
+**One group.** The table compares the leading group of each method at $k_s=1000$. The
+first number is the absolute cosine with the leading active direction (b). The second is
+the share of the variance of the 200 sampled bits explained by a cubic polynomial in
+that one group.
+
+| method | rotor: cosine | rotor: variance | link: cosine | link: variance | spring: cosine | spring: variance |
+|---|---:|---:|---:|---:|---:|---:|
+| (a) gradient | 0.970 | 0.928 | 0.995 | 0.985 | 0.995 | 0.918 |
+| (b) active subspace | 1 | 0.953 | 1 | 0.988 | 1 | 0.921 |
+| (c) response Fisher | 0.317 | 0.104 | 0.356 | 0.148 | 0.416 | 0.256 |
+| (d) posterior | 0.950 | 0.897 | 0.972 | 0.909 | 0.926 | 0.822 |
+| dimensionless learning | 0.970 | 0.922 | 0.996 | 0.987 | 0.936 | 0.771 |
+
+For the rotor the search was repeated on three independent sets of 200 designs. The
+cosines with the active direction are 0.970, 0.965 and 0.989, the variances explained
+are 0.922, 0.906 and 0.970, and the cosines with the stiffness ratio are 0.72, 0.80 and
+0.69. The estimated mutual information at the optimum is 2.07, 1.95 and 2.58 bits. The
+group is found each time, and the spread between seeds (about 0.02 in cosine, 0.06 in
+variance explained) is the size of error to expect from 200 samples. The leading active
+direction itself has cosine 0.663 with the stiffness ratio.
+
+**Two groups.** With two leading eigenvectors, (b) explains 0.991 of the rotor's
+variance, 0.995 of the link's and 0.994 of the spring deflection's. Metric (d) gives
+0.991, 0.995 and 0.989. Metric (c) gives 0.319 for the rotor. This matches the active
+subspace, where two eigenvectors carry 99% of the trace for each part (shares 0.871 and
+0.125 for the rotor, 0.968 and 0.025 for the link, 0.769 and 0.226 for the spring
+deflection).
+
+The greedy two-group search by mutual information did not do as well (rotor, one seed).
+The estimate of mutual information did not rise when the second group was added (2.07
+then 2.05 bits), the variance explained rose from 0.922 to 0.957, short of the 0.991
+above, and the second group found has cosine 0.48 with the plane of the two leading
+active directions. The output here is a noise-free function of the design, so the true
+mutual information with a complete set of groups is unbounded, and a nearest-neighbour
+estimate on 200 points in three dimensions cannot rank candidates well. The two-group
+search as implemented here fails on this problem. More samples or the authors' estimator
+may change that; neither was tried.
+
+## Verdict
+
+| method | finds the governing groups here | what it needs |
+|---|---|---|
+| (a) gradient of the bits | yes, one group, at one design | a model and its derivatives, and a chosen output |
+| (b) active subspace | yes, with the count | a model, derivatives at several designs, and a chosen output |
+| dimensionless learning | one group yes, second group no (as implemented) | samples of designs and of a chosen output; no model |
+| thermal Fisher metric (earlier note) | no | a model of the record; no input, no output |
+| (c) response Fisher metric | no | a model of the record and the input channel |
+| (d) posterior metric | yes, in its two or three leading groups | a model of the record and the input channel; no chosen output |
+
+The earlier note asked whether an information-based metric that needs no chosen output
+exists on this leg, and answered no for the thermal record. With the force input present
+the answer depends on which law the Fisher metric is taken of. Taken of the record given
+the input, as in (c), the answer is still no: that metric ranks groups by how much they
+move the record, and the sampling group moves it most. Taken of the error left about the
+input, as in (d), the answer is yes. The only thing chosen is the input channel and its
+prior. The reason is that (d) is built from $M$, which already discards everything about
+the record that does not bear on the force.
+
+Metric (d) is a weaker guide than the gradient in one respect. Its leading eigenvector
+alone explains less variance than the gradient direction (0.897 against 0.928 for the
+rotor, 0.909 against 0.985 for the link, 0.822 against 0.918 for the spring deflection).
+The reason is that $Q$ also counts changes of $M$ that move bits from one force mode to
+another without changing their sum.
+
+## Limits
+
+- One body and one window. The counts and shares are for 341 samples and 17 force modes.
+- The active subspace uses 12 designs and the comparison uses 200. Both are small.
+- (b) and dimensionless learning were run at $k_s=1000$ only. The tables for (a), (c)
+  and (d) cover all three stiffnesses.
+- The noise-covariance term of the record's Fisher information given the input was not
+  recomputed here. It is the thermal metric of the earlier note.
+- The own-element invariance has a proof sketch in continuous time and fails by up to
+  0.7 bits per e-fold in the decade box. A bound on its error in terms of the sampling
+  time is missing.
+- The reading noise is held at $10^{-9}$ rad. It is a pure number, so it does not
+  disturb the dimensional analysis, and the lever-arm invariance holds to within
+  $5\times10^{-5}$ bits with it in place.

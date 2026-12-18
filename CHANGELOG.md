@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: which methods find the dimensionless groups that govern what a part
+  holds. An information-based metric that needs no chosen output is found
+  (`mibook.bench.groups`).
 - New research note: when information about an event arrives at each part, how long a
   snapshot keeps it, and how much any input can deliver over a finite time
   (`mibook.bench.transient`).

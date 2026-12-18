@@ -24,6 +24,14 @@ the rotor's bits, carries 0.6% of the metric. A method that starts from the outp
 the stiffness ratio. The Fisher method finds what the record identifies best, and that
 is a different thing.
 
+::: {.callout-warning appearance="minimal" icon="false"}
+**Correction, same day.** The rule that a part ignores the inertia or stiffness on its
+own coordinate holds near the nominal design and is not exact for the sampled record.
+Over a decade of designs it changes the bits by 0.07 to 0.72 per e-fold. See the
+[sequel](2026-12-18-groups-that-govern.qmd), which also finds a metric that does recover
+the governing groups.
+:::
+
 ## Setting
 
 The leg is the clamped SEA leg of the bench, with coordinates $q=(\theta_j,\theta_m)$:

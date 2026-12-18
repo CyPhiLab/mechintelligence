@@ -604,7 +604,11 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   rotor-side inertia, stiffness and damping by $c^2$ (proved). The rotor's gradient
   lies mostly along the stiffness ratio. The leading Hessian direction of the rotor and
   the link is not stable across series stiffnesses.
-- Next step: prove the own-coordinate rule; repeat on a second body.
+- Corrected (2026-12-18, note groups-that-govern): the own-coordinate rule is not exact
+  for the sampled record. It holds to 0.001 bits within half an e-fold of the nominal
+  design and fails by 0.07 to 0.72 bits per e-fold over a decade.
+- Next step: say when the own-coordinate rule is exact (continuous time, noiseless
+  reading); repeat on a second body.
 
 **T15. Dimensionless coordinates from information.** *Active.*
 
@@ -624,9 +628,21 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   for dimensionless learning (Yuan and Lozano-Durán 2025), finds the stiffness ratio.
   The Fisher metric finds what the record identifies best, which is a different thing
   from what governs a chosen output.
-- Next step: a metric built from the output's sensitivity (the gradient of T14) in
-  place of the record's Fisher information; the real estimator of Yuan and
-  Lozano-Durán; other window lengths and reading noises.
+- Done (2026-12-18, `mibook.bench.groups`, note 2026-12-18 groups-that-govern): four
+  metrics compared on the leg with ten log-quantities (the seven parameters, the noise
+  temperature, the time step and the input scale), which make the bits exactly free of
+  units. The gradient of the bits, the active subspace and a one-group search that
+  maximizes mutual information with sampled bits (after Yuan and Lozano-Durán 2025,
+  written from the published idea, not their code) agree on the leading group. The
+  Fisher metric of the record's response to the force does not find it. The Fisher
+  metric of the law of the error left about the force after the record is read does:
+  every direction it ignores is ignored by the bits (proved), its leading direction has
+  cosine 0.90 to 1.00 with the gradient, and it needs the input channel but no chosen
+  output. Governing groups near the nominal design: rotor 5, link 4, spring deflection
+  5, whole body 1, of the 7 that dimensional analysis allows.
+- Next step: run the authors' estimator when their paper is in the collection; the
+  two-group search failed with 200 samples; a second body; a proof of why the
+  posterior-error metric ranks the governing groups first.
 
 **T16. Robustness.** *Active.*
 
@@ -702,6 +718,12 @@ written up.
   spring 2.37, muscle fibre 2.13, linearized muscle 1.26. Walker at slope 0.009, spread
   0.001, 0.002, 0.003: gap 0.00, 0.44, 2.20 bits with 0, 0.4%, 4.6% fallen.
   `tests/test_bench_contact_study.py`; note 2026-12-18 contact-bodies.
+- **2026-12-18.** Groups that govern. Rotor at k_s = 1000, cosine with the leading
+  active direction and variance explained by one group: gradient 0.970, 0.928; response
+  Fisher metric 0.317, 0.104; posterior-error metric 0.950, 0.897; mutual-information
+  search 0.970, 0.922 (three seeds: 0.965 to 0.989). Whole body: one group,
+  sigma_a^2 dt / (sigma_T^2 b_c). `tests/test_bench_groups.py`; note 2026-12-18
+  groups-that-govern.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,

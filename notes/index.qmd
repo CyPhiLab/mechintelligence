@@ -15,6 +15,7 @@ found, what checks it, and where it now lives in the chapters, if anywhere.
 | 2026-12-18 | [When does information arrive at a part, and how long does it stay?](2026-12-18-arrival.qmd) | exploratory | not yet |
 | 2026-12-18 | [Moving to learn the ground](2026-12-18-moving-to-learn.qmd) | exploratory | not yet |
 | 2026-12-18 | [Contact bodies: the hopper and the walker](2026-12-18-contact-bodies.qmd) | exploratory | not yet |
+| 2026-12-18 | [Finding the groups that govern what a part holds](2026-12-18-groups-that-govern.qmd) | exploratory | not yet |
 | 2026-12-14 | [The cost of not knowing the ground](2026-12-14-robustness.qmd) | exploratory | not yet |
 | 2026-12-14 | [How many bits must a controller receive?](2026-12-14-relevance.qmd) | exploratory | not yet |
 | 2026-12-14 | [Any input, any port](2026-12-14-ports.qmd) | exploratory | not yet |
