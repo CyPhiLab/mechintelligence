@@ -1,0 +1,323 @@
+# 2026-12-18: Do the three records still sort the measures beyond the linear tier? {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T13 · **Checked by:** `tests/test_bench_records_study.py`
+:::
+
+**Question.** On linear bodies, the measures of what a part holds about an input fall into
+three groups according to the record they read: a window of readings, one instant, or one
+time step ([all-approaches note](2026-12-18-all-approaches.qmd)). The
+[map note](2026-12-18-map.qmd) left open whether these groups survive on the nonlinear
+benchmarks. When a body is pushed outside its linear range, does the record still decide
+how a measure ranks the parts, or does the kind of reader (linear or general) take over?
+
+**Short answer.**
+
+- Bistable lattice, inside the linear range. All six measures match the exact values for
+  the chain linearized about its well to within 0.025 bits. The window and one-step
+  measures rank the nodes as the linear theory does. Late after the pulse the instant
+  measure is nearly the same at every node, so its ranking cannot be resolved.
+- Bistable lattice, driven hard. A linear reader understates (it reports between a fifth and a third
+  of the general window estimate late after the pulse) and it does not reorder: rank
+  correlations between the general and the linear reader of the same record are 0.92 or
+  more for the window and the step. Measures that read different records part early
+  (window against one step: $0.34\pm0.02$) and agree late (0.96 or more).
+- Hopper, small ground steps. All measures of one record rank the six sensors alike
+  (0.95 or more), and different records agree moderately (0.74 to 0.94).
+- Hopper, ground steps of 4 cm. The linear reader of the window ranks the sensors in an
+  order unrelated to the general reader's ($-0.03\pm0.04$). The one-step measure reverses
+  against the window and the instant ($-0.57\pm0.01$).
+- Verdict. On the lattice the record is still what separates the measures, and the reader
+  changes sizes only. On the hopper both matter: outside the linear range the reader
+  reorders the window measure as much as a change of record does.
+
+## Setting
+
+**The three records.** Let $W$ be an input from the environment and $x(t)$ the reading of
+one part at time $t$. A *window* record is $x$ at several times. An *instant* record is
+$x$ at one time. A *one-step* record asks what the next reading adds once the present
+one is known. Each is measured by a general reader and by a linear reader, which gives
+six numbers per part.
+
+| name | record | reader | definition |
+|:--|:--|:--|:--|
+| window, general | $x(t), x(t+\ell), x(t+2\ell)$ | any | $I(W;\text{record})$, nearest-neighbour estimate |
+| window, linear | same | linear | bits of the best linear estimate of $W$ |
+| instant, general | $x(t)$ | any | $I(W;x(t))$, nearest-neighbour estimate |
+| instant, $R^2$ | $x(t)$ | linear | squared correlation of $W$ with its best linear estimate |
+| one step, general | $x(t+s)$ given $x(t)$ | any | $I(W;x(t+s)\mid x(t))$, conditional nearest-neighbour estimate |
+| one step, linear | same | linear | linear bits of $(x(t),x(t+s))$ minus linear bits of $x(t)$ |
+
+The mutual information $I(W;X)$, in bits, is how much the record $X$ reduces the
+uncertainty about $W$. The nearest-neighbour estimates (`ksg_bits`, `ksg_cmi_bits`) and
+the linear estimate (`lmmse_bits`) are those of the
+[beyond-linear note](2026-12-18-beyond-linear.qmd). The instant $R^2$ is the linear memory
+capacity of that one reading. The one-step measures are the analogue of the one-step
+transfer entropy from the input to the part given the part's last reading. The linear
+version uses the chain rule $I(W;x'\mid x)=I(W;x,x')-I(W;x)$ on the linear estimate,
+which is exact for jointly Gaussian readings.
+
+**Bodies and items.** A ranking needs a set of items.
+
+- *Bistable lattice.* The chain of Nadkarni, Daraio and Kochmann (2014) with the settings
+  of the beyond-linear note: 8 masses, two wells at $u=0$ and $u=2$ with a barrier at
+  $u=1$, and a half-sine force pulse on node 1 that lasts 4 time units with peak
+  $W\sim N(0,A^2)$. The items are the 8 nodes. Each reading is a node's displacement
+  with Gaussian noise of standard deviation 0.1. The window spacing is $\ell=1$ and the
+  step is $s=0.5$. Two levels are used: $A=0.2$, where no run crosses a barrier, and
+  $A=3$. Two reading times are used: $t=2$, the peak of the pulse, when the push has not
+  yet reached the far end, and $t=6$, after the pulse has ended.
+- *Hopper.* The hopper of Haeufle and colleagues (2010) with the three leg models of the
+  [contact-bodies note](2026-12-18-contact-bodies.qmd): muscle fibre, linearized muscle
+  and passive spring. The input $W$ is the height of the ground, $N(0,A^2)$ with $A=0.5$
+  cm or 4 cm. The earlier note found that the linear estimate starts to miss at about 1
+  cm. The items are six sensors: the leg length (read noise 2 mm) and the velocity of
+  the mass (read noise 0.02 m/s) on each leg model. Times are counted from the apex. On
+  flat ground the leg lands at 0.12 s. The reading time is $t=0.20$ s, with $\ell=0.05$ s
+  and $s=0.01$ s.
+
+**Rank correlation.** Two measures are compared by the Spearman correlation of their
+values across the items: $+1$ for the same order, $-1$ for the reverse order. Each table
+entry is the mean, over 6 independent batches of 2000 runs, of the correlation computed
+inside each batch, with the standard error of that mean. The number in brackets is the
+correlation between the two measures after each has been averaged over the batches. Noise
+in the estimates pulls the first number toward zero, so the second is usually larger.
+With 8 or 6 items the correlation moves in coarse steps.
+
+**Errors and bias.** The largest standard error of any measure value is 0.022 on the
+lattice and 0.036 on the hopper. The nearest-neighbour estimate is biased downward. The
+beyond-linear note measured the bias on Gaussian data with 2000 samples: within 0.06
+bits in 4 joint dimensions at 2.4 bits, and larger above 4 bits. The window measure has
+4 joint dimensions. Its values up to about 3 bits are reliable to a tenth of a bit. Its
+values on the hopper at 4 cm (4.3 to 5.5 bits) are understated by an unknown amount that
+is probably several tenths of a bit.
+
+Code: `mibook.bench.records_study`.
+
+## The lattice inside its linear range
+
+For small displacements the lattice is a linear chain with an on-site spring. The six
+measures can then be computed exactly from the Gaussian law of the readings
+(`lattice_exact`), with no sampling. At $A=0.2$ every simulated value is within 0.025
+bits of the exact one, at both reading times. The table gives the simulated means for
+four nodes and, in the last column, the largest standard error over all 8 nodes.
+
+| time | measure | node 1 | node 3 | node 5 | node 8 | largest s.e. |
+|---:|:--|---:|---:|---:|---:|---:|
+| 2 | window, general | 0.50 | 0.27 | 0.15 | 0.10 | 0.015 |
+| 2 | window, linear | 0.51 | 0.27 | 0.15 | 0.10 | 0.009 |
+| 2 | instant, general | 0.20 | 0.06 | $-0.01$ | 0.00 | 0.010 |
+| 2 | instant, $R^2$ | 0.24 | 0.07 | 0.00 | 0.00 | 0.006 |
+| 2 | one step, general | 0.23 | 0.11 | 0.04 | 0.00 | 0.013 |
+| 2 | one step, linear | 0.22 | 0.11 | 0.03 | 0.00 | 0.005 |
+| 6 | window, general | 0.09 | 0.11 | 0.16 | 0.27 | 0.012 |
+| 6 | window, linear | 0.08 | 0.10 | 0.16 | 0.27 | 0.009 |
+| 6 | instant, general | 0.05 | 0.06 | 0.06 | 0.05 | 0.013 |
+| 6 | instant, $R^2$ | 0.07 | 0.08 | 0.08 | 0.07 | 0.005 |
+| 6 | one step, general | 0.01 | 0.05 | 0.08 | 0.17 | 0.014 |
+| 6 | one step, linear | 0.02 | 0.05 | 0.10 | 0.16 | 0.007 |
+
+At $t=2$ every record puts the nodes in the order of their distance from the push. The
+exact rank correlations between records are 0.98 to 1.00. The simulated ones are lower
+(0.77 to 0.98 in the table of the next section) because nodes 6 to 8 hold nothing yet at
+one instant and their order is set by sampling noise.
+
+At $t=6$ the pulse is over and the push has travelled to the free end. The window and
+one-step measures now rise toward the far end (exact window: 0.075 bits at node 1 and
+0.261 at node 8), and they rank the nodes alike (exact correlation 1.00, simulated
+$0.82\pm0.01$). The instant measure is almost flat: its exact value lies between 0.050
+and 0.066 bits at every node. That range is about the size of one standard error, so the
+simulation cannot rank the nodes by it. The exact correlation between instant and window
+is 0.29, and the simulated one is $0.24\pm0.18$.
+
+So inside the linear range the measures rank as the linear theory says, and the linear
+theory itself has the instant record part from the other two at the late time.
+
+## The lattice driven hard
+
+At $A=3$ some node is beyond its barrier at the last reading in 26% of runs for the
+early window and 36% for the late one.
+
+| time | measure | node 1 | node 3 | node 5 | node 8 | largest s.e. |
+|---:|:--|---:|---:|---:|---:|---:|
+| 2 | window, general | 3.93 | 3.38 | 2.75 | 2.27 | 0.012 |
+| 2 | window, linear | 3.00 | 2.38 | 1.91 | 1.70 | 0.014 |
+| 2 | instant, general | 3.13 | 2.05 | 0.46 | 0.00 | 0.016 |
+| 2 | instant, $R^2$ | 0.98 | 0.94 | 0.47 | 0.00 | 0.005 |
+| 2 | one step, general | 0.67 | 0.86 | 1.21 | 0.03 | 0.016 |
+| 2 | one step, linear | 0.10 | 0.49 | 1.19 | 0.03 | 0.013 |
+| 6 | window, general | 3.05 | 3.29 | 3.64 | 3.88 | 0.014 |
+| 6 | window, linear | 0.64 | 0.65 | 0.83 | 1.27 | 0.021 |
+| 6 | instant, general | 2.28 | 2.33 | 2.49 | 2.59 | 0.013 |
+| 6 | instant, $R^2$ | 0.16 | 0.19 | 0.19 | 0.20 | 0.006 |
+| 6 | one step, general | 0.35 | 0.58 | 0.88 | 1.20 | 0.013 |
+| 6 | one step, linear | 0.12 | 0.14 | 0.50 | 0.82 | 0.018 |
+
+The rank correlations for all four cases:
+
+| measure | against | $A=0.2$, $t=2$ | $A=0.2$, $t=6$ | $A=3$, $t=2$ | $A=3$, $t=6$ |
+|:--|:--|---:|---:|---:|---:|
+| *same record* | | | | | |
+| window, general | window, linear | $0.94\pm0.02$ (0.98) | $0.95\pm0.01$ (0.98) | $0.98\pm0.00$ (0.98) | $0.97\pm0.01$ (0.98) |
+| instant, general | instant, $R^2$ | $0.79\pm0.03$ (0.83) | $0.34\pm0.12$ (0.57) | $0.99\pm0.01$ (1.00) | $0.74\pm0.12$ (0.98) |
+| one step, general | one step, linear | $0.94\pm0.02$ (0.98) | $0.91\pm0.01$ (0.98) | $0.92\pm0.02$ (0.95) | $0.97\pm0.00$ (0.98) |
+| *different records, general reader* | | | | | |
+| window | instant | $0.77\pm0.03$ (0.83) | $0.24\pm0.18$ (0.60) | $0.99\pm0.01$ (1.00) | $0.96\pm0.01$ (1.00) |
+| window | one step | $0.89\pm0.03$ (0.98) | $0.82\pm0.01$ (0.93) | $0.34\pm0.02$ (0.31) | $0.99\pm0.01$ (1.00) |
+| instant | one step | $0.78\pm0.05$ (0.86) | $0.12\pm0.24$ (0.50) | $0.33\pm0.02$ (0.31) | $0.96\pm0.01$ (1.00) |
+| *different records, linear reader* | | | | | |
+| window | instant | $0.96\pm0.02$ (0.98) | $0.12\pm0.15$ (0.02) | $0.98\pm0.00$ (0.98) | $0.73\pm0.14$ (0.95) |
+| window | one step | $0.96\pm0.01$ (0.98) | $0.96\pm0.02$ (1.00) | $0.01\pm0.02$ (0.05) | $0.93\pm0.01$ (0.93) |
+| instant | one step | $0.98\pm0.01$ (1.00) | $0.15\pm0.14$ (0.02) | $0.06\pm0.03$ (0.10) | $0.75\pm0.12$ (0.95) |
+| *linear chain at the same level (exact)* | | | | | |
+| window | instant | 0.98 | 0.29 | 0.98 | 0.29 |
+| window | one step | 0.98 | 1.00 | 0.29 | 1.00 |
+| instant | one step | 1.00 | 0.29 | 0.31 | 0.29 |
+
+**Same record, two readers.** The linear reader understates at the hard level. At $t=6$
+it reports between a fifth and a third of the general window estimate, node by node. It does not
+reorder. For the window the correlation between the two readers is 0.94 to 0.98 in all
+four cases, and for the step 0.91 to 0.97. For the instant it is $0.99\pm0.01$ early. Late
+it is $0.74\pm0.12$ per batch and 0.98 between the means: $R^2$ lies between 0.16 and
+0.20 at every node, a range a few times its standard error, so single batches order the
+nodes poorly and the averages agree.
+
+**Different records.** Early at the hard level the one-step measure parts from the other
+two: $0.34\pm0.02$ against the window, for the general reader. The reason is visible in
+the table. Node 1 already holds 3.13 bits at the instant, so the next reading adds only
+0.67. Node 5 holds 0.46 bits at the instant, the push is arriving there, and the next
+reading adds 1.21. This parting is an effect of the input level and needs no
+nonlinearity: a linear chain driven at $A=3$ gives the same picture (exact step values
+0.67, 1.18 and 0.03 at nodes 1, 5 and 8, exact correlation 0.29).
+
+Late at the hard level the three general measures agree (0.96 to 0.99). All three rise
+toward the far end. Here the nonlinearity does change a ranking. In a linear chain at
+this level the instant measure would be nearly flat with a slight hump in the middle
+(2.06, 2.25 and 2.07 bits at nodes 1, 5 and 8), and its correlation with the window would
+be 0.29. The general instant estimate correlates with that linear prediction at only
+$0.27\pm0.01$. In the bistable chain the far nodes hold more at one instant than the near
+ones (2.59 against 2.28 bits), so the instant record joins the other two.
+
+**Verdict for the lattice.** The record is still what separates the measures. Agreement
+between records depends on the reading time and on the input level, in ways that the
+linear chain partly predicts. The reader changes the sizes and leaves the order of the
+nodes as it was.
+
+## The hopper
+
+The six items are, in order: muscle-fibre leg length and velocity, linearized-muscle leg
+length and velocity, spring leg length and velocity. At 0.5 cm no run has a leg in the
+air at a window reading. At 4 cm the leg is in the air at one of the readings in 12% of
+runs for the muscle fibre, 18% for the linearized muscle, and under 0.3% for the spring.
+
+| spread | measure | fibre, length | fibre, velocity | lin. muscle, length | lin. muscle, velocity | spring, length | spring, velocity | largest s.e. |
+|---:|:--|---:|---:|---:|---:|---:|---:|---:|
+| 0.5 cm | window, general | 2.32 | 3.06 | 2.08 | 2.58 | 1.55 | 2.38 | 0.013 |
+| 0.5 cm | window, linear | 2.38 | 3.16 | 2.13 | 2.66 | 1.57 | 2.45 | 0.012 |
+| 0.5 cm | instant, general | 0.34 | 2.92 | 0.04 | 2.32 | 0.31 | 2.00 | 0.011 |
+| 0.5 cm | instant, $R^2$ | 0.36 | 0.98 | 0.02 | 0.96 | 0.34 | 0.94 | 0.006 |
+| 0.5 cm | one step, general | 0.05 | 0.55 | 0.24 | 0.46 | 0.06 | 0.49 | 0.018 |
+| 0.5 cm | one step, linear | 0.00 | 0.55 | 0.23 | 0.48 | 0.05 | 0.50 | 0.010 |
+| 4 cm | window, general | 4.90 | 5.54 | 4.67 | 5.18 | 4.28 | 5.01 | 0.018 |
+| 4 cm | window, linear | 2.26 | 2.39 | 1.79 | 1.80 | 2.55 | 2.60 | 0.035 |
+| 4 cm | instant, general | 3.00 | 4.91 | 2.56 | 4.84 | 2.43 | 4.60 | 0.015 |
+| 4 cm | instant, $R^2$ | 0.01 | 0.90 | 0.15 | 0.90 | 0.24 | 0.97 | 0.017 |
+| 4 cm | one step, general | 1.06 | 0.62 | 0.98 | 0.63 | 0.81 | 0.49 | 0.014 |
+| 4 cm | one step, linear | 1.07 | 0.19 | 0.93 | 0.09 | 0.80 | 0.02 | 0.021 |
+
+At 0.5 cm the general window estimate is below the linear one by 0.02 to 0.10 bits. This
+is the downward bias of the nearest-neighbour estimate in 4 dimensions, since the linear
+estimate is a lower bound.
+
+| measure | against | 0.5 cm | 4 cm |
+|:--|:--|---:|---:|
+| *same record* | | | |
+| window, general | window, linear | $1.00\pm0.00$ (1.00) | $-0.03\pm0.04$ (0.03) |
+| instant, general | instant, $R^2$ | $0.98\pm0.01$ (1.00) | $0.58\pm0.01$ (0.60) |
+| one step, general | one step, linear | $0.95\pm0.02$ (1.00) | $0.95\pm0.03$ (0.94) |
+| *different records, general reader* | | | |
+| window | instant | $0.94\pm0.00$ (0.94) | $1.00\pm0.00$ (1.00) |
+| window | one step | $0.83\pm0.03$ (0.77) | $-0.57\pm0.01$ ($-0.60$) |
+| instant | one step | $0.74\pm0.01$ (0.71) | $-0.57\pm0.01$ ($-0.60$) |
+| *different records, linear reader* | | | |
+| window | instant | $0.90\pm0.02$ (0.94) | $0.52\pm0.02$ (0.60) |
+| window | one step | $0.79\pm0.01$ (0.77) | $-0.39\pm0.04$ ($-0.49$) |
+| instant | one step | $0.75\pm0.02$ (0.71) | $-0.95\pm0.01$ ($-0.94$) |
+
+**Inside the linear range.** At 0.5 cm the two readers of each record rank the sensors
+alike (0.95 to 1.00). Different records agree moderately (0.74 to 0.94). The velocity
+sensors lead on every record.
+
+**Outside it.** At 4 cm the linear reader of the window ranks the sensors in an order
+unrelated to the general reader's ($-0.03\pm0.04$). By the general estimate the spring
+leg's length sensor holds the least of the six (4.28 bits). By the linear estimate it
+holds the second most (2.55 bits), and the two sensors of the linearized muscle hold the
+least. The muscle legs leave the ground more often, and a reading taken in the air is a
+kink in the relation between ground height and leg length that a straight line cannot
+follow. The instant measure is reordered less ($0.58\pm0.01$): at 0.20 s the fibre leg's
+length is a folded function of the ground height, with $R^2=0.01$ beside 3.00 bits. The
+one-step measure keeps its order between readers ($0.95\pm0.03$).
+
+Between records, the one-step measure now reverses against the window and the instant
+($-0.57\pm0.01$ for the general reader, $-0.95\pm0.01$ between $R^2$ and the linear
+step). As on the lattice, a sensor that already holds much at the instant gains little
+from the next reading: the velocity sensors hold 4.6 to 4.9 bits at the instant and gain
+0.5 to 0.6, while the length sensors hold 2.4 to 3.0 and gain 0.8 to 1.1.
+
+**How far to trust this.** The general window values at 4 cm are in the range where the
+nearest-neighbour estimate is biased low by an unknown amount. The bias grows with the
+information, so it shrinks differences between sensors. It could swap neighbours in the
+general ranking, where the smallest difference is 0.11 bits. It cannot explain the
+spring leg's length sensor moving from last to second. Six items is a small family, and
+one swap changes a correlation by about 0.06.
+
+**Verdict for the hopper.** Both questions matter. Inside the linear range the record is
+the only thing that separates the measures. Outside it the reader reorders the window
+measure as strongly as a change of record does.
+
+## What this means for the map
+
+The three groups by record carry over to the two nonlinear bodies in one sense: a
+measure's record still has to be named before its ranking can be compared with another's.
+Two refinements follow.
+
+First, whether records agree is a property of the body, the reading time and the input
+level together. On the lattice the step parted from the window at the hard level because
+the near nodes were already full at the instant, and a linear chain at that level does
+the same. Agreement between records at one input level says little about another level.
+
+Second, the reader axis can reorder as well as rescale. The earlier notes found that
+the linear reader understates and keeps the order. That held on the lattice in all four
+cases here. It failed on the hopper at 4 cm for the window record. The difference
+between the two bodies is that the hopper's items leave their linear range to different
+degrees (the spring leg almost never lifts off, the muscle legs do in 12% and 18% of
+runs), while every node of the lattice is pushed over its barrier by the same travelling
+front.
+
+## Checks
+
+`tests/test_bench_records_study.py` (23 tests, about 20 s) pins:
+
+- the six measures on a Gaussian record with a closed form, and the rank table on a
+  made-up table with known correlations;
+- every value in the three tables of measure values, the standard errors quoted, and the
+  fractions of runs beyond the barrier or in the air;
+- the agreement of the lattice at $A=0.2$ with the exact linear values, and the exact
+  values and exact rank correlations quoted;
+- every entry of the two rank-correlation tables, both the per-batch mean with its
+  standard error and the correlation between means;
+- each statement of the short answer.
+
+## Open
+
+- The one-step record here is two noisy readings half a time unit (lattice) or 10 ms
+  (hopper) apart. Part of what the second reading adds is a second look through the
+  read noise, which is not transfer. A version with the read noise removed needs an
+  estimator that works at high information.
+- The hopper family has six items and the lattice eight. The rimless wheel and the
+  simplest walker were not included, and no family of designs (lattice coupling, leg
+  stiffness) was ranked.
+- One reading time was used on the hopper. The lattice shows that the time changes the
+  answer.
+- The window values on the hopper at 4 cm need an estimator with less bias above 4 bits
+  before the size of the reordering can be trusted to the digit.

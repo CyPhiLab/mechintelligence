@@ -119,8 +119,13 @@ This frame makes two predictions that can fail.
 
 - The second prediction is a conjecture. A proof would need the spectra of the one-step
   and window records of one part to be ordered together.
-- The frame is drawn from linear bodies. Whether the three groups survive on the
-  nonlinear benchmarks has not been tested; only the reader axis has.
+- The frame is drawn from linear bodies. A first test off the linear tier
+  ([note](2026-12-18-records-beyond-linear.qmd)) finds that on the bistable lattice the
+  record still separates the measures and a linear reader understates without
+  reordering. On the hopper at a large ground-height spread the linear reader reorders
+  the window measure completely (rank correlation $-0.03\pm0.04$ with the general
+  estimate) and the one-step measure reverses against the other two ($-0.57$). So off
+  the linear tier the reader can matter as much as the record.
 - Measures about the body's own next state need their own comparison table. A first
   check in the all-approaches note finds no fixed relation to the bits about an input:
   rank correlations of $+1$, $-0.89$ and $-1$ on three families.

@@ -4,6 +4,8 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: whether the record a measure reads still sorts the measures on the
+  bistable lattice and the hopper (`mibook.bench.records_study`).
 - New research note: the cost of not knowing the ground when its stiffness and damping are
   both unknown, for two tasks, with the link to what the body holds about a disturbance
   (`mibook.bench.robust2`).

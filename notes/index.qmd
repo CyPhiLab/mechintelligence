@@ -18,6 +18,7 @@ found, what checks it, and where it now lives in the chapters, if anywhere.
 | 2026-12-18 | [Finding the groups that govern what a part holds](2026-12-18-groups-that-govern.qmd) | exploratory | not yet |
 | 2026-12-18 | [A published mechanical memory as a benchmark: the beam counter](2026-12-18-hysteron-memory.qmd) | exploratory | not yet |
 | 2026-12-18 | [Two unknowns and a task that feels the ground](2026-12-18-two-unknowns.qmd) | exploratory | not yet |
+| 2026-12-18 | [Do the three records still sort the measures beyond the linear tier?](2026-12-18-records-beyond-linear.qmd) | exploratory | not yet |
 | 2026-12-14 | [The cost of not knowing the ground](2026-12-14-robustness.qmd) | exploratory | not yet |
 | 2026-12-14 | [How many bits must a controller receive?](2026-12-14-relevance.qmd) | exploratory | not yet |
 | 2026-12-14 | [Any input, any port](2026-12-14-ports.qmd) | exploratory | not yet |

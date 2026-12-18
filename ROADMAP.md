@@ -586,7 +586,10 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   measure computed so far on linear bodies. What is it about (an input, a property, the
   body's next state, a task)? Which record does it read (one step, one instant, a
   window, a rate)? Who reads it (any reader, a linear one, one with a limited rate, one
-  coordinate among others)? The note gives the reduction of thirteen approaches in one
+  coordinate among others)? Tested off the linear tier (note 2026-12-18
+  records-beyond-linear, `bench.records_study`): on the bistable lattice the record
+  still separates the measures; on the hopper at a 4 cm spread of ground height the
+  linear reader also reorders them. The note gives the reduction of thirteen approaches in one
   table and two predictions that can fail. To decide with the author: whether this
   frame replaces the seven draft axes of the landscape note in the opening chapter.
 - Next step: a same-spectrum counterexample for one-step transfer entropy; an effective
@@ -766,6 +769,12 @@ written up.
   1000. Open loop, rigid: curvature 2.26 at a quarter of the natural frequency, 22.7 at
   its peak (488.6 rad/s), 0.214 at twice. `tests/test_bench_robust2.py`; note
   2026-12-18 two-unknowns.
+- **2026-12-18.** Records beyond the linear tier. Rank correlations, mean over 6 batches.
+  Lattice, amplitude 3, early reading: window against one step 0.34 (the exact linear
+  chain gives 0.29); window, general against linear reader, 0.98. Hopper, spread 0.5 cm
+  and 4 cm: window, general against linear reader, 1.00 and -0.03; window against one
+  step 0.83 and -0.57. `tests/test_bench_records_study.py`; note 2026-12-18
+  records-beyond-linear.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,
