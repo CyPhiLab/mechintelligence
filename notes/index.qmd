@@ -5,6 +5,7 @@ found, what checks it, and where it now lives in the chapters, if anywhere.
 
 | Date | Note | Status | Now in |
 |:--|:--|:--|:--|
+| 2026-12-18 | [One map for the approaches](2026-12-18-map.qmd) | exploratory | not yet |
 | 2026-12-18 | [Every approach in one table](2026-12-18-all-approaches.qmd) | exploratory | not yet |
 | 2026-12-18 | [One spectrum, many measures](2026-12-18-one-spectrum.qmd) | exploratory | not yet |
 | 2026-12-18 | [Redundant, unique and synergistic information in a body](2026-12-18-decomposition.qmd) | exploratory | not yet |

@@ -1,0 +1,124 @@
+# 2026-12-18: One map for the approaches {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** the tests of the notes it cites; it adds no numbers of its own
+:::
+
+**Question.** The [landscape note](2026-11-25-landscape.qmd) drew seven draft axes for
+placing the approaches to mechanical intelligence and said the comparisons would test
+them. Thirteen approaches have now been computed on the same bodies. Which axes do the
+results support, and what does each approach reduce to?
+
+**Short answer.** On a linear body with Gaussian noise, three questions place every
+measure computed so far.
+
+1. *What is it about?* An environmental input, a property of the body or the
+   environment, the body's own next state, or a task.
+2. *Which record does it read?* One step, one instant, a window, or a steady rate.
+3. *Who reads it?* Any reader, a linear readout, a reader with a limited rate, or a
+   single coordinate among others.
+
+Measures that give the same three answers are the same function of the same numbers, and
+they rank bodies alike. Measures that differ in the first answer are unrelated or
+opposed. Measures that differ only in the second agree on some bodies and reverse on
+others. Off the linear tier the third answer starts to matter: a linear reader misses
+most of what a bistable lattice or a rolling wheel holds.
+
+## Each approach, reduced
+
+The setting is a part of a linear body with Gaussian noise that records an input over a
+window. After whitening, the record is a set of independent modes with signal-to-noise
+ratios $s_i$ ([one-spectrum note](2026-12-18-one-spectrum.qmd)). The table says what each
+approach's measure becomes there.
+
+| Approach | About | Record | Reader | Becomes |
+|:--|:--|:--|:--|:--|
+| The book: information held | input | window | any | $\tfrac12\sum\log_2(1+s_i)$ |
+| Reservoir computing: memory capacity | input | window, or one instant | linear | $\sum s_i/(1+s_i)$ of that record |
+| Estimation: least error, Cramér-Rao bound | input | window | any | $\sigma_a^2\sum 1/(1+s_i)$ |
+| Empowerment and channel capacity | input, best case | window | any | water-filling over $s_i/\sigma_a^2$ |
+| Geiger and Kubin: information loss | input | window, no noise | any | count of zero modes; the book's bits keep the finite term $\tfrac12\sum\log_2 s_i$ |
+| Tishby and colleagues: bottleneck | input | window | limited rate | a curve fixed by the $s_i$ |
+| Bounded rationality (Genewein and colleagues) | task | window | limited rate | a floor set by the body, plus reverse water-filling over task modes |
+| Sensorimotor transfer entropy; Sinha and Vaidya: transfer by freezing | input | one step | any, knowing the part's past | one number; the two coincide |
+| Directed information | input | steady rate | any | equals the window information when nothing feeds back |
+| Williams and Beer; SURD; credit per coordinate | input | window | one coordinate among others | depends on how the coordinates sit across the modes, so the $s_i$ do not fix it |
+| Zahedi and Ay: morphological computation | body's next state | one step | any | closed forms in the one-step gains; under feedback the synergy of state and action is $\mathrm{MC}_A$ |
+| Lozano-Durán and Arranz: information leak | body's next state | one step | observer of some coordinates | a conditional mutual information between coordinates |
+| Fisher information; Fisher transfer entropy | property | window, or one step | any | needs the derivative of the record with respect to the property, which the $s_i$ do not contain |
+
+Sources for the rows: the notes on [information loss](2026-12-13-information-loss.qmd),
+[transfer by freezing](2026-12-13-information-transfer.qmd),
+[coordinate credit](2026-12-13-coordinate-credit.qmd),
+[Fisher transfer entropy](2026-12-13-fisher-transfer.qmd),
+[leak and SURD](2026-12-13-causality-leak-surd.qmd),
+[the bottleneck](2026-12-14-relevance.qmd),
+[decomposition](2026-12-18-decomposition.qmd),
+[the limited controller](2026-12-18-limited-controller.qmd) and
+[one spectrum](2026-12-18-one-spectrum.qmd), and the four proved links of the landscape
+note.
+
+## What the comparisons say about the axes
+
+**About what.** This axis separates the most. Fisher information about a property is
+weakly opposed to the bits about an input on the network and the vibrissa, and two parts
+with the same spectrum can have Fisher informations that differ sixteenfold
+([all-approaches note](2026-12-18-all-approaches.qmd), one-spectrum note). The same holds
+for the design question: the Fisher metric of a body's thermal record finds the groups
+of parameters that the record identifies best, and these are not the group that governs
+what the rotor holds about a force
+([design-directions note](2026-12-18-design-directions.qmd)).
+
+**Which record.** Among measures about an input, the record sorts them into three groups
+that hold on all six families of linear benchmarks: window, one instant, one step. Inside
+a group the measures are functions of one spectrum. If the spectrum of one part
+dominates that of another mode by mode, every such measure ranks the two the same way.
+Reversals inside a group happen only where spectra cross, and they are rare and small
+(one pair in 378 on the network for bits against memory capacity). Between groups the
+agreement depends on the body. On the legs and the foil every record gives one ranking.
+On the gull the one-step measures reverse, because unobserved states hide the newest
+gust from a reader who knows only one state's past.
+
+**Who reads.** On linear bodies a linear readout loses nothing, and the limit on the
+reader is its rate. A reader with a small rate ranks parts differently from a reader
+with no limit when the bits sit in many weak modes. Off the linear tier the kind of
+reader matters more than its rate. On the bistable lattice a linear readout reports
+about 1 bit where a general estimate reports 3.8, and on the rimless wheel 2.2 against
+4.8 ([beyond-linear note](2026-12-18-beyond-linear.qmd)). The order of parts did not
+change there, but their shares did.
+
+**Resolution.** The landscape note called this the sharpest axis. The comparisons
+qualify that. With the book's declared noise on every body, the noise-free answer of
+Geiger and Kubin is the book's answer minus a term common to all designs, and the two
+rank parts alike on all six families. Resolution decides whether a number is finite. It
+does not decide the ranking once it is fixed.
+
+**Direction and reference.** These two axes describe measures about the body's next
+state (morphological computation, leak) and were not tested against the input measures
+on common rankings, since they answer a different first question. The decomposition
+note links them from the other side: for a body under feedback, the synergy between
+state and action equals Zahedi and Ay's $\mathrm{MC}_A$ and does not depend on the
+feedback gain.
+
+## A simpler frame
+
+Replace the seven draft axes by the three questions above, with resolution as a setting
+that must be declared and held fixed in any comparison. The remaining draft axes become
+values of these: "time" is the record; "who reads it" is the reader; "direction of flow"
+and "reference" are covered by what the measure is about.
+
+This frame makes two predictions that can fail.
+
+- Any new measure about an input, read from a window by an unrestricted reader, will be
+  a function of the spectrum on linear bodies and will fall in the first group.
+- Two measures that read different records will agree on a family exactly when one
+  design parameter moves the body's response the same way at every time scale, as on
+  the legs and the foil.
+
+## Open
+
+- The second prediction is a conjecture. A proof would need the spectra of the one-step
+  and window records of one part to be ordered together.
+- The frame is drawn from linear bodies. Whether the three groups survive on the
+  nonlinear benchmarks has not been tested; only the reader axis has.
+- Measures about the body's own next state need their own comparison table.

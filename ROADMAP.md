@@ -549,9 +549,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   per coordinate are not. If one part's ratios dominate another's mode by mode, every
   measure of the first kind ranks them the same way, so such measures can disagree only
   where the lists cross (0 of 21 leg pairs, 120 of 378 network pairs).
-- Together with the six-family table (T12) this suggests two axes for the map: the
-  record a measure reads (one step, one instant, a window) and what it is about (an
-  input or a property).
+- The map, redrawn ([note](notes/2026-12-18-map.qmd)): three questions place every
+  measure computed so far on linear bodies. What is it about (an input, a property, the
+  body's next state, a task)? Which record does it read (one step, one instant, a
+  window, a rate)? Who reads it (any reader, a linear one, one with a limited rate, one
+  coordinate among others)? The note gives the reduction of thirteen approaches in one
+  table and two predictions that can fail. To decide with the author: whether this
+  frame replaces the seven draft axes of the landscape note in the opening chapter.
 - Next step: a same-spectrum counterexample for one-step transfer entropy; an effective
   noise correlation for window records, to link the family results to the closed form;
   `linear.window_fisher` returned negative values at a readout noise of 1e-9 and failed

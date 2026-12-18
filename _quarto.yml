@@ -37,6 +37,7 @@ book:
     - part: "Research log"
       chapters:
         - notes/index.qmd
+        - notes/2026-12-18-map.qmd
         - notes/2026-12-18-all-approaches.qmd
         - notes/2026-12-18-one-spectrum.qmd
         - notes/2026-12-18-decomposition.qmd
