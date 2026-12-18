@@ -1,0 +1,269 @@
+# 2026-12-18: When does information arrive at a part, and how long does it stay? {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T8 · **Checked by:** `tests/test_bench_transient.py`
+:::
+
+**Question.** The book's measures so far are totals over one fixed window or rates in
+steady state. Neither says when the bits reach a part. If something happens at the
+input port at one instant, when does each part of the body know about it, how long does
+a single reading of the part still show it, and how fast can a part take in bits when
+the input may be chosen freely?
+
+**Short answer.** Three curves answer the three questions, and all three are exact for
+linear bodies with Gaussian noise. The part's record up to time $T$ holds a number of
+bits that only grows and then levels off. On a chain of masses and springs the time to
+reach half of the final value grows linearly with distance, at 299 links per second
+against a mechanical wave speed of 316. A single reading of the part rises, peaks and
+then forgets: late in the decay its signal-to-noise ratio falls at twice the slowest
+damping rate of the modes the part can see, and this matched in every body we tried.
+The most bits an input can put into a record of $T$ samples is a straight line in $T$
+at long $T$. Its slope is the steady capacity rate and its intercept is negative, about
+half a bit to one bit on the legs. Two expectations turned out false: the static path
+law of thread T2 does not give the final bits about a one-sample event, and the
+low-frequency group delay does not give the arrival time.
+
+## Setting
+
+A body is a linear mechanism with thermal noise, sampled at a rate $f_s$, as in
+`bench/linear.py`. It starts in its stationary state. A *part* is a readout
+$y_k=Cx_k+v_k$ of the state $x_k$, with a small sensor noise $v_k$ (standard deviation
+$10^{-9}$, the value used in `compare.families()`).
+
+An *event* is a single input sample $u_0\sim N(0,q)$ at the input port at time 0, with
+no input afterwards. The part's *record* up to $T$ is the list $y_0,\dots,y_T$. A
+*snapshot* is one reading $y_t$.
+
+**Arrival curve.** $I(T)=I(u_0;\,y_0,\dots,y_T)$. Let $z_k$ be the record's response to a
+unit event after whitening, which means rescaling the record so that its noise is
+independent from sample to sample with unit variance. The Kalman filter of
+`linear.Filter` does this one sample at a time, so one pass gives every $T$:
+
+$$
+I(T)=\tfrac12\log_2\!\Big(1+q\sum_{k\le T}|z_k|^2\Big).
+$$
+
+The sum is the signal-to-noise ratio of the best estimate of $u_0$ from the record. It
+can only grow with $T$. The *arrival time* $t_{50}$ is the first time at which $I(T)$
+reaches half of its final value.
+
+**Snapshot curve.** $I(u_0;y_t)=\tfrac12\log_2(1+\mathrm{snr}_t)$ with
+$\mathrm{snr}_t=q\,h_t^2/N$ for a part with one coordinate. Here $h_t$ is the part's
+response at time $t$ to a unit event and $N$ is the stationary variance of the reading.
+
+**Capacity curve.** $C_T$ is the most bits that any input $u_0,\dots,u_{T-1}$ with
+average power $P$ per sample can put into the record $y_0,\dots,y_T$. Whitening turns
+the map from inputs to record into a matrix $Z_T$. The best input spreads its power over
+the eigenvalues $g_i$ of $Z_T^\top Z_T$ by *water-filling* [@cover2006elements, Ch. 9]:
+direction $i$ gets power $p_i=\max(\nu-1/g_i,0)$, with the level $\nu$ set so that the
+powers add up to $PT$. Then $C_T=\sum_i\tfrac12\log_2(1+p_ig_i)$.
+
+The legs and the chain use $f_s=4000$ Hz and $q=P=10^4$. The network uses $f_s=50$ Hz
+and $q=P=1$. The whisker uses $f_s=4000$ Hz and $q=10^{-12}$. These are the white-input
+settings of `compare.families()`.
+
+## Arrival on a chain
+
+The chain has 12 masses of 0.1 kg joined by springs of $10^4$ N/m, each with a damper of
+0.5 N s/m beside it. Node 0 takes the force and rests on the ground through a spring of
+$10^4$ N/m and a damper of 5 N s/m. The far end is free. A slow wave in this chain
+travels $\sqrt{k/m}=316$ links per second.
+
+| node | 0 | 1 | 3 | 5 | 7 | 9 | 11 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| final bits | 4.89 | 2.49 | 2.37 | 2.34 | 2.33 | 2.25 | 2.40 |
+| $t_{50}$ (ms) | 0.29 | 1.4 | 8.7 | 16.3 | 24.5 | 29.1 | 35.1 |
+
+**Arrival time grows linearly with distance (checked numerically).** A straight line
+fits $t_{50}$ against node number to within 2 ms over a range of 35 ms. Its slope gives
+a speed of 299 links per second, which is 94% of the wave speed. The time to reach 10%
+of the final value gives 344 links per second. So the bits travel with the mechanical
+wave. The speed depends a little on the fraction chosen, because the wave front spreads
+as it travels: short waves in a chain of masses move more slowly than long ones. It
+also depends on the size of the event. These numbers are for an event variance of
+$q=10^4$; a smaller event takes longer to rise above the noise at each node.
+
+**The record levels off long before the ringing stops (checked numerically).** Every
+node's record holds at least 99.8% of its final bits after 0.25 s. The chain keeps ringing for
+seconds (its slowest mode loses amplitude at 0.096 per second). Once the record has
+shown the wave pass, later samples are almost predictable from earlier ones and add
+nothing about the event.
+
+**Group delay does not predict the arrival time (false as a predictor).** The group
+delay of a transfer function is minus the slope of its phase against frequency. At 1 Hz,
+below the chain's first resonance, it is 0.51 ms at node 0, at node 5 and at node 11.
+At low frequency the chain moves as one piece, so this delay measures the contact
+damper over the contact spring ($b_c/k_c=0.5$ ms) and says nothing about distance.
+
+**The static path law and the final bits.** Thread T2 found that at zero frequency node
+$k$ holds a share $\rho_k(0)=b_c/(b_c+k_c^2\sum_{j<k}b_j/k_j^2)$ of what the contact node
+holds. For node 11 this is 0.476. We compared it with the ratio of the final
+signal-to-noise ratios of node 11 and node 0.
+
+- For a one-sample event the ratio is 0.031. The law does not apply (false). A
+  one-sample event spreads its energy over all frequencies up to half the sampling
+  rate, and the far node sees almost none of the high ones.
+- For a slow event, a smooth pulse 0.5 s wide with one random amplitude, the ratio is
+  0.4764 against the law's 0.4762 (checked numerically). With dampers four times
+  larger the two numbers are 0.1853 and 0.1852.
+
+So damping lowers the final value of a distant part by the static law only when the
+event is slow compared with the body's first mode. For a sharp event the loss is much
+larger. With the larger dampers the far node's final bits about the one-sample event
+fall from 2.40 to 1.83.
+
+## Persistence
+
+**One mode (proved).** Take a body with one mode, with natural frequency $\omega$ and
+damping ratio $\zeta<1$. Its response to an impulse is
+$h(t)\propto e^{-\zeta\omega t}\sin(\omega_dt)$ with
+$\omega_d=\omega\sqrt{1-\zeta^2}$. The stationary variance $N$ of the reading does not
+depend on time. So $\mathrm{snr}_t=q\,h(t)^2/N$ lies under the envelope
+$e^{-2\zeta\omega t}$ and touches it once every half period. When
+$\mathrm{snr}_t$ is small the bits are $\mathrm{snr}_t/(2\ln2)$, so the bits decay at the
+same rate $2\zeta\omega$. The rigid leg is this case: $\zeta\omega=75$ per second, and
+the fitted decay rate is 150.0 per second.
+
+**Many modes (checked numerically).** A mode is *visible* at a part when the event
+excites it and the part's coordinate moves in it. Late in the decay, the snapshot's
+signal-to-noise ratio falls at twice the slowest damping rate among the visible modes.
+The fit agrees with this on the chain (0.1919 per second), on every leg in the table
+below, on the network (0.055 per second, to 1%) and on the whisker (2.112 per second).
+
+**The record remembers, the snapshot forgets.** For the rotor of the SEA with
+$k_s=1000$ the record ends with 0.200 bits and keeps them. The best single reading
+holds 0.054 bits, 6.5 ms after the event, and half a second later it holds less than
+$10^{-10}$ bits. A snapshot is one entry of the record, so it can never hold more.
+
+**Link to memory capacity.** The linear memory capacity of a part adds up, over all
+delays, the squared correlation between the present reading and a past input sample
+when the input is a white sequence. For a part with one coordinate the sum of
+$\mathrm{snr}_t$ over all $t$ is a number $\lambda$, and the memory capacity is
+$\lambda/(1+\lambda)$. The test checks this against `linear.memory_capacity` on three
+leg parts.
+
+## Finite-horizon capacity
+
+**At long horizons $C_T$ is a straight line (checked numerically).** The slopes between
+$T=100$ and 200 and between 200 and 400 agree to one part in $10^4$ on the legs. The
+slope equals the steady capacity rate computed in the frequency domain, where the
+water-filling runs over the ratio of the squared transfer function to the noise
+spectrum. This rate is larger than the rate with a white input (`linear.di_rate`),
+because the best input moves its power to the frequencies the part sees well. For the
+soft SEA's rotor the white input gets 0.029 bits per sample and the best input 0.112.
+
+**The intercept is negative.** Write $C_T\approx rT+c_0$. The offset $c_0$ is what the
+finite window costs.
+
+| design, part | rate $r$ (bits per sample) | offset $c_0$ (bits) | offset from a known start |
+|---|---:|---:|---:|
+| rigid | 1.775 | $-0.80$ | 0.01 |
+| SEA 200, rotor | 0.112 | $-0.54$ | $-0.52$ |
+| SEA 1000, rotor | 0.222 | $-0.80$ | |
+| SEA $10^4$, rotor | 0.424 | $-1.23$ | $-0.35$ |
+| SEA 200, link | 1.745 | $-0.82$ | |
+| SEA $10^4$, link | 1.558 | $-1.08$ | |
+
+The last column repeats the computation with the body starting from a known state of
+rest instead of its stationary state. The difference separates two costs.
+
+- *The start.* A body that starts in an unknown thermal state hides the first inputs
+  behind that state. On the rigid leg this is the whole offset: from a known start the
+  offset is 0.01 bits.
+- *The end.* Inputs near the end of the window have not yet reached the part when the
+  record stops. A part that the input reaches at once pays nothing here (the rigid leg).
+  The rotor behind a soft spring pays 0.52 bits, and from a known start that is all it
+  pays. The stiff SEA's rotor pays less at the end (0.35 bits) and more at the start
+  (0.88 bits).
+
+We do not have a formula for either cost. What the numbers show is that the end cost
+is larger where the arrival time of the part is longer, and the start cost is larger
+where the part holds more about the body's own state.
+
+## Summary table
+
+Final bits are about the one-sample event. Peak time is when the snapshot is best. Hold
+time is the last time at which a snapshot still holds half of its peak. Decay rate is
+the late decay of the snapshot's signal-to-noise ratio.
+
+**Legs** (times in ms).
+
+| design, part | final bits | $t_{50}$ | peak | hold | decay rate (1/s) | capacity rate | offset |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| rigid | 1.62 | 0.36 | 3.0 | 4.75 | 150 | 1.775 | $-0.80$ |
+| SEA 200, rotor | 0.040 | 2.23 | 8.0 | 13.75 | 27.4 | 0.112 | $-0.54$ |
+| SEA 200, link | 1.59 | 0.35 | 2.5 | 4.0 | 27.4 | 1.745 | $-0.82$ |
+| SEA 1000, rotor | 0.200 | 2.26 | 6.5 | 14.75 | 55.2 | 0.222 | $-0.80$ |
+| SEA 1000, link | 1.55 | 0.35 | 2.5 | 4.0 | 55.2 | | |
+| SEA $10^4$, rotor | 0.549 | 1.39 | 3.75 | 4.75 | 132 | 0.424 | $-1.23$ |
+| SEA $10^4$, link | 1.40 | 0.35 | 2.25 | 10.25 | 132 | 1.558 | $-1.08$ |
+
+The link takes the force directly, so its arrival time is 0.35 ms whatever the spring.
+The rotor behind the spring gets the event about 2 ms later with the two softer springs
+and 1.4 ms later with the stiff one. The rotor and the link of one leg share the same
+late decay rate, because they see the same slowest mode.
+
+**Network** (Hauser, Ijspeert, Füchslin, Pfeifer and Maass, 2011, linearized; times in
+s). The force acts on six nodes. Distance counts springs from the nearest of them; it was counted by hand from the
+network's stiffness matrix and is not pinned by a test.
+
+| node | distance | final bits | $t_{50}$ | peak | hold | capacity rate | offset |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 0 | 0.895 | 0.024 | 0.12 | 0.20 | 1.060 | $-0.53$ |
+| 0 | 0 | 0.083 | 0.024 | 1.10 | 1.76 | 0.173 | $-0.40$ |
+| 3 | 1 | 0.128 | 0.046 | 0.16 | 0.22 | 0.218 | $-0.68$ |
+| 16 | 3 | 0.0066 | 0.141 | 0.34 | 0.50 | 0.046 | $-0.30$ |
+
+**Whisker** (Quist and Hartmann, 2012; times in ms). The capacity offset is left out:
+at 400 samples the whisker's capacity curve has not yet become a straight line.
+
+| coordinate | final bits | $t_{50}$ | peak | hold | decay rate (1/s) |
+|---|---:|---:|---:|---:|---:|
+| 0 (base angle) | 0.525 | 3.43 | 11.25 | 55.5 | 2.112 |
+| 11 | 0.737 | 0.80 | 12.0 | 213 | 2.112 |
+| 23 (near the tip) | 0.694 | 2.32 | 4.75 | 129 | 2.112 |
+
+**Do arrival time and final bits rank parts the same way?** Often, and not always.
+
+- They agree on the legs (the link is first and holds most) and for nodes 2 and 3 of
+  the network.
+- They disagree for nodes 0 and 3: node 0 gets the event sooner (0.024 s against
+  0.046 s) and ends with fewer bits (0.083 against 0.128).
+- Graph distance is not a safe guide either. Node 16 is three springs from the input and
+  node 1 is two. Node 16 gets the event sooner (0.141 s against 0.207 s) and holds more
+  (0.0066 bits against 0.0041).
+
+## What this means
+
+Arrival, persistence and capacity are three different properties of a part. Arrival
+follows the mechanical wave. Persistence of a single reading follows the damping of
+the slowest visible mode. The steady capacity rate follows the spectrum, and the
+finite window takes about a bit off it. A part can be early and poor, or late and
+well informed, so a controller that must act quickly and one that can wait may prefer
+different parts of the same body.
+
+## Checks
+
+`tests/test_bench_transient.py` pins:
+
+- the arrival curve against a direct computation from the stacked covariance of a short
+  record, and that it never decreases;
+- the chain's arrival times, their linear fit and the two fitted speeds;
+- the group delay at three nodes;
+- the final-value ratio against the static law, for a one-sample event and a slow one,
+  at two damper sizes;
+- the one-mode decay rate and the late decay rate on the chain, the legs, the network
+  and the whisker;
+- the sum of snapshot signal-to-noise ratios against `linear.memory_capacity`;
+- the capacity at one step against `linear.empowerment`, that the capacity beats a
+  white input and 50 random input laws of the same power, its slope against the
+  frequency-domain rate, and the offsets;
+- every row of the summary tables and the three ranking examples.
+
+## Open
+
+- A formula for the two parts of the capacity offset in terms of the body's matrices.
+- The arrival time of a slow event, where the wave picture no longer applies.
+- The whisker's capacity offset at horizons long enough for its slow modes.
+- A proof of the late decay rate for many modes. The argument for one mode extends when
+  the slowest visible mode is alone at its rate; repeated or nearly equal rates need care.

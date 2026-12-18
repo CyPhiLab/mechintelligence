@@ -1,0 +1,305 @@
+# 2026-12-18: Moving to learn the ground {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T17, T16 · **Checked by:** `tests/test_bench_probing.py`
+:::
+
+**Question.** A leg that stands still learns the ground's stiffness from its own thermal
+motion. If its motor may also push, with a limited effort, what push teaches it the most,
+when does pushing beat standing, and what does pushing cost a task that wants the foot
+held still?
+
+**Short answer.** The information is $F(u)=F_0+u^\top Mu$: a part $F_0$ from standing plus
+a quadratic form in the motor's torque sequence $u$. The best push is the leading
+eigenvector of $M$. On every leg it is a sinusoid at the frequency where the motor's
+effect on the record changes most with the ground, relative to the thermal noise. For
+the rigid leg and the stiff series elastic actuators (SEAs) that frequency is the
+resonance of the leg on its ground, near 77 Hz. For the soft SEAs it is the lower
+resonance (13 to 47 Hz), in which the ground spring hardly stretches, so the rule "push
+at the mode that stretches the ground most" is false there. Pushing matches standing
+once the push stores about 2 thermal energies in a stiff leg and 10 to 200 in a soft SEA.
+On the hold-still task the information is bought with foot motion at a nearly fixed
+price, and probing pays for itself only if the result is then used for longer than 32 s
+to 24 min, depending on the design.
+
+## Setting
+
+The legs are those of the robustness note ([2026-12-14](2026-12-14-robustness.qmd)): the
+rigid leg, and SEAs with spring stiffness $k_s$ from 70 to $10^5$, standing on a ground of
+stiffness $k_c$. The unknown is $\theta=\log k_c$. The motor applies a torque at the rotor.
+The record is sampled at 4000 Hz over a window of 85 ms (341 samples) or 340 ms, and the
+torque is held constant over each sample, so the input is a vector $u$ with one entry per
+sample. The *budget* is $\sum_k u_k^2\le E$.
+
+The input is known, so it shifts the mean of the record and leaves its scatter alone. The
+record $y$ of a part (the rotor, the link, or both, called the whole body) is Gaussian,
+
+$$
+y\sim\mathcal N\big(G(\theta)\,u,\ \Sigma(\theta)\big),
+$$
+
+where $G(\theta)$ is the *forced response* (column $j$ is the record after a unit torque at
+sample $j$, starting from rest) and $\Sigma(\theta)$ is the covariance of the thermal motion
+plus a reading noise of variance $\varepsilon^2$. The *Fisher information* about $\theta$
+measures how sharply the law of the record changes with $\theta$; its inverse bounds the
+variance of any unbiased estimate. For a Gaussian whose mean and covariance both depend on
+$\theta$ it is
+
+$$
+F(u)=\underbrace{\tfrac12\operatorname{tr}\big[(\Sigma^{-1}\Sigma')^2\big]}_{F_0}
++\,u^\top\underbrace{G'^\top\Sigma^{-1}G'}_{M}\,u ,
+$$
+
+with a prime for the derivative in $\theta$. This is exact (the standard formula, and $G u$
+is linear in $u$). $M$ is symmetric and positive semidefinite. So under the budget the best
+input is $\sqrt E$ times the leading eigenvector of $M$, and it adds $E\lambda_{\max}(M)$.
+
+The reading noise is $\varepsilon=10^{-6}$, which is 1% of the foot's thermal standard
+deviation. At the book's usual $10^{-9}$ the fast routine `linear.window_fisher` returns a
+small negative $F_0$ for the rotor of the softest SEA, so this note does not use that value.
+$G'$ comes from central differences in $\theta$ and the whitening by $\Sigma^{-1/2}$ from the
+Kalman filter of the thermal motion.
+
+**Checks of the formula.** $F_0+u^\top Mu$ agrees to 0.2% with a brute-force value from the
+stacked covariance and mean, for the best probe, a random input and no input (rigid leg,
+whole body; SEA with $k_s=1000$, rotor). On a 10 ms window, a direct numerical maximization
+over the sphere $\sum u^2=E$ reaches the eigenvalue answer to 0.01%.
+
+## What the best probe looks like
+
+Call the *ground mode* the undamped mode that holds the largest share of its strain energy
+in the ground spring. The table gives the dominant frequency of the best probe (largest
+peak of its Fourier transform) for the whole body at 85 ms. The resolution of an 85 ms
+window is about 12 Hz.
+
+| design | modes (Hz) | ground mode (Hz), share | best probe (Hz) | peak of $g$ (Hz) |
+|---|---|---:|---:|---:|
+| rigid | 79.6 | 79.6, 1.00 | 77.0 | 77.8 |
+| SEA, $k_s=70$ | 13.3, 92.2 | 92.2, 0.99 | 10.3 | 13.1 |
+| SEA, $k_s=200$ | 22.3, 92.9 | 92.9, 0.98 | 22.0 | 22.1 |
+| SEA, $k_s=1000$ | 47.2, 97.9 | 97.9, 0.84 | 46.9 | 47.0 |
+| SEA, $k_s=3000$ | 67.7, 118.3 | 67.7, 0.59 | 67.4 | 67.7 |
+| SEA, $k_s=10^4$ | 76.7, 190.6 | 76.7, 0.92 | 76.2 | 75.9 |
+| SEA, $k_s=10^5$ | 79.3, 583 | 79.3, 0.99 | 77.0 | 77.6 |
+
+The last column is the long-window prediction. For a sinusoidal input of unit power at
+angular frequency $\omega$, the information gained per unit time is proportional to
+
+$$
+g(\omega)=G'(\omega)^{*}\,S(\omega)^{-1}\,G'(\omega),
+$$
+
+where $G(\omega)$ is the transfer function from the motor to the part, $G'$ its derivative
+in $\theta$, and $S(\omega)$ the spectrum of the part's thermal motion. The best probe sits at
+the peak of $g$ within the window's resolution for every design (checked numerically; at
+340 ms the softest SEA's probe moves from 10.3 to 13.0 Hz).
+
+**The rigid leg (proved).** With one coordinate, $G=1/(k-m\omega^2+i\omega b)$, the thermal
+spectrum is $S=2\sigma_T^2b\,|G|^2$ and $G'=-k_cG^2$, so
+
+$$
+g(\omega)=\frac{k_c^2\,|G(\omega)|^2}{2\sigma_T^2\,b}.
+$$
+
+The gain follows the leg's own resonance curve. It peaks at $\omega_0\sqrt{1-2\zeta^2}$, where
+$\omega_0$ is the natural frequency and $\zeta$ the damping ratio: 77.8 Hz here, with
+$\zeta=0.15$.
+
+**When the rhythm rule holds.** "Match the environment's rhythm" holds when three things
+are true.
+
+1. *The motor can reach the ground mode.* For $k_s\le1000$ the ground mode is the link
+   bouncing on the ground at 92 to 98 Hz, and the soft spring passes little of the motor's
+   torque at that frequency. The best probe is at the lower mode, where the body swings on
+   the soft spring. For these designs the statement "the probe sits at the ground mode" is
+   false. For $k_s\ge3000$ and the rigid leg it is true.
+2. *The damping is light.* With the ground's damping multiplied by 3 ($\zeta=0.45$) the
+   rigid leg's probe moves down to 60.1 Hz, as the formula says ($79.6\sqrt{1-2\zeta^2}=61.4$).
+   Multiplied by 6 ($\zeta=0.90>1/\sqrt2$) the resonance peak is gone and the best probe has
+   its largest Fourier component at zero frequency: a steady push.
+3. *The window holds more than one period.* At 5 and 10 ms (0.4 and 0.8 periods of the
+   rigid leg) the best probe changes sign once, puts its effort early in the window so the
+   response has time to develop, and has no oscillation. At 20 ms (1.6 periods) its
+   dominant frequency is 71.0 Hz. The gain per unit budget $\lambda_{\max}$ rises with the
+   window: 0.184, 0.396, 0.882 and 2.017 at 5, 10, 20 and 85 ms.
+
+## Standing against pushing
+
+The *crossover budget* $E^*=F_0/\lambda_{\max}$ is the budget at which the best probe adds
+as much as standing gives. A sum of squared torques is hard to read, so the last column
+gives the peak mechanical energy that the probe of budget $E^*$ stores in the body, in
+units of $\sigma_T^2$. That unit is the mean thermal energy per coordinate, $10^{-4}$ J in
+the book's units. Whole body, 85 ms:
+
+| design | $F_0$ | $\lambda_{\max}$ | $E^*$ | stored energy $/\sigma_T^2$ |
+|---|---:|---:|---:|---:|
+| rigid | 71.1 | 2.02 | 35.3 | 1.73 |
+| SEA, $k_s=70$ | 71.1 | 0.874 | 81.4 | 194 |
+| SEA, $k_s=200$ | 71.1 | 1.67 | 42.6 | 67.5 |
+| SEA, $k_s=1000$ | 71.1 | 5.17 | 13.8 | 10.4 |
+| SEA, $k_s=3000$ | 71.1 | 6.69 | 10.6 | 3.22 |
+| SEA, $k_s=10^4$ | 71.1 | 3.26 | 21.8 | 2.00 |
+| SEA, $k_s=10^5$ | 71.1 | 2.12 | 33.6 | 1.75 |
+
+The whole body's $F_0$ is the same for every design, as earlier notes found. A stiff leg
+needs to be shaken only about as hard as heat already shakes it: 1.7 to 3.2 thermal
+energies. A soft SEA must store 10 to 194 thermal energies, most of it in its own spring,
+before the ground feels the push. So the soft designs learn the ground passively at any
+modest effort, and the stiff ones gain from probing early.
+
+By part, at 85 ms:
+
+| design, part | $F_0$ | $\lambda_{\max}$ | $E^*$ | stored energy $/\sigma_T^2$ |
+|---|---:|---:|---:|---:|
+| $k_s=70$, rotor | 0.014 | 0.00165 | 8.5 | 20.3 |
+| $k_s=70$, link | 68.7 | 0.751 | 91.4 | 220 |
+| $k_s=1000$, rotor | 3.34 | 0.760 | 4.40 | 3.32 |
+| $k_s=1000$, link | 54.2 | 2.40 | 22.6 | 17.4 |
+| $k_s=10^4$, rotor | 48.1 | 3.04 | 15.8 | 1.48 |
+| $k_s=10^4$, link | 64.0 | 3.15 | 20.3 | 1.87 |
+
+A rotor behind a soft spring holds little from standing, so its crossover comes early.
+Both of its terms are small, though: with $k_s=70$ the rotor needs a budget near 600 to
+reach $F=1$.
+
+With the 340 ms window, $F_0$ grows fourfold (283.6) because standing information grows
+in proportion to time. $\lambda_{\max}$ grows much less: 2.33 for the rigid leg and 9.20
+for $k_s=1000$. A fixed budget spread over a longer window buys little more, since the
+leg forgets a push within a few damping times. The crossover in stored energy barely moves
+(1.92 and 11.9 thermal energies).
+
+## Learning against doing
+
+The task of the robustness note is to hold the foot still, with cost
+$w\,q_{\rm foot}^2+u^2$ per sample and $w=10^8$. A known input $u$ added to the thermal
+motion raises the expected cost over the window by exactly $u^\top(I+Q_f)u$, where
+$Q_f=w\,G_f^\top G_f$ and $G_f$ is the forced response of the foot. The thermal motion has
+zero mean, so there is no cross term. Both the task cost and the information are quadratic
+in $u$.
+
+**At a fixed budget.** For each weight $\lambda\ge0$, minimize the foot cost $u^\top Q_fu$
+minus $\lambda\,u^\top Mu$ over $\sum u^2=1$. The minimizer is the leading eigenvector of
+$\lambda M-Q_f$. Sweeping $\lambda$ over ten decades gives only two answers for the rigid
+leg and for $k_s=1000$: an input that leaves the foot still and learns nothing, or, past a
+threshold weight, the pure probe (within 5% of its gain, and closer as the weight grows).
+The weighted problem finds every point on the upper concave hull of the trade-off curve,
+and mixtures of the two ends reach the straight chord between them. So the hull is the
+chord, within 0.3% of the probe's gain (checked numerically). Along it, information
+costs foot motion at a fixed price:
+
+| design | foot cost of the unit probe | information gained | information per foot cost |
+|---|---:|---:|---:|
+| rigid | 9.68 | 2.02 | 0.208 |
+| SEA, $k_s=1000$ | 24.9 | 5.17 | 0.208 |
+
+This has a plain reading. The ground's stiffness shows only when the ground spring is
+stretched, and the foot is what stretches it. No input learns the ground quietly.
+
+**Without a separate budget.** The most information per unit of total task cost is the
+leading generalized eigenvalue $\mu=\max_u u^\top Mu\,/\,u^\top(I+Q_f)u$, and the trade-off
+is the line $F=F_0+\mu c$ for task cost $c$ (proved: both forms are quadratic). The pure
+probe is within 1% of this ratio for both designs.
+
+**Does probing pay for itself?** The robustness note found that a controller tuned on an
+estimate of the ground pays an expected regret of about $\tfrac12H/F$ per second, with $H$
+the curvature of the regret. Suppose the leg probes during the window and then holds the
+foot for a time $T_{\rm use}$. A probe of task cost $c$ (summed over samples, so $c/f_s$ in
+integrated cost, with $f_s$ the sampling rate) saves
+
+$$
+\tfrac12H\,T_{\rm use}\Big(\frac1{F_0}-\frac1{F_0+\mu c}\Big)-\frac{c}{f_s}.
+$$
+
+This is concave in $c$, so probing pays if and only if its slope at $c=0$ is positive:
+
+$$
+T_{\rm use}>T_{\min}=\frac{2F_0^2}{f_s\,H\,\mu},
+\qquad\text{and the best probe reaches}\quad F_0+\mu c=\sqrt{f_sHT_{\rm use}\mu/2}.
+$$
+
+This follows from the second-order regret formula, which the robustness note found good
+to 6% at this window. It assumes the controller is off during the window.
+
+| design | $\mu$ | $H$ | $T_{\min}$ (s) |
+|---|---:|---:|---:|
+| rigid | 0.189 | 0.0965 | 139 |
+| SEA, $k_s=70$ | 0.168 | 0.0103 | 1457 |
+| SEA, $k_s=200$ | 0.184 | 0.0391 | 351 |
+| SEA, $k_s=1000$ | 0.200 | 0.198 | 63.9 |
+| SEA, $k_s=3000$ | 0.202 | 0.394 | 31.8 |
+| SEA, $k_s=10^4$ | 0.196 | 0.150 | 86.4 |
+| SEA, $k_s=10^5$ | 0.190 | 0.0944 | 141 |
+
+After 85 ms of standing the ground is already known to about 12%, so the regret left to
+remove is small and a probe must be used for a long time to earn its cost. The price $\mu$
+hardly differs between designs, so the ranking follows $H$: the design whose task depends
+most on the ground ($k_s=3000$) gains soonest, and the softest SEA, whose motor barely
+moves the foot, should not probe for this task at any horizon under 24 minutes. With
+$T_{\rm use}=600$ s the best probe lifts $F$ from 71 to 148 for the rigid leg and to 309
+for $k_s=3000$, and removes 27% and 59% of the regret net of its own cost.
+
+One caution. Standing longer also adds information, about 71 per 85 ms, at no task cost.
+The comparison above fixes the window. A leg that may wait should compare the probe with
+waiting, and waiting costs only the regret paid meanwhile.
+
+## The proportional rule
+
+Work on movement for sensing proposes spreading effort in proportion to the expected
+information (ergodic exploration, Miller and Murphey 2016; infotaxis, Vergassola and
+others 2007). The simplest version here spreads the budget over the eigenvectors of $M$
+in proportion to their eigenvalues $\lambda_i$. It adds $E\sum\lambda_i^2/\sum\lambda_i$
+(proved, since eigenvectors are orthogonal), a fraction
+$\sum\lambda_i^2/(\lambda_1\sum\lambda_i)$ of the best probe's gain: 0.55 for the rigid leg,
+0.73 for $k_s=70$ and 0.61 for $k_s=1000$ at 85 ms. With one unknown the rule gives up 27
+to 45% of the gain and is never better.
+
+A spread could help with two unknowns, the ground's stiffness and its damping $b_c$, if
+a single probe left their $2\times2$ Fisher matrix nearly singular. On these legs it does
+not. Standing already resolves both: the passive matrix has diagonal 71.1 and 78.3 and
+off-diagonal $-1.26$ for the rigid leg (71.1, 88.1 and $-1.47$ for $k_s=1000$). And the best
+probe for stiffness alone also informs about damping, because near resonance a change of
+stiffness and a change of damping shift the response a quarter cycle apart: the cosine
+between the two whitened sensitivities is 0.002 and 0.017. With a budget ten times the
+stiffness crossover:
+
+| design | input | smallest eigenvalue of $F$ | $\log\det F$ | information added about damping |
+|---|---|---:|---:|---:|
+| rigid | standing only | 70.9 | 8.62 | 0 |
+| rigid | best stiffness probe | 138.3 | 11.59 | 60.0 |
+| rigid | proportional | 113.5 | 10.86 | 35.2 |
+| $k_s=1000$ | standing only | 71.0 | 8.74 | 0 |
+| $k_s=1000$ | best stiffness probe | 110.0 | 11.36 | 21.8 |
+| $k_s=1000$ | proportional | 101.8 | 10.85 | 13.7 |
+
+The single probe wins on both measures (checked numerically, for these two designs and
+this budget). This note found no case on the legs where the proportional rule is better.
+A fair test of it needs unknowns whose effects on the record line up, which stiffness and
+damping do not.
+
+## What this means
+
+Seeking information does produce recognizable behavior: a rhythmic push at a resonance,
+turning into a single early shove when time is short and a steady push when damping is
+heavy. Which resonance is set by what the motor can reach as well as by where the ground
+acts. On the hold-still task, learning and doing conflict directly, because the foot
+motion that reveals the ground is the motion the task penalizes.
+
+## Checks
+
+`tests/test_bench_probing.py` (14 tests) pins: $M$ positive semidefinite and
+$F_0+u^\top Mu$ against the brute-force Fisher information; the eigenvector against direct
+optimization; every frequency in the first table and the rigid leg's formula for $g$; the
+heavy-damping and short-window cases; both crossover tables and the long window; the
+chord and the price on the trade-off curve; $\mu$, $H$ and $T_{\min}$ for every design;
+the proportional fractions; and the two-unknown table.
+
+## Open
+
+- Probing with the controller running. Feedback changes both $G$ and $\Sigma$, and the
+  controller's own torques carry information.
+- A tracking task, where the task input already moves the foot and so already probes.
+- The comparison with waiting: the best split of a fixed time between standing, probing
+  and acting.
+- Unknowns whose effects line up (two stiffnesses in series, for example), where a single
+  probe could leave the Fisher matrix singular and a spread of effort might win.
+- An input bounded in amplitude in place of a budget on $\sum u^2$.

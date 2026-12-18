@@ -4,6 +4,15 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: when information about an event arrives at each part, how long a
+  snapshot keeps it, and how much any input can deliver over a finite time
+  (`mibook.bench.transient`).
+- New research note: how the motor should move the leg to learn the ground, and when
+  probing is worth its cost (`mibook.bench.probing`).
+- New research note: the measures on the hopper and the simplest walker
+  (`mibook.bench.contact_study`).
+- New research note: one map for the approaches, with each approach's measure reduced to
+  its form on a linear body with Gaussian noise.
 - New research note: which design changes of the series elastic leg change what its parts
   hold, and whether Fisher information finds the leg's dimensionless groups. It finds
   the groups the record identifies best, which are not the ones that govern what the

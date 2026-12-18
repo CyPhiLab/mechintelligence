@@ -1,0 +1,340 @@
+# 2026-12-18: Contact bodies: the hopper and the walker {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T5 · **Checked by:** `tests/test_bench_contact_study.py`
+:::
+
+**Question.** The previous note compared two estimates of the information a short record
+holds about an input, on the bistable lattice and the rimless wheel, and left out the two
+other contact benchmarks. On the hopper and on the simplest walker, at what size of
+change in the environment does the linear estimate start to miss information? Which leg
+model of the hopper holds the most about the ground, and does the answer depend on the
+estimator? Does Zahedi and Ay's measure of morphological computation rank the leg models
+the same way? Does the walker hold more about its slope near the slope at which its gait
+doubles its period?
+
+**Short answer.**
+
+- Hopper. Two readings of leg length hold up to 3 bits about the height of the ground
+  with no gap between the estimates, as long as the height varies by 1 cm or less. At a
+  spread of 2 cm the linear estimate is low by $0.59\pm0.11$ bits for the muscle-fibre
+  leg and by $1.00\pm0.07$ bits for the linearized muscle. At 8 cm it recovers 0.9 of
+  4.8 bits. The gap opens when some runs have the leg in the air at a reading.
+- Leg models. By the nearest-neighbour estimate the muscle-fibre leg holds the most about
+  the ground, then the linearized muscle, then a passive spring, at every spread up to
+  4 cm. By the linear estimate the order is the same up to 1 cm and then changes at each
+  larger spread. So here the ranking of designs does depend on the estimator.
+- Morphological computation, estimated on three features, puts the muscle-fibre leg above
+  the linearized muscle (2.13 against 1.26 bits). We recall this as the order of
+  Ghazi-Zahedi et al. (2016); it has not been checked against the paper here.
+  It puts the passive spring above both, which is the reverse of its place by information
+  held about the ground.
+- Walker. The period and length of one step hold up to 1.7 bits about the slope with no
+  gap, for slopes spread by 0.001 rad or less around 0.009. At 0.002 the gap is
+  $0.44\pm0.03$ bits and at 0.003 it is 2.2 bits. The event is a fall: a walker moved to
+  a slope above 0.0144 or below 0.0020 falls within nine steps.
+- The information held about the slope does not rise as the nominal slope approaches the
+  period-doubling threshold. It is lower at 0.0148 than at 0.004, and the linear
+  estimate stays within 0.03 bits of the nearest-neighbour estimate.
+
+## Setting
+
+The two estimates are those of the previous note. The *linear estimate* (`lmmse_bits`)
+is the information implied by the best linear estimate of the input $W$ from the record
+$X$. It is a lower bound on the mutual information $I(X;W)$ when $W$ is Gaussian. The
+*nearest-neighbour estimate* (`ksg_bits`, Kraskov, Stögbauer and Grassberger 2004) assumes
+no form for the dependence. The *gap* is the second minus the first. $R^2$ is the squared
+correlation between $W$ and its best linear estimate, and the "$R^2$ implied" is the
+value a Gaussian pair would need in order to hold the nearest-neighbour bits,
+$R^2=1-4^{-I}$.
+
+**Bias.** Every record here has two numbers and the input has one, so the variables
+together have 3 dimensions. The nearest-neighbour estimate is biased downward, more so
+at more bits and in more dimensions. The previous note measured, in 4 dimensions at 2.4
+bits, a bias of $-0.22$ bits with 500 samples and $-0.06$ with 2000. In 3 dimensions
+above 4 bits it found the estimate low by up to 0.5 bits on the wheel. A small negative
+gap is this bias, and the gaps in the last rows of the tables are understated.
+
+**Errors.** Each number is the mean over 5 independent batches (1000 runs per batch for
+the hopper, 800 for the walker). The $\pm$ values are standard errors of that mean. With
+5 batches a standard error is itself uncertain by about a third of its size.
+
+Code: `mibook.bench.contact_study`.
+
+## The hopper
+
+**The body.** The hopper is a mass of 80 kg on a leg of rest length 1 m that moves only
+vertically (Haeufle et al. 2010). The leg pushes only while the mass is lower than one
+leg length above the ground. Ghazi-Zahedi et al. (2016) compare leg actuators on this
+model, and the benchmark registers two of them with their published parameters. In the
+*muscle-fibre leg* the force is a muscle activation times a force that depends on the
+length and the speed of the muscle as in a Hill-type muscle model. In the *linearized
+muscle* that force depends linearly on speed and does not depend on length. In both, a
+reflex raises the muscle stimulation $u$ in proportion to the leg force 15 ms earlier.
+Both hop steadily with an apex of 1.07 m. A third leg is added here as a passive
+reference: a *linear spring* of stiffness 20 kN/m with no actuator. It is a test body
+of our own and does not come from the literature. Their third actuator,
+a DC motor, was left out because its controller follows a reference trajectory in time,
+and a step in the ground has no place in that reference.
+
+**The experiment.** The model has no ground stiffness, so the environmental quantity is
+the height of the ground. The hopper starts at rest at its apex. The ground under it is
+at height $W$, drawn from $N(0,A^2)$, where a positive $W$ is a step up. The record is
+the leg length at 0.20 s and at 0.30 s after the apex, each read with Gaussian noise of
+standard deviation 2 mm. A leg in the air reads its rest length. On flat ground both
+readings fall inside the stance phase for all three legs. The last column of the table
+is the fraction of runs in which the leg is in the air at one of the two readings.
+
+```{python}
+#| label: fig-contact-bodies
+#| fig-cap: "Information held about the environment by two features of the record, by the nearest-neighbour estimate (circles) and by the linear estimate (squares). Left: the hopper with its three leg models, against the spread of ground height. Right: the simplest walker around a slope of 0.009, against the spread of slopes; the dotted line is the fraction of walkers that fall (right axis). Bars are standard errors over 5 batches."
+import matplotlib.pyplot as plt
+from mibook.bench import contact_study as C
+
+fig, ax = plt.subplots(1, 2, figsize=(9, 3.4))
+names = {"musfib": "muscle fibre", "muslin": "linearized muscle", "spring": "spring"}
+for i, leg in enumerate(C.LEGS):
+    s = C.hopper_study(leg)
+    ax[0].errorbar(s["levels"], s["ksg"], s["ksg_se"], fmt="o-", color=f"C{i}", label=names[leg])
+    ax[0].errorbar(s["levels"], s["lmmse"], s["lmmse_se"], fmt="s--", color=f"C{i}")
+ax[0].set(xscale="log", xlabel="spread of ground height $A$ (m)", ylabel="bits", title="hopper")
+ax[0].legend(frameon=False)
+w = C.walker_study()
+ax[1].errorbar(w["levels"], w["ksg"], w["ksg_se"], fmt="o-")
+ax[1].errorbar(w["levels"], w["lmmse"], w["lmmse_se"], fmt="s--")
+ax[1].set(xscale="log", xlabel="spread of slopes $A$ (rad)", ylabel="bits", title="simplest walker")
+t1 = ax[1].twinx()
+t1.plot(w["levels"], w["fell"], "k:")
+t1.set_ylabel("fraction fallen")
+fig.tight_layout()
+```
+
+Muscle-fibre leg:
+
+| spread $A$ (m) | nearest neighbour | linear | gap | $R^2$ | $R^2$ implied | leg in the air |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.001 | $0.40\pm0.01$ | $0.42\pm0.01$ | $-0.02\pm0.01$ | 0.44 | 0.43 | 0 |
+| 0.003 | $1.49\pm0.03$ | $1.52\pm0.02$ | $-0.03\pm0.04$ | 0.88 | 0.87 | 0 |
+| 0.01 | $3.02\pm0.02$ | $3.11\pm0.01$ | $-0.10\pm0.02$ | 0.987 | 0.985 | 0 |
+| 0.02 | $3.94\pm0.02$ | $3.35\pm0.11$ | $0.59\pm0.11$ | 0.990 | 0.996 | 1.0% |
+| 0.04 | $4.78\pm0.02$ | $2.14\pm0.05$ | $2.64\pm0.06$ | 0.948 | 0.999 | 12% |
+| 0.08 | $4.84\pm0.01$ | $0.89\pm0.02$ | $3.95\pm0.02$ | 0.71 | 0.999 | 33% |
+
+The other two legs, nearest-neighbour estimate then linear estimate, in bits:
+
+| spread $A$ (m) | linearized muscle | gap | in the air | spring | gap | in the air |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.001 | 0.29, 0.31 | $-0.02$ | 0 | 0.14, 0.16 | $-0.02$ | 0 |
+| 0.003 | 1.25, 1.27 | $-0.02$ | 0 | 0.85, 0.86 | $-0.01$ | 0 |
+| 0.01 | 2.71, 2.73 | $-0.02$ | 0.1% | 2.31, 2.34 | $-0.02$ | 0 |
+| 0.02 | 3.66, 2.65 | $1.00\pm0.07$ | 4.1% | 3.25, 3.18 | $0.07\pm0.05$ | 0 |
+| 0.04 | 4.51, 1.78 | $2.73$ | 18% | 4.17, 2.54 | $1.63$ | 0.1% |
+| 0.08 | 4.63, 1.16 | $3.46$ | 38% | 4.90, 1.50 | $3.40$ | 9.5% |
+
+The standard errors of the entries without a stated error are below 0.035 bits for the
+nearest-neighbour estimate and below 0.08 bits for the gaps.
+
+Up to a spread of 1 cm the two estimates agree for every leg. The largest difference is
+$-0.10\pm0.02$ bits for the muscle-fibre leg at 3 bits, which has the sign and size of
+the estimator's bias. From 2 cm on the linear estimate falls as the spread grows, while
+the nearest-neighbour estimate keeps rising. The linear capacity $R^2$ of the
+muscle-fibre leg drops from 0.99 to 0.71 while the information would need an $R^2$ of
+0.999.
+
+The mechanical event is a change in the sequence of contact. A step up shortens the fall
+and the stance ends earlier, so at the second reading the leg has already left the
+ground and reads its rest length. A deep step down delays the landing past the first
+reading. The gap follows the fraction of such runs: at 2 cm it is 1.0% for the
+muscle-fibre leg (gap 0.59), 4.1% for the linearized muscle (gap 1.00) and zero for the
+spring (gap $0.07\pm0.05$, which is within two standard errors of zero). The spring
+leaves the linear range last, between 2 and 4 cm.
+
+**Leg models as designs.** By the nearest-neighbour estimate the order is muscle-fibre
+leg, linearized muscle, spring at every spread from 1 mm to 4 cm, and each difference is
+larger than three standard errors. At 8 cm the spring and the muscle-fibre leg are level
+(4.90 against 4.84, where the estimator's bias is larger than the difference). By the
+linear estimate the order is the same up to 1 cm. At 2 cm it puts the spring second, at
+4 cm the spring first, and at 8 cm the muscle-fibre leg last. A designer who used the
+linear estimate at a spread of 4 cm would choose the spring, the leg that in fact holds
+the least. In the previous note the order of parts did not depend on the estimator.
+Here the order of designs does, as soon as the designs leave the linear range at
+different spreads.
+
+**Morphological computation.** @zahedi2013quantifying measure how much the body
+contributes to behaviour with the conditional mutual information between the state $S$
+and the next state $S'$ given the action. We write it $I(S';S\mid U)$, with $U$ the
+action, because $A$ is taken here for the spread. It is large when the present state
+predicts the next state beyond what the action already tells. Ghazi-Zahedi et al. (2016)
+compute it on this hopper from long simulated trajectories divided into bins, and report
+more morphological computation for the muscle-fibre leg than for the linearized muscle.
+
+Here it is estimated with the conditional nearest-neighbour estimator (`ksg_cmi_bits`).
+Each run lands on ground whose height has a spread of 2 cm and is sampled once, at a time
+drawn uniformly between 0.05 and 0.45 s after the apex. $S$ is the leg length and the
+velocity of the mass, $S'$ is the leg length 10 ms later, and $U$ is the muscle
+stimulation. Read noise is 2 mm on lengths, 0.02 m/s on the velocity and 0.005 on $U$.
+The spring leg has no actuator, so its $U$ is a constant. The variables together have 4
+dimensions, and the estimates are means over 5 batches of 2000 runs. By the bias figures
+quoted above, values near 2 bits are low by roughly 0.06 bits.
+
+| leg | $I(S';S\mid U)$ | $I(S';S)$ |
+|---|---:|---:|
+| muscle fibre | $2.13\pm0.03$ | $3.19\pm0.02$ |
+| linearized muscle | $1.26\pm0.01$ | $2.64\pm0.02$ |
+| spring | $2.37\pm0.02$ | $2.95\pm0.03$ |
+
+The muscle-fibre leg is above the linearized muscle. We recall this as the published
+order of these two; the paper was not at hand to confirm it. This rests on three features, one time step and one level of read noise,
+and the DC motor of the paper was not simulated, so it is a weak confirmation. The two
+muscle legs are ordered the same way by morphological computation and by information
+held about the ground. The spring is not: it is first by morphological computation and
+last by information about the ground. The first measure rewards a next state that does
+not depend on the action, and a body with no actuator has that by construction. The
+second asks what the body's motion tells about the world outside it. They are different
+questions, and one body can score high on one and low on the other.
+
+## The simplest walker
+
+**The body.** The simplest walker of Garcia, Chatterjee, Ruina and Coleman (1998) has two
+rigid massless legs joined at a point-mass hip, and walks down a slope $\gamma$ with no
+motor. Time is in units of $\sqrt{l/g}$ for leg length $l$. For $0<\gamma<0.0151$ it has
+a stable gait in which every step is the same. At 0.0151 the gait doubles its period:
+long and short steps alternate. The step-to-step map has an eigenvalue that reaches $-1$
+there. The benchmark integrates each step with an adaptive solver. For batches this note
+uses a fixed-step fourth-order Runge-Kutta rule with the same equations and the same
+heelstrike rule (`walker_stride`), which agrees with the benchmark to $10^{-6}$ after
+nine steps, including which walkers fall.
+
+**The experiment.** Each walker starts just after a heelstrike in the steady gait of a
+nominal slope $\gamma_0$ and then walks on a slope $W$ drawn from $N(\gamma_0,A^2)$. The
+record is the period of step 8 and the length of step 8 in leg lengths, each read with
+Gaussian noise of standard deviation 0.005. A walker that has fallen gives the reading 0
+for both. This coding of a fall is a choice, and the linear estimate depends on it.
+
+At $\gamma_0=0.009$:
+
+| spread of slopes $A$ | fallen | nearest neighbour | linear | gap | $R^2$ | $R^2$ implied |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.0001 | 0 | $0.05\pm0.01$ | $0.04\pm0.01$ | $0.00\pm0.01$ | 0.06 | 0.06 |
+| 0.0003 | 0 | $0.42\pm0.03$ | $0.41\pm0.02$ | $0.01\pm0.03$ | 0.43 | 0.44 |
+| 0.001 | 0 | $1.66\pm0.03$ | $1.66\pm0.02$ | $0.00\pm0.03$ | 0.90 | 0.90 |
+| 0.002 | 0.4% | $2.63\pm0.02$ | $2.18\pm0.02$ | $0.44\pm0.03$ | 0.95 | 0.974 |
+| 0.003 | 4.6% | $3.09\pm0.01$ | $0.89\pm0.04$ | $2.20\pm0.04$ | 0.71 | 0.986 |
+
+The two estimates agree up to a spread of 0.001. At 0.002 the gap is 0.44 bits and at
+0.003 the linear estimate recovers 0.9 of 3.1 bits. The same record at step 9 gives the
+same picture (nearest neighbour 2.59 and 3.10, linear 2.11 and 1.02 at the last two
+spreads).
+
+The event is a fall. A walker in the gait of slope 0.009 that is moved to a different
+slope keeps walking for nine steps only if the new slope is between about 0.0020 and
+0.0144 (`walker_walk_range`, on a grid of spacing 0.000125; there are isolated slopes
+above 0.0144 at which it also survives, for example 0.0165). At a spread of 0.002 the
+upper limit is 2.7 standard deviations away, and 0.4% of the walkers fall. A fall moves
+the reading far from the others, and a straight line through the data cannot follow it.
+The upper limit is below the period-doubling threshold, so in this experiment the
+walker leaves the linear range by falling, before the bifurcation is reached. The range
+of slopes the walker tolerates as a sudden change is narrower than the range in which
+its steady gait is stable.
+
+**Near the bifurcation.** The spread is fixed at $A=0.0003$ and the nominal slope is
+moved toward 0.0151. No walker falls in any of these cases.
+
+| nominal slope | eigenvalue | step 8: nearest neighbour | linear | step 9: nearest neighbour | linear |
+|---:|---:|---:|---:|---:|---:|
+| 0.004 | $+0.23$ | $0.88\pm0.02$ | $0.88\pm0.01$ | $0.93\pm0.03$ | $0.91\pm0.02$ |
+| 0.009 | $-0.19$ | $0.41\pm0.01$ | $0.43\pm0.01$ | $0.43\pm0.03$ | $0.44\pm0.02$ |
+| 0.012 | $-0.42$ | $0.38\pm0.01$ | $0.37\pm0.01$ | $0.32\pm0.01$ | $0.31\pm0.01$ |
+| 0.014 | $-0.70$ | $0.28\pm0.02$ | $0.25\pm0.01$ | $0.37\pm0.01$ | $0.34\pm0.01$ |
+| 0.0148 | $-0.93$ | $0.43\pm0.01$ | $0.41\pm0.01$ | $0.25\pm0.02$ | $0.26\pm0.01$ |
+
+The eigenvalue is the most negative eigenvalue of the step-to-step map at the nominal
+slope.
+
+The expected rise did not appear. The information is highest at the shallowest slope
+(0.88 bits) and lower at every steeper one, including 0.0148 (0.43 bits at step 8 and
+0.25 at step 9). The linear estimate stays within 0.03 bits and two standard errors of
+the nearest-neighbour estimate in all ten cases, so at this spread the walker is in its
+linear range right up to the threshold.
+
+Two things explain this. First, the steady gait itself does not become more sensitive to
+the slope at a period doubling. Its step length scales as $\gamma^{1/3}$ (Garcia et al.
+1998), which is steepest at small slopes, and that is where the information is highest.
+What grows near the threshold is the time a disturbance takes to die out. Second, that
+slow decay shows up as a difference between successive steps. With an eigenvalue near
+$-1$ the walker overshoots its new gait on one step and undershoots on the next, so the
+reading is more sensitive to the slope on one of the two and less on the other. At
+0.0148 step 8 holds $0.43\pm0.01$ bits and step 9 holds $0.25\pm0.02$. At 0.014 the
+order is reversed (0.28 and 0.37). A record of a single step therefore gains nothing
+near the bifurcation. A record of two successive steps, or of many steps beyond the
+threshold where the alternation persists, was not tested.
+
+## Four nonlinear bodies side by side
+
+The table gives, for each body, the largest tested input level at which the linear
+estimate is still within 0.1 bits of the nearest-neighbour estimate, the first tested
+level at which it is low by more than 0.1 bits, the gap there, and the mechanical event
+with its frequency at that level. The lattice and the wheel are recomputed with the
+settings of the previous note (3 batches of 1500) and the hopper is the muscle-fibre leg.
+
+| body | input | within 0.1 bits up to | misses from | gap there | event at that level |
+|---|---|---:|---:|---:|---|
+| bistable lattice | peak force | 0.5 | 1 | $0.64\pm0.02$ | 1.5% of runs cross the barrier |
+| rimless wheel | slope (rad) | 0.0002 | 0.0005 | $0.14\pm0.03$ | distance rolled spread by 0.17 step |
+| hopper | ground height (m) | 0.01 | 0.02 | $0.59\pm0.11$ | 1.0% of runs have the leg in the air at a reading |
+| simplest walker | slope (rad) | 0.001 | 0.002 | $0.44\pm0.03$ | 0.4% of walkers fall |
+
+In three of the four bodies the linear estimate fails when about 1% of the runs go
+through a discrete event that the others do not: a barrier crossing, a different contact
+sequence, a fall. A share that small is enough because the event moves the reading by
+many times the read noise. The wheel is the exception. Every run of the wheel goes
+through footfalls, and the gap grows gradually as the spread of the distance rolled
+approaches half a step, which the previous note found at a slope spread of 0.002. For
+the walker the event is a fall and the bifurcation plays no part at the spreads tested.
+The thresholds are brackets between tested levels, a factor of 2 to 2.5 apart, and each
+depends on the read noise, as the previous note showed for the lattice.
+
+## What this means
+
+On both contact bodies the linear estimate is accurate over a range of environments that
+has a definite size (1 cm of ground height for the hopper, about a tenth of the nominal
+slope for the walker) and fails quickly outside it. The failure can be
+predicted from the mechanics without computing any information: count the runs whose
+contact sequence differs from the nominal one.
+
+When designs are compared, the linear estimate can reverse the order. This happened with
+the hopper's legs as soon as one design left its linear range before another. A
+comparison of designs across a range of environments wide enough to change the contact
+sequence needs the nonlinear estimate.
+
+Morphological computation and information held about the environment agreed on the two
+muscle legs and disagreed on the passive spring. They should be reported side by side
+and not used one for the other.
+
+## Checks
+
+`tests/test_bench_contact_study.py` (12 tests, about 30 s) pins:
+
+- the local hopper integrator against the registered hopper on flat ground, and the batch
+  walker step against the benchmark's solver over nine steps at five slopes;
+- every row of the three hopper tables, the gaps with their errors, the $R^2$ columns and
+  the ranking statements for both estimators;
+- the morphological-computation table and its ranking;
+- every row of the two walker tables, the range of slopes without a fall, the absence of
+  a rise near the bifurcation and the difference between steps 8 and 9;
+- the side-by-side table.
+
+## Open
+
+- The DC-motor leg of Ghazi-Zahedi et al. (2016) was not simulated, so only two of their
+  three actuators are compared. Their binned estimator on long trajectories was not
+  reproduced either. The check of their ordering here is on three features.
+- The spring stiffness of 20 kN/m was chosen once and not varied. The ranking of the
+  spring against the muscles may depend on it.
+- The hopper's record is read at fixed times. A record tied to events (stance duration,
+  peak force) would change where the contact sequence enters, and was not tried.
+- Beyond the period-doubling threshold the walker alternates long and short steps
+  permanently. Whether a record of two successive steps there holds more about the slope
+  than one step below the threshold is untested.
+- The reading 0 for a fallen walker is arbitrary. The nearest-neighbour estimate depends
+  on it little and the linear estimate depends on it strongly.

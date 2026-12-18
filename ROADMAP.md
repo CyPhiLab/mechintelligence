@@ -200,7 +200,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Next steps: a part watching a bit being written; erasing a bit inside a body; a
   stiffening ground spring.
 
-**T8. Information over time.** *Queued.*
+**T8. Information over time.** *Active.*
 
 - Question: when does information about the environment arrive at each part of the
   body, how long does it stay there, and how does that depend on the transmission?
@@ -208,8 +208,17 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Measures to compare: transfer entropy, directed information, Fisher transfer entropy
   (Prokopenko and colleagues, 2015), and the information a part holds within a finite
   time after the environment changes.
-- Next step: on the legs and a chain, the time at which each part reaches half of its
-  final information about a step change in the environment.
+- Done (2026-12-18, `mibook.bench.transient`, note 2026-12-18 arrival): for a one-sample
+  event at the input, the bits in a part's record against time, the bits in one
+  snapshot against time, and the most bits any input of limited power can put into the
+  record over a horizon. On a uniform chain the time to half of the final bits grows
+  linearly with distance at 94% of the wave speed. A snapshot forgets the event at twice
+  the slowest damping rate visible at the part (proved for one mode); the record never
+  forgets. The capacity over a horizon grows linearly at the frequency-domain rate, with
+  an offset that depends on the design. Two expectations failed: the low-frequency
+  group delay does not predict arrival, and the static path law of T2 gives the final
+  bits only for slow events.
+- Next step: a formula for the capacity offset; arrival against event size; the whisker.
 
 **T9. Relevance and limited controllers.** *Active.*
 
@@ -380,9 +389,19 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   and the nearest-neighbour estimate agree until elements of the lattice cross their
   barrier, or until the wheel's distance spreads by half a step; above that the linear
   estimate stays near 1 to 2 bits while the other keeps rising. The order of parts did
-  not change with the estimator, but their shares did. Next: the hopper and the walker;
-  transfer entropy on these bodies; the Hauser network check; more batches for the
-  standard errors.
+  not change with the estimator, but their shares did. Next: transfer entropy on these bodies; the Hauser network check.
+- Done (2026-12-18, `mibook.bench.contact_study`, note 2026-12-18 contact-bodies): the
+  same comparison on the hopper and the simplest walker. On the hopper the two
+  estimates part when the leg is in the air at a reading, and the ranking of the leg
+  models by information about the ground height then depends on the estimator. Zahedi
+  and Ay's conditional measure, estimated on a few features, orders the two muscle
+  legs as the information about the ground does and puts a passive spring (a test body
+  of ours) first. On the walker the estimates part when some walkers fall. The
+  information about the slope did not rise near the period-doubling threshold. Across
+  the four nonlinear bodies the linear estimate first misses 0.1 bits at a mechanical
+  event: a barrier crossing, half a step of spread, a flight phase, a fall. Next:
+  confirm the published order of the leg models against Ghazi-Zahedi et al. (2016);
+  the DC-motor leg.
 - **Benchmark standard (agreed 2026-11-27).** Each benchmark (1) follows a published model,
   cited in its code; (2) reproduces a published result, or a textbook result where the
   model is a standard one, as a test; (3) passes a video check by the author. Bodies that
@@ -626,7 +645,7 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Next step: a task where the ground matters more (tracking, or a cost on the contact
   force), and stiffness and damping unknown together.
 
-**T17. Moving to learn.** *Queued.*
+**T17. Moving to learn.** *Active.*
 
 - Question: when a controller can choose how to move the body, how should it trade
   learning about the environment against doing the task, and does seeking information
@@ -634,8 +653,19 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 - Approach: inputs that maximize the Fisher information the body gathers, compared with
   inputs that serve only the task and with mixtures of the two; also spreading effort in
   proportion to expected information, as proposed in work on movement for sensing.
-- Next step: optimal probing inputs for the ground stiffness on the legs, with an
-  energy budget.
+- Done (2026-12-18, `mibook.bench.probing`, note 2026-12-18 moving-to-learn): with a
+  known torque input $u$ the Fisher information about the ground stiffness is
+  $F_0+u^\top Mu$, so the best probe of a given energy is the leading eigenvector of
+  $M$ (proved). It sits at the ground's resonance for the rigid leg and stiff springs
+  and far below it for soft springs, where the rule "match the environment's rhythm"
+  fails; it also fails with heavy damping and with windows shorter than a period. The
+  energy at which probing matches what standing still gives is about 2 thermal units
+  for the rigid leg and 194 for the softest spring. With the regret of T16, probing
+  pays only if the result is used for longer than a time that ranges from 32 s to 1457
+  s across designs. Spreading effort in proportion to information keeps 55 to 73% of
+  the gain with one unknown and is never better there.
+- Next step: a tracking task; a probe designed for two unknowns; count the
+  information that longer standing adds for free.
 
 ## Findings log
 
@@ -656,6 +686,22 @@ written up.
   stiffness ratio 0.6%. Regression on 60 designs: best dimensionless direction R^2
   0.951, cosine 0.90 with the stiffness ratio and 0.18 with the Fisher direction.
   `tests/test_bench_design.py`; note 2026-12-18 design-directions.
+- **2026-12-18.** Arrival and persistence. Chain of 12 masses: fitted speed 299 links/s
+  for half of the final bits against a wave speed of 316. Snapshot decay: rigid leg
+  150.0 /s, chain 0.1919 /s, whisker 2.112 /s. Capacity offsets in bits: rigid -0.80;
+  SEA rotor -0.54, -0.80, -1.23 at k_s = 200, 1e3, 1e4. Slow event on the chain: final
+  bits ratio 0.4764 against the static path law 0.4762; one-sample event 0.031.
+  `tests/test_bench_transient.py`; note 2026-12-18 arrival.
+- **2026-12-18.** Moving to learn the ground. Probe frequency against the ground mode
+  (92 to 98 Hz): SEA 70, 200, 1000 at 10.3, 22.0, 46.9 Hz; rigid 77.0 Hz. Crossover
+  energy in thermal units, whole body, 85 ms: rigid 1.73; SEA 70 194; 1000 10.4; 1e5
+  1.75. Time for probing to pay: rigid 139 s; SEA 70 1457; 3000 31.8. Reading noise
+  1e-6. `tests/test_bench_probing.py`; note 2026-12-18 moving-to-learn.
+- **2026-12-18.** Contact bodies. Hopper, muscle-fibre leg, ground height spread 1, 2,
+  4 cm: nearest-neighbour 3.02, 3.94, 4.78 bits; linear 3.11, 3.35, 2.14. I(S';S|U):
+  spring 2.37, muscle fibre 2.13, linearized muscle 1.26. Walker at slope 0.009, spread
+  0.001, 0.002, 0.003: gap 0.00, 0.44, 2.20 bits with 0, 0.4%, 4.6% fallen.
+  `tests/test_bench_contact_study.py`; note 2026-12-18 contact-bodies.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,
