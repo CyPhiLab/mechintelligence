@@ -230,8 +230,18 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   mode costs about 1.66 bits to pass on 90% of what it holds, however little that is, so
   parts that spread their bits over weak modes need larger messages. On the network the
   ranking of parts by bits held differs from the ranking by what a small message delivers.
-- Next step: reward against information curves for the legs with a quadratic tracking
-  cost, comparing the SEA and rigid designs at equal information about the ground.
+- Done (2026-12-18): the best action of a controller with a limited rate, for any linear
+  task with a quadratic cost (`mibook.bench.rationality`, note 2026-12-18
+  limited-controller). The error is a floor set by the body plus a term that falls with
+  the rate by reverse water-filling over task modes; with a price per nat the modes
+  switch on one at a time. Compared with a sensor designed for the task at the same
+  number of bits, the body loses little when the task is the whole force profile and
+  much when the task is its slow part. Also checked on the leg: the KL divergence
+  between nearby grounds is half the Fisher information times the squared step, and
+  the information about ground stiffness stays below $\tfrac12\ln(1+\sigma^2F)$.
+- Next step: a force-cancelling task; explain why the SEA with $k_s=1000$ does worse on
+  the slow task than on the whole profile; verify the statement of Efroimovich's bound
+  against the source before it enters a chapter.
 
 **T11. Environments beyond force.** *Active.*
 
@@ -354,6 +364,25 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   bird need the most care.
 - Then: compute the measures on chosen benchmarks and test the draft axes against the
   results.
+- Done (2026-12-18): all sixteen measures in one table on six linear families: the legs,
+  the Hauser network, the vibrissa, the states of the gull, its wrist angles, and the
+  foil at seven stream speeds (`mibook.bench.compare_all`, note 2026-12-18
+  all-approaches). Three groups rank alike in every family: measures of a window record
+  (bits, noise-free term, one-bit message, Shapley share), of one instant (memory
+  capacity, snapshot information, capacity) and of one step (one-step transfer entropy,
+  transfer by freezing). The groups agree on the legs and the foil and disagree on the
+  gull, where the one-step measures reverse. Next: explain the gull reversal from its
+  modes; set the gull's and the foil's noise from a physical source.
+- Done (2026-12-18): a first comparison beyond the linear tier (`mibook.bench.estimators`,
+  note 2026-12-18 beyond-linear). A nearest-neighbour estimator of mutual information
+  (Kraskov, Stögbauer and Grassberger 2004) is checked against the exact engine on the
+  legs, then used on the bistable lattice and the rimless wheel. The linear estimate
+  and the nearest-neighbour estimate agree until elements of the lattice cross their
+  barrier, or until the wheel's distance spreads by half a step; above that the linear
+  estimate stays near 1 to 2 bits while the other keeps rising. The order of parts did
+  not change with the estimator, but their shares did. Next: the hopper and the walker;
+  transfer entropy on these bodies; the Hauser network check; more batches for the
+  standard errors.
 - **Benchmark standard (agreed 2026-11-27).** Each benchmark (1) follows a published model,
   cited in its code; (2) reproduces a published result, or a textbook result where the
   model is a standard one, as a test; (3) passes a video check by the author. Bodies that
@@ -505,8 +534,28 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   ([note](notes/2026-12-13-causality-leak-surd.qmd)).
 - Information bottleneck (Tishby and colleagues): done with T9
   ([note](notes/2026-12-14-relevance.qmd)).
-- Next step: partial information decomposition (Williams and Beer) beside SURD; then the
-  T15 and T14 prototypes.
+- Partial information decomposition beside SURD: done
+  ([note](notes/2026-12-18-decomposition.qmd), `bench.decomposition`). Williams and Beer,
+  SURD and the minimum-information split agree for a scalar Gaussian target and two
+  sources; SURD equals Williams and Beer for any two sources; they separate on vector
+  targets and with three sources. A closed form for two scalar readings gives the
+  synergy from the two signal-to-noise ratios and the noise correlation. For a body
+  under feedback, the synergy between state and action is set by the action noise and
+  does not depend on the gain.
+- Which measures are one function of a part's mode signal-to-noise ratios: done
+  ([note](notes/2026-12-18-one-spectrum.qmd), `bench.spectrum`). Bits, memory capacity
+  of the record, estimation error, capacity, the bottleneck curves and the noise-free
+  loss are; Fisher information about a property, one-step transfer entropy and credit
+  per coordinate are not. If one part's ratios dominate another's mode by mode, every
+  measure of the first kind ranks them the same way, so such measures can disagree only
+  where the lists cross (0 of 21 leg pairs, 120 of 378 network pairs).
+- Together with the six-family table (T12) this suggests two axes for the map: the
+  record a measure reads (one step, one instant, a window) and what it is about (an
+  input or a property).
+- Next step: a same-spectrum counterexample for one-step transfer entropy; an effective
+  noise correlation for window records, to link the family results to the closed form;
+  `linear.window_fisher` returned negative values at a readout noise of 1e-9 and failed
+  on the vibrissa, which needs a look.
 
 **T14. How design shapes information.** *Queued.*
 
@@ -564,6 +613,40 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
+
+- **2026-12-18.** Beyond the linear tier. Nearest-neighbour estimator (k = 4), bias in
+  bits at N = 500, 2000, 8000: joint dimension 4, -0.22, -0.06, +0.02; dimension 6,
+  -0.75, -0.42, -0.16. Legs: low by 2 to 5%. Bistable lattice, force amplitude 1, 2, 4:
+  nearest-neighbour 1.55, 2.75, 3.82 bits against linear 0.90, 1.06, 1.13. Rimless
+  wheel: linear 2.0 to 2.5 bits, nearest-neighbour up to 4.8. Standard errors from three
+  batches. `tests/test_bench_estimators.py`; note 2026-12-18 beyond-linear.
+- **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
+  rank correlation inside each group: window record 0.93, one instant 0.96, one step
+  1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,
+  gull states -0.8, gull wrist angles -1.0, foil 1.0. Gull pitch rate: 140 bits alone,
+  0.03 added last. `tests/test_bench_compare_all.py`; note 2026-12-18 all-approaches.
+- **2026-12-18.** One spectrum, many measures. Memory capacity of the record =
+  sum s_i/(1+s_i) = k - MMSE/sigma_a^2 = variance of the information density = slope of
+  the nats against ln sigma_a. Crossing pairs: legs 0 of 21, network 120 of 378,
+  vibrissa 10 of 21; bits and memory capacity reverse on one network pair (nodes 4 and
+  5). Same spectrum, different answers: property Fisher 6.31 against 0.390 (pendulum,
+  stiffness against damping); synergy 3.52 against 17.56 bits after a 45 degree turn of
+  the readout. `tests/test_bench_spectrum.py`; note 2026-12-18 one-spectrum.
+- **2026-12-18.** Decomposition. Two scalar readings with s_w <= s_b and noise
+  correlation rho: R = 1/2 log2(1+s_w), Syn = 1/2 log2[1 + (sqrt s_w - rho sqrt s_b)^2 /
+  ((1-rho^2)(1+s_b))], zero only at rho = sqrt(s_w/s_b). Vector target example: MMI
+  redundancy 0.5, Williams-Beer and SURD 1/2 - 1/(2 pi ln 2) = 0.2704. Leg: rotor and
+  link hold 2.2211 bits about the mean force at every stiffness, synergy below 0.01.
+  Net synergy in 6 of 10 network pairs and 8 of 21 whisker pairs. Feedback (k_s = 1e3):
+  synergy 0.0015, 0.1365, 2.2242 at action noise 1, 10, 100, at every gain.
+  `tests/test_bench_decomposition.py`; note 2026-12-18 decomposition.
+- **2026-12-18.** Limited controller. Rate for half the no-information error, rotor:
+  rigid 9.11 bits, SEA 1000 13.12, SEA 70 and 200 cannot; a free first channel needs
+  8.5. Reading the link saves 3.74 bits at k_s = 1000. Slow task: the rigid leg holds
+  37.69 bits, 8.87 usable. Thresholds beta_2: rigid 0.524 to 0.527, SEA 70 1.15 to 14.0.
+  Information about log k_c from the rotor at prior width 1: 0.499 +- 0.020 nats
+  against 0.735 from 1/2 ln(1 + sigma^2 F). `tests/test_bench_rationality.py`; note
+  2026-12-18 limited-controller.
 
 - **2026-12-14.** The cost of not knowing the ground (prototype). LQR holding the foot,
   tuned for log k_c off by a Gaussian error of variance 1/F. Expected regret / (H / 2F) at

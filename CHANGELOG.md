@@ -4,6 +4,20 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: the measures on two nonlinear benchmarks, with a nearest-neighbour
+  estimator of mutual information. A linear estimate misses most of what the bistable
+  lattice and the rimless wheel hold once they leave their linear range
+  (`mibook.bench.estimators`).
+- New research note: every measure from every approach in one table, on six families of
+  linear benchmarks including the gull and the foil. Three groups of measures rank alike
+  everywhere; they disagree with each other on the gull (`mibook.bench.compare_all`).
+- New research note: which measures are computed from a part's mode signal-to-noise
+  ratios alone, and a rule for when such measures must agree (`mibook.bench.spectrum`).
+- New research note: redundant, unique and synergistic information between parts, and
+  between a body and its controller, with a closed form for two readings
+  (`mibook.bench.decomposition`).
+- New research note: the best action of a controller that can take in only a limited
+  number of bits from the body (`mibook.bench.rationality`).
 - New research note (prototype): the extra cost of a leg controller tuned for the wrong
   ground. Near the truth it is the cost's curvature divided by twice the Fisher
   information (`mibook.robustness`).

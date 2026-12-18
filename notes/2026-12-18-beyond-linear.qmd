@@ -1,0 +1,293 @@
+# 2026-12-18: Beyond the linear tier: do the measures still agree? {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T5 · **Checked by:** `tests/test_bench_estimators.py`
+:::
+
+**Question.** For a linear body with Gaussian noise the book's measures are tied together.
+The information a record $X$ holds about an input $W$, the error of the best linear
+estimate of $W$ from $X$, and the linear memory capacity are three views of one
+covariance. A nonlinear body breaks the assumption behind that tie. As the input grows,
+at what input level do the measures part, which one is wrong and in which direction, and
+does the ranking of parts by information held depend on the estimator?
+
+**Short answer.**
+
+- An estimator that does not assume linearity is needed to ask the question. The
+  nearest-neighbour estimator used here is within 0.06 bits of the exact value when the
+  variables together have 2 to 4 dimensions and 2000 samples are available. In 6
+  dimensions at 3.6 bits it is low by 0.42 bits. It is usable only on a few features of
+  a record.
+- On two linear bodies (the rigid leg and a series-elastic leg) it agrees with the exact
+  value and with the linear estimate to within about 5%.
+- On the bistable lattice the two estimates agree until the first elements cross their
+  barrier. Above that level the linear estimate stays near 1 bit while the
+  nearest-neighbour estimate rises to 3.8 bits.
+- On the rimless wheel they part when the spread of slopes moves the distance rolled by
+  about half a step. Above that, the linear estimate stays near 2.2 bits while the
+  nearest-neighbour estimate reaches 4.8.
+- The linear estimate always errs on the low side. This is expected: it is a lower bound.
+- The order of parts by information held did not change with the estimator in any case
+  tested beyond the sampling error. The shares did. In the lattice driven hard, the last
+  node holds 91% of what the first node holds by the nearest-neighbour estimate and 4%
+  by the linear one.
+
+## Setting
+
+**Two estimates of the same quantity.** The mutual information $I(X;W)$, in bits, is how
+much the record $X$ reduces the uncertainty about the input $W$.
+
+The *linear estimate* (`lmmse_bits`) fits the best linear map from $X$ to $W$ and
+compares the variance of $W$ with the variance of the error. For a Gaussian $W$ this
+number is a lower bound on $I(X;W)$ for any body [@cover2006elements, Ch. 8], and it is
+exact when $X$ and $W$ are jointly Gaussian. For a scalar $W$ it is the same number as
+the squared correlation $R^2$ between $W$ and its best linear estimate, written in bits:
+$I=-\tfrac12\log_2(1-R^2)$. That $R^2$ is the linear memory capacity of the record for
+this input. So on a linear Gaussian body, information and linear capacity are tied by
+this formula.
+
+The *nearest-neighbour estimate* (`ksg_bits`) is algorithm 1 of Kraskov, Stögbauer and
+Grassberger (2004). For each sample it finds the distance to its $k$-th nearest neighbour
+in the joint space of $(X,W)$, then counts how many samples lie within that distance in
+$X$ alone and in $W$ alone. Few neighbours in the joint space compared with the two
+separate spaces means that $X$ and $W$ are dependent. It assumes nothing about the form
+of the dependence. Its price is a bias that grows with the number of dimensions and with
+the information itself. Here $k=4$, columns are scaled to unit variance, and distances
+use the largest coordinate difference. A conditional version (`ksg_cmi_bits`, after
+Frenzel and Pompe 2007) estimates $I(X;Y\mid Z)$.
+
+The *gap* is the nearest-neighbour estimate minus the linear estimate: information that
+is in the record and that no linear readout can use. A negative gap within the error is
+read as zero.
+
+**Reducing dimension.** A simulated record has hundreds of numbers and the
+nearest-neighbour estimate cannot use them. Every record below is one coordinate read at
+one, two or three times. The numbers are therefore information held by those features,
+which is less than the information held by the whole record.
+
+**Errors.** Each estimate is the mean over independent batches (4 batches of 4000
+trajectories on the linear bodies, 3 batches of 1500 on the nonlinear ones). The $\pm$
+values are standard errors of that mean. With 3 batches a standard error is itself
+uncertain by about half its size. The bias of the nearest-neighbour estimate is given
+separately in the first table.
+
+Code: `mibook.bench.estimators`.
+
+## The estimator on known cases
+
+**Correlated Gaussians.** $X$ and $Y$ each have $d$ columns, and each column of $Y$ has
+correlation $\rho$ with one column of $X$, so $I=-\tfrac d2\log_2(1-\rho^2)$. The table
+gives the bias (estimate minus exact value, in bits, mean of 4 draws). The spread between
+draws is below 0.1 bits in every cell.
+
+| joint dimension | exact bits | $N=500$ | $N=2000$ | $N=8000$ |
+|---|---:|---:|---:|---:|
+| 2 | 0.32 | $+0.05$ | $-0.02$ | $+0.00$ |
+| 2 | 1.20 | $-0.03$ | $+0.00$ | $-0.01$ |
+| 4 | 0.64 | $-0.01$ | $+0.02$ | $+0.00$ |
+| 4 | 2.40 | $-0.22$ | $-0.06$ | $+0.02$ |
+| 6 | 0.97 | $-0.16$ | $-0.07$ | $-0.05$ |
+| 6 | 3.59 | $-0.75$ | $-0.42$ | $-0.16$ |
+
+In 2 dimensions the estimate stays within 0.05 bits up to 4.48 bits ($\rho=0.999$,
+$N=2000$). The bias is downward and grows with dimension and with the information. So a
+positive gap is evidence of nonlinearity, and a gap found in more dimensions is, if
+anything, understated.
+
+**A record a linear readout cannot use.** Let $Y=W^2+0.3\,n$ with $W$ and $n$ standard
+normal. $W$ and $Y$ are uncorrelated. The exact information, from a numerical integral,
+is 1.646 bits. Over 8 batches of 2000 samples the nearest-neighbour estimate is
+$1.61\pm0.01$ and the linear estimate is 0.00.
+
+**Linear bodies.** The rigid leg and the series-elastic (SEA) leg with $k_s=1000$ are
+simulated with the exact sampled engine over the book's 85 ms window. The input $W$ is
+the first two cosine (DCT) coefficients of the ground force, each $N(0,\sigma_a^2)$. The
+features are the rotor angle at three equally spaced times, so the joint dimension is 5.
+The exact value comes from the Gaussian covariance of those same three features
+(`gaussian_feature_bits`).
+
+| body | $\sigma_a$ (N) | exact | linear estimate | nearest neighbour |
+|---|---:|---:|---:|---:|
+| rigid leg | 100 | 0.843 | $0.841\pm0.018$ | $0.827\pm0.022$ |
+| rigid leg | 300 | 2.954 | $2.952\pm0.024$ | $2.885\pm0.031$ |
+| SEA leg | 300 | 1.053 | $1.034\pm0.020$ | $1.000\pm0.024$ |
+| SEA leg | 1000 | 3.666 | $3.632\pm0.030$ | $3.481\pm0.030$ |
+
+The linear estimate matches the exact value within its error. The nearest-neighbour
+estimate is low by 2 to 5%, which is the size of bias the Gaussian table gives for 5
+dimensions.
+
+**Transfer entropy.** The one-step transfer entropy $I(u_{k-1};y_k\mid y_{k-1})$ asks how
+much the last input sample tells about the next reading beyond what the previous reading
+already tells. For a white force on the SEA leg and $y$ the foot velocity, the exact
+values (`linear.one_step_te`) are 0.102 and 1.159 bits per sample at force variances
+$10^2$ and $10^4$. The conditional estimator gives $0.092\pm0.003$ and $1.120\pm0.014$.
+
+## The bistable lattice
+
+The body is the chain of Nadkarni, Daraio and Kochmann (2014) with their example
+parameters ($d=1$, $K_r=10$), 8 masses, light damping 0.05 and thermal energy $10^{-3}$
+(the values registered in the benchmark). Each mass has two stable positions, $u=0$ and
+$u=2$, with a barrier at $u=1$. The input is a force on the first mass that follows half
+a sine wave lasting 4 time units. Its peak $W$ is drawn from $N(0,A^2)$, and $A$ is the
+input level. The record is the displacement of the first mass at the end of the pulse and
+6 time units later, each read with Gaussian noise of standard deviation 0.1.
+
+```{python}
+#| label: fig-beyond-linear
+#| fig-cap: "Information held about the input by a few features of the record, by the nearest-neighbour estimate (circles) and by the linear estimate (squares), as the input level rises. Left: the bistable lattice; the dotted line is the fraction of runs in which the first mass is beyond its barrier at the last reading (right axis). Right: the rimless wheel; the dotted line is the spread of the distance rolled, in steps (right axis). Bars are standard errors over 3 batches."
+import matplotlib.pyplot as plt
+from mibook.bench import estimators as E
+
+lat, wh = E.lattice_study(), E.wheel_study()
+fig, ax = plt.subplots(1, 2, figsize=(9, 3.4))
+ax[0].errorbar(lat["levels"], lat["ksg"], lat["ksg_se"], fmt="o-", label="nearest neighbour")
+ax[0].errorbar(lat["levels"], lat["lmmse"], lat["lmmse_se"], fmt="s-", label="linear")
+ax[0].set(xscale="log", xlabel="peak force level $A$", ylabel="bits", title="bistable lattice")
+ax[0].legend(frameon=False)
+t0 = ax[0].twinx()
+t0.plot(lat["levels"], lat["switched"], "k:")
+t0.set_ylabel("fraction beyond barrier")
+ax[1].errorbar(wh["levels"], wh["ksg_both"], wh["ksg_both_se"], fmt="o-")
+ax[1].errorbar(wh["levels"], wh["lmmse_both"], wh["lmmse_both_se"], fmt="s-")
+ax[1].set(xscale="log", xlabel="spread of slopes (rad)", ylabel="bits", title="rimless wheel")
+t1 = ax[1].twinx()
+t1.plot(wh["levels"], wh["dist_sd"], "k:")
+t1.set(yscale="log", ylabel="spread of distance (steps)")
+fig.tight_layout()
+```
+
+| level $A$ | beyond barrier | nearest neighbour | linear | gap | $R^2$ | $R^2$ implied by information |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.05 | 0 | $0.03\pm0.00$ | $0.01\pm0.00$ | $0.02\pm0.01$ | 0.02 | 0.04 |
+| 0.1 | 0 | $0.04\pm0.02$ | $0.04\pm0.00$ | $-0.01\pm0.02$ | 0.06 | 0.05 |
+| 0.2 | 0 | $0.22\pm0.01$ | $0.19\pm0.01$ | $0.03\pm0.02$ | 0.23 | 0.26 |
+| 0.35 | 0 | $0.46\pm0.02$ | $0.45\pm0.01$ | $0.01\pm0.02$ | 0.47 | 0.48 |
+| 0.5 | 0 | $0.78\pm0.03$ | $0.73\pm0.03$ | $0.05\pm0.04$ | 0.64 | 0.66 |
+| 1 | 1.4% | $1.55\pm0.03$ | $0.90\pm0.01$ | $0.65\pm0.03$ | 0.71 | 0.88 |
+| 2 | 8.8% | $2.75\pm0.03$ | $1.06\pm0.01$ | $1.68\pm0.03$ | 0.77 | 0.98 |
+| 4 | 23% | $3.82\pm0.02$ | $1.13\pm0.02$ | $2.69\pm0.03$ | 0.79 | 0.995 |
+
+The last column is the $R^2$ that a Gaussian pair would need in order to hold the
+nearest-neighbour bits. Where it equals the measured $R^2$, the tie between information
+and linear capacity holds.
+
+Up to $A=0.5$ no run crosses the barrier, the gap is zero within error, and the tie
+holds within 0.03 in $R^2$. At $A=1$, where 1.4% of runs cross, the gap is 0.65 bits. At
+$A=4$ it is 2.69 bits: the record holds 3.8 bits and a linear readout recovers 1.1. A
+crossing moves the mass by 2, which is 20 times the reading noise, so the few runs that
+cross add much variance that a straight line through the data cannot explain. The linear
+capacity $R^2$ stops rising at about 0.8 while the information keeps growing.
+
+The level at which the body leaves the linear range depends on how finely the record is
+read. With no reading noise, only thermal motion, the gap at $A=0.5$ is already
+$0.66\pm0.05$ bits (3.42 against 2.76) although no run crosses. The well softens before
+the barrier, and a finer reading sees it.
+
+**Parts.** The record of a node is its displacement at the last reading, one number.
+
+| level | estimator | node 1 | node 4 | node 8 |
+|---:|---|---:|---:|---:|
+| 0.2 | nearest neighbour | $0.08\pm0.01$ | $0.08\pm0.01$ | $0.05\pm0.02$ |
+| 0.2 | linear | $0.08\pm0.01$ | $0.08\pm0.02$ | $0.06\pm0.01$ |
+| 3 | nearest neighbour | $2.27\pm0.02$ | $2.25\pm0.02$ | $2.06\pm0.03$ |
+| 3 | linear | $0.19\pm0.02$ | $0.10\pm0.01$ | $0.01\pm0.00$ |
+
+At the large level both estimators put node 8 last. The nearest-neighbour estimate does
+not separate nodes 1 and 4, and the linear estimate puts node 1 first. The shares differ
+greatly. By the linear
+estimate node 8 holds 4% of what node 1 holds. By the nearest-neighbour estimate it holds
+91%. A designer who used the linear estimate would conclude that the far end of the chain
+knows nothing about the push, when it knows almost as much as the near end.
+
+## The rimless wheel
+
+The body is the rimless wheel of McGeer (1990) with his worked example: spokes
+$2\alpha_0=0.6$ rad apart, $\sigma=0.75$, leg length 0.5 m. The input $W$ is the slope,
+drawn from $N(0.02,A^2)$ rad around his slope of 0.02, and $A$ is the input level. Each
+wheel starts at the steady speed for slope 0.02 and rolls for 6 s, about 7 steps, with
+the full nonlinear stance equation and no thermal noise. The record is the distance
+rolled, in steps, read with noise of standard deviation 0.1, and the final angular speed
+in units of $\sqrt{g/l}$, read with noise 0.02. For $A\ge0.02$ a sizeable share of the
+slopes are uphill, where the wheel slows and can roll back.
+
+| spread of slopes $A$ | spread of distance (steps) | nearest neighbour | linear | gap | $R^2$ | $R^2$ implied |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.0002 | 0.12 | $0.34\pm0.00$ | $0.29\pm0.01$ | $0.04\pm0.02$ | 0.34 | 0.37 |
+| 0.0005 | 0.17 | $1.00\pm0.03$ | $0.86\pm0.01$ | $0.14\pm0.03$ | 0.70 | 0.75 |
+| 0.002 | 0.52 | $2.67\pm0.03$ | $2.16\pm0.02$ | $0.50\pm0.03$ | 0.950 | 0.975 |
+| 0.005 | 1.5 | $3.76\pm0.01$ | $2.05\pm0.02$ | $1.71\pm0.02$ | 0.942 | 0.995 |
+| 0.01 | 2.8 | $4.21\pm0.02$ | $2.20\pm0.01$ | $2.01\pm0.02$ | 0.953 | 0.997 |
+| 0.02 | 4.5 | $4.35\pm0.01$ | $2.21\pm0.01$ | $2.14\pm0.01$ | 0.953 | 0.998 |
+| 0.04 | 8.3 | $4.77\pm0.01$ | $2.54\pm0.00$ | $2.23\pm0.01$ | 0.970 | 0.999 |
+
+The spread of distance in the second column includes the reading noise of 0.1 steps.
+
+The gap is small at the lowest level ($0.04\pm0.02$ bits), 0.14 bits at $A=0.0005$, and
+0.50 bits at $A=0.002$, where the distance rolled varies by half a step. From there on
+the linear estimate stays between 2.0 and 2.5 bits while the nearest-neighbour estimate
+rises to 4.8. A slope range of $\pm0.002$ rad is a tenth of McGeer's slope, so by this
+measure the wheel is a linear body only for very small changes in its environment.
+
+The reason is the step. Within one step the spoke slows as it rises and speeds up as it
+falls, and the speed drops at each footfall. The final speed is therefore a periodic
+function of how far the wheel has rolled. At $A=0.002$ the final speed alone holds
+$1.14\pm0.01$ bits by the nearest-neighbour estimate and $0.11\pm0.01$ by the linear one.
+The distance is closer to linear in the slope, yet a linear readout of it also stops
+gaining at about 2.2 bits.
+
+**Ranking of the two records.** At the lowest level both estimators put the final speed
+above the distance (0.28 against 0.19 bits by nearest neighbour, 0.22 against 0.14 by the
+linear estimate). From $A=0.002$ on both put the distance first. At $A=0.0005$ they
+disagree: nearest neighbour gives speed 0.72 and distance 0.66, and the linear estimate
+gives 0.54 and 0.64. The differences are two to three standard errors, so the evidence
+for a change in ranking at this one level is weak.
+
+**A failure of the estimator.** Adding the speed to the distance cannot lower the
+information. From $A=0.01$ on, the nearest-neighbour value for the pair is below the
+value for the distance alone, by 0.03, 0.18 and 0.50 bits (at $A=0.04$: 4.77 against
+5.27). This is the downward bias of the estimator in 3 dimensions above about 4 bits.
+The gaps in the last rows of the table are therefore understated.
+
+## What this means
+
+The linear estimate is a safe lower bound and it is exact in the linear tier. Past the
+linear tier it can miss most of what a body holds. In both bodies the departure happens
+at a discrete event: an element crossing its barrier in the lattice, a footfall in the
+wheel. Before the event the linear estimate and the linear memory capacity describe the
+body well. After it the linear capacity levels off below 1 while the information keeps
+rising, so the formula $I=-\tfrac12\log_2(1-R^2)$ no longer connects them.
+
+Measured by information, the linear range is narrower than a comparison of trajectories
+would suggest, and it depends on the reading noise. A finer reading leaves the linear
+range earlier.
+
+For comparing parts or designs, the order held up in these tests and the sizes did not.
+Any claim of the form "this part holds a negligible share" needs a nonlinear estimate
+once the body crosses a barrier or a contact.
+
+## Checks
+
+`tests/test_bench_estimators.py` (19 tests, about 30 s) pins:
+
+- the bias table on correlated Gaussians, and the estimate at 2.83 and 4.48 bits in 2
+  dimensions;
+- the squared-input example against a numerical integral;
+- the conditional estimator against a Gaussian closed form and against zero;
+- exact, linear and nearest-neighbour values on the two legs at two input levels;
+- the one-step transfer entropy on the SEA leg at two force variances;
+- every row of the lattice and wheel tables, the finer-reading case, the parts table,
+  the ranking statements and the estimator failure on the wheel.
+
+## Open
+
+- The Hauser network was left out of the linear check. Its exact sampled simulation with
+  56 degrees of freedom took about two minutes per case on the shared machine. The hopper
+  and the simplest walker were not attempted.
+- Transfer entropy was checked on a linear body only. It has not been measured on the
+  lattice or the wheel.
+- All records here are two or three numbers. An estimator for whole records of nonlinear
+  bodies is still missing. Candidates are a learned low-dimensional summary followed by
+  the nearest-neighbour estimate, or a bound from a nonlinear regression of $W$ on $X$.
+- Designs were not compared, only parts of one design. The lattice coupling $K_r$ and the
+  wheel's spoke angle are the natural design parameters to vary.

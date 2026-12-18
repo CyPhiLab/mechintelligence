@@ -82,3 +82,18 @@ def test_pair_summary_counts(res):
     assert ("te1", "sv") in ps["always"] and ("bits", "design") in ps["always"]
     assert ("bits", "te1") in ps["reversing"]
     assert ps["reversing"][("bits", "te1")]["gull wings"] == pytest.approx(-1.0)
+
+
+def test_gull_one_step_measure_is_masked_by_unobserved_states(res):
+    """With the whole state known, one gust sample would put 10.6 bits into the pitch rate
+    in one step; knowing only the pitch rate's past leaves 1.4. For the speed the two are
+    close (2.0 and 1.9)."""
+    from mibook.bench import make
+    g = make("gull_glider")
+    rows = res["gull parts"]["rows"]
+    d_rate = ca.direct_step_bits(g, "pitch_rate", "vertical_gust", 1e-2, 100.0)
+    d_speed = ca.direct_step_bits(g, "speed", "vertical_gust", 1e-2, 100.0)
+    assert d_rate == pytest.approx(10.60, abs=0.02)
+    assert rows["pitch_rate"]["te1"] == pytest.approx(1.38, abs=0.01)
+    assert d_speed == pytest.approx(1.99, abs=0.02)
+    assert rows["speed"]["te1"] == pytest.approx(1.92, abs=0.01)

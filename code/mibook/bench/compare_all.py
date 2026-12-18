@@ -141,6 +141,17 @@ def evaluate(fam: cmp.Family) -> dict:
     return rows
 
 
+def direct_step_bits(body, part, channel: str, q: float, fs: float, eps: float = 1e-9) -> float:
+    """The bits one sample of a white input (variance q) would put into a scalar part in
+    one step if the whole present state were known: 1/2 log2(1 + q (C B_d)^2 / (C Q_d C^T
+    + eps)). The one-step transfer entropy conditions on the part's own past only, so it is
+    smaller by whatever the unobserved states hide."""
+    C = body.part(part) if isinstance(part, str) else np.atleast_2d(part)
+    s = body.discretize(1.0 / fs, channel)
+    g = q * (C @ s.Bd).item() ** 2 / ((C @ s.Qd @ C.T).item() + eps)
+    return float(0.5 * np.log2(1.0 + g))
+
+
 VARIES = 1e-2          # a measure must vary by 1% of its largest value to be ranked
 
 
