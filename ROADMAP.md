@@ -558,8 +558,13 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   frame replaces the seven draft axes of the landscape note in the opening chapter.
 - Next step: a same-spectrum counterexample for one-step transfer entropy; an effective
   noise correlation for window records, to link the family results to the closed form;
-  `linear.window_fisher` returned negative values at a readout noise of 1e-9 and failed
-  on the vibrissa, which needs a look.
+  `linear.window_fisher` is not reliable at very small readout noise: on the
+  pendulum (whole state, 100 samples at 1 kHz, stiffness) it gives 8.29, 26.39, 8.51,
+  8.46 and 8.22 at readout noise 1e-9, 1e-7, 1e-5, 1e-4 and 1e-3, and it failed on the
+  vibrissa. It differences two KL divergences of order $h^2F$, so round-off dominates.
+  To do: compute it from filter sensitivities or check it against
+  $\tfrac12\operatorname{tr}[(S^{-1}\partial S)^2]$, then recheck the numbers that
+  used it below a readout noise of about 1e-5.
 
 **T14. How design shapes information.** *Active.*
 

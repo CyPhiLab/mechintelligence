@@ -97,3 +97,18 @@ def test_gull_one_step_measure_is_masked_by_unobserved_states(res):
     assert rows["pitch_rate"]["te1"] == pytest.approx(1.38, abs=0.01)
     assert d_speed == pytest.approx(1.99, abs=0.02)
     assert rows["speed"]["te1"] == pytest.approx(1.92, abs=0.01)
+
+
+def test_gull_wings_hide_less_of_the_newest_gust_as_the_wrist_opens(res):
+    """Across wrist angles the bits one gust sample would put into the pitch rate with the
+    whole state known fall slightly (10.66 to 9.94), the one-step transfer entropy rises
+    (0.98 to 1.97), so the bits hidden by the unobserved states fall (9.68 to 7.97)."""
+    from mibook.bench import make
+    rows = res["gull wings"]["rows"]
+    hidden = []
+    for w in (100.0, 145.0):
+        d = ca.direct_step_bits(make("gull_glider", wrist=w), "pitch_rate", "vertical_gust",
+                                1e-2, 100.0)
+        hidden.append(d - rows[f"wrist {w:g}"]["te1"])
+    assert hidden[0] == pytest.approx(9.68, abs=0.03)
+    assert hidden[1] == pytest.approx(7.97, abs=0.03)

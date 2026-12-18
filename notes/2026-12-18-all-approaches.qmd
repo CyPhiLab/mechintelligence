@@ -116,8 +116,13 @@ unknown and they move the pitch rate too. Those states were themselves set in mo
 earlier gusts. So on a body that responds strongly to gusts, the trace of earlier gusts
 hides the newest one from a one-step measure, while the window bits count that trace as
 information. For the speed the two numbers are close (2.0 and 1.9 bits), since the other
-states barely move it within one step. Whether this fully accounts for the reversal
-across wrist angles has not been checked.
+states barely move it within one step.
+
+The same accounting explains the wrist angles. With the whole state known, one gust
+sample would put 10.66 bits into the pitch rate at a wrist angle of 100 degrees and 9.94
+at 145 degrees: the more open wing responds a little less. The bits hidden by the
+unobserved states fall faster, from 9.68 to 7.97, so what is left for the one-step
+measure rises from 0.98 to 1.97.
 
 **Held alone and added last are different rankings.** The gull's pitch rate holds 140
 bits about the gust on its own and adds 0.03 bits once the other three states are known.
@@ -146,8 +151,7 @@ those bodies.
 
 ## Open
 
-- Check the masking explanation of the gull reversal across wrist angles, using its
-  short-period and phugoid modes.
+- Say which of the gull's modes (short period or phugoid) carries the hidden bits.
 - The gull and foil numbers depend on the declared noise ($\sigma_T^2=10^{-6}$); repeat
   with noise set from a physical source.
 - Shapley shares on the network need sampling over orders.
