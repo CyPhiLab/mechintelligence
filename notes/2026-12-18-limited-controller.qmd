@@ -1,0 +1,319 @@
+# 2026-12-18: What the body saves a controller with limited capacity {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T9 · **Checked by:** `tests/test_bench_rationality.py`
+:::
+
+**Question.** A controller reads a part of the body and chooses an action. The controller
+can take in only a limited number of bits about the part. How good can its action be, as
+a function of that number? How does the answer change with the leg design, with the part
+that is read, and with the task? And what would a controller gain if it could design its
+own sensor with the same number of bits as the body holds?
+
+**Short answer.** For a quadratic task the answer has a closed form. The error of the best
+action splits into two parts. The first is a *floor* that the body sets and no controller
+can go below. The second falls as the controller's rate rises, and it is found by
+reverse water-filling over a set of *task modes*. A controller that pays a price
+$1/\beta_2$ for each nat it takes in uses task mode $j$ only when $\beta_2>1/(2t_j)$,
+where $t_j$ is the variance of that mode, so the modes switch on one at a time. On the
+legs, to estimate the force profile with half the error of no information, a controller
+needs 9.11 bits from the rotor of the rigid leg and 13.12 bits from the rotor of the
+series elastic actuator (SEA) with $k_s=1000$. From the rotor of the two softest springs
+it cannot reach that error at any rate. Reading the link in place of the rotor at
+$k_s=1000$ saves the controller 3.74 bits. Against a sensor designed for the task with
+the same bits, the body loses little when the task is the whole force profile (at most
+1.25 bits are unused) and a great deal when the task is only the slow part of the force
+(the rigid leg holds 37.7 bits and the slow task can use 8.9 of them).
+
+## Setting
+
+**Two channels.** In the model of Genewein, Leibfried, Grau-Moya and Braun (2015) an agent
+turns the state of the world $W$ into an action $A$ in two steps. A first channel gives
+an internal variable $X$ from $W$. A second channel gives the action $A$ from $X$. Each
+channel has a cost in bits, and the agent maximizes
+
+$$
+E[U(W,A)]-\frac{1}{\beta_1}I(W;X)-\frac{1}{\beta_2}I(X;A).
+$$
+
+Here $U(w,a)$ is the *utility*, a number that says how good action $a$ is when the world
+is $w$. The numbers $1/\beta_1$ and $1/\beta_2$ are the prices of one nat in each channel
+(a nat is $1/\ln 2$ bits). An agent with small $\beta$ can afford few bits. Tishby and
+Polani (2011) and Tatikonda and Mitter (2004) study control under the same kind of limit.
+
+**The body is the first channel.** In this book $W$ is the force profile of
+@sec-langevin: $k$ coefficients, independent, each with variance $\sigma_a^2$. The
+internal variable $X$ is the record of a body part over the window. After whitening
+(rescaling so that the noise has unit variance in every direction) the record is
+$x=Zw+n$. The mechanics fixes $Z$, so the first channel is given and $I(W;X)$ is the
+bits the part holds. The controller chooses only the second channel. Its *rate* is
+$R=I(X;A)$.
+
+**Units.** Coefficients are measured in units of $\sigma_a$, so $w$ has unit variance.
+The Gram matrix $G=\sigma_a^2Z^\top Z$ then describes the part completely. Its
+eigenvalues $s_i$ are the mode signal-to-noise ratios of the
+[relevance note](2026-12-14-relevance.qmd), and $I(W;X)=\tfrac12\log_2\det(I+G)$.
+Errors and utilities are in units of $\sigma_a^2$.
+
+**The task.** The best action is a linear function of the input, $a^\star=Mw$, and the
+utility is the negative squared distance to it, $U(w,a)=-|a-Mw|^2$. Two tasks are used:
+
+- *estimate*: $M=I$. The action is an estimate of the whole force profile.
+- *slow*: $M$ keeps the first 4 of the 17 coefficients, the slowest cosine modes of the
+  force, and ignores the rest.
+
+The error with no information is $\operatorname{tr}(MM^\top)$: 17 for the first task and
+4 for the second. Errors below are given as fractions of it.
+
+## The rate-utility curve
+
+The best estimate of the input from the record is $\hat w=E[w\mid x]$. It has covariance
+$G(I+G)^{-1}$, and its error $w-\hat w$ has covariance $(I+G)^{-1}$ and is independent of
+the record. An action $A$ made from the record is independent of that error too, so
+
+$$
+E|A-Mw|^2=\underbrace{\operatorname{tr}\!\big(M(I+G)^{-1}M^\top\big)}_{\text{floor}}
++E|A-M\hat w|^2 .
+$$
+
+The floor is the error of a controller with no rate limit. The second term is the error
+of describing the Gaussian vector $M\hat w$ in $R$ bits. Call its covariance
+$T=MG(I+G)^{-1}M^\top$ and the eigenvalues of $T$ the *task modes* $t_1\ge t_2\ge\dots$.
+The best description is *reverse water-filling* [@cover2006elements, Ch. 10]: choose a
+level $\theta$, describe every task mode with $t_j>\theta$ down to error $\theta$, and
+leave the others alone. Then
+
+$$
+-E[U]=\text{floor}+\sum_j\min(\theta,t_j),\qquad
+R=\sum_{j:\,t_j>\theta}\tfrac12\log_2\frac{t_j}{\theta}.
+$$
+
+This is the rate-utility curve. Three remarks.
+
+- **Proof.** The split into floor and description error is the result of Wolf and Ziv
+  [-@wolf1970transmission]. The rate $I(X;A)$ is at least $I(M\hat w;A)$ because
+  $M\hat w$ is a function of $X$, and the reverse water-filling action is a function of
+  $M\hat w$ plus independent noise, so it attains the bound.
+- For $M=I$ the task modes are $t_i=s_i/(1+s_i)$, the squared correlations $\rho_i^2$ of
+  the relevance note, and the curve is that note's distortion-rate curve. The two
+  computations agree to nine digits.
+- For a general $M$ the task modes mix the part's modes. A part can hold many bits and
+  still have a high floor if its bits are about directions that $M$ ignores.
+
+The tests build the optimal action in the original coordinates, compute its rate and
+error from covariance matrices, and recover the curve. They also draw 3000 random linear
+actions with Gaussian noise, and none has a smaller error at its rate.
+
+## The free-energy form
+
+A controller that pays $1/\beta_2$ per nat maximizes $E[U]-R/\beta_2$ with $R$ in nats.
+On the curve, one more nat lowers the error by $2\theta$. The optimum is where that gain
+equals the price:
+
+$$
+\theta=\frac{1}{2\beta_2}.
+$$
+
+Three facts follow.
+
+- The slope of the rate-utility curve at the optimum is $1/\beta_2$ (utility per nat).
+- Task mode $j$ is used only when $t_j>\theta$, that is when
+  $\beta_2>\beta_j=1/(2t_j)$. As $\beta_2$ rises the modes switch on one at a time, the
+  largest first. A used mode gets $\tfrac12\ln(2\beta_2t_j)$ nats.
+- When the task weights the part's own modes, $M=\operatorname{diag}(m_i)$ in the basis
+  of the modes, the thresholds are
+  $\beta_i=(1+s_i)/(2m_i^2s_i)$. A weak mode ($s_i$ small) or a mode the task cares
+  little about ($m_i$ small) switches on late. For the estimate task every $m_i=1$ and
+  every threshold is above $1/2$: a controller with $\beta_2\le1/2$ ignores every body.
+
+All three are proved by the formulas above and checked in the tests.
+
+## Results on the legs
+
+The designs and settings are those of `compare.families()`: the rotor of the rigid leg
+and of six SEAs, 17 coefficients, a window of 0.085 s.
+
+**The estimate task, reading the rotor.** The first and last thresholds are the values of
+$\beta_2$ at which the first and the last of the 17 task modes switch on.
+
+| design | bits held | floor | error at 10 bits | error at 20 bits | first threshold | last threshold |
+|---|---:|---:|---:|---:|---:|---:|
+| rigid | 37.69 | 0.046 | 0.468 | 0.233 | 0.524 | 0.527 |
+| SEA, $k_s=70$ | 2.27 | 0.843 | 0.891 | 0.864 | 1.150 | 14.00 |
+| SEA, $k_s=200$ | 5.59 | 0.663 | 0.793 | 0.720 | 0.748 | 3.339 |
+| SEA, $k_s=1000$ | 18.63 | 0.242 | 0.575 | 0.389 | 0.553 | 0.879 |
+| SEA, $k_s=3000$ | 29.04 | 0.100 | 0.498 | 0.276 | 0.530 | 0.638 |
+| SEA, $k_s=10^4$ | 35.07 | 0.059 | 0.475 | 0.243 | 0.525 | 0.570 |
+| SEA, $k_s=10^5$ | 37.24 | 0.048 | 0.469 | 0.235 | 0.524 | 0.539 |
+
+The rigid leg's modes are nearly equal, so its thresholds are nearly equal: no mode is
+used at $\beta_2=0.52$ and all 17 are used at $\beta_2=0.53$. A soft spring spreads the
+thresholds. At $k_s=1000$ the controller uses 0, 2, 5, 10 and 17 modes at
+$\beta_2=0.5$, 0.56, 0.6, 0.7 and 0.9, and its rate there is 0, 0.02, 0.21, 1.06 and
+3.69 bits. At $k_s=70$ the last mode switches on only at $\beta_2=14$, a controller 27
+times less limited than the one that first uses the rigid leg.
+
+**Three agents at the same utility.** The target is an error of 50% of the error with no
+information. A controller with a free first channel, one that may design its sensor for
+the task, needs 8.5 bits in each channel. This is the smallest possible: when both
+channels are free, $I(W;A)$ is at most the smaller of the two budgets, and the choice
+$A=X$ attains the rate-distortion function of $Mw$ at that budget. The table gives the
+controller rate a body needs for the same target.
+
+| design | from the rotor | from the link | from the whole body |
+|---|---:|---:|---:|
+| free first channel | 8.5 | | |
+| rigid | 9.11 | | 9.11 |
+| SEA, $k_s=70$ | cannot | 9.14 | 9.11 |
+| SEA, $k_s=200$ | cannot | 9.19 | 9.11 |
+| SEA, $k_s=1000$ | 13.12 | 9.38 | 9.11 |
+| SEA, $k_s=3000$ | 9.93 | 9.54 | 9.11 |
+| SEA, $k_s=10^4$ | 9.29 | 9.14 | 9.11 |
+| SEA, $k_s=10^5$ | 9.14 | 9.12 | 9.11 |
+
+"Cannot" means the target is below the part's floor. The rigid leg costs its controller
+0.61 bits more than the free channel, although it holds 37.7 bits where the free channel
+holds 8.5. The extra bits in the body lower the floor. They do not raise the controller's
+rate by much, because the controller describes its estimate and the estimate of a strong
+mode is almost the mode itself.
+
+**Bits saved by the body.** Define the bits saved by reading part $P$ in place of part
+$Q$ as the fall in the controller rate needed for a given error,
+$R_Q(\text{error})-R_P(\text{error})$. At $k_s=1000$ and the 50% target, the link saves
+3.74 bits against the rotor and the whole body saves 4.01. The saving grows quickly as
+the target nears the worse part's floor: at a 25% target the link saves about 36.5 bits,
+and at a 20% target the rotor cannot reach the target at all. For the softest spring at a
+loose target of 90% error, the rotor needs 8.16 bits and the link 1.36, close to the
+1.29 of the free channel.
+
+**The price of the fixed channel.** Give a designer the same budget $C=I(W;X)$ bits as
+the part holds, and let the designer choose the first channel for the task. The error is
+then the rate-distortion function of $Mw$ at $C$ bits, and it is never above the body's
+floor. For the estimate task the difference has a closed form. The floor is the sum of
+$1/(1+s_i)$ and the designer's error is $k$ times their geometric mean, so
+
+$$
+\text{floor}-\text{designer's error}
+=k\Big[\operatorname{mean}_i\tfrac{1}{1+s_i}-\operatorname{geometric\ mean}_i\tfrac{1}{1+s_i}\Big]\ \ge 0 ,
+$$
+
+with equality when all modes are equal. The body pays for unequal modes. A second way to
+state the price is in bits: the *matched bits* are the budget at which the designer's
+error equals the body's floor, and the *wasted bits* are the bits held minus the matched
+bits.
+
+| design (rotor) | wasted bits, estimate | floor, slow | matched bits, slow | wasted bits, slow | rate for 50%, slow |
+|---|---:|---:|---:|---:|---:|
+| rigid | 0.01 | 0.046 | 8.87 | 28.82 | 2.14 |
+| SEA, $k_s=70$ | 0.18 | 0.957 | 0.13 | 2.14 | cannot |
+| SEA, $k_s=200$ | 0.56 | 0.837 | 0.51 | 5.08 | cannot |
+| SEA, $k_s=1000$ | 1.25 | 0.350 | 3.03 | 15.60 | 4.23 |
+| SEA, $k_s=3000$ | 0.76 | 0.130 | 5.89 | 23.15 | 2.47 |
+| SEA, $k_s=10^4$ | 0.34 | 0.064 | 7.93 | 27.14 | 2.20 |
+| SEA, $k_s=10^5$ | 0.09 | 0.048 | 8.74 | 28.50 | 2.15 |
+
+For the estimate task the body is close to a designed sensor: the rigid leg wastes 0.01
+bits, and the worst design, $k_s=1000$, wastes 1.25 of its 18.63. For the slow task the
+body is far from one. The rigid leg holds 37.69 bits and a sensor designed for the slow
+task reaches the same floor with 8.87. The body spreads its bits evenly over all 17
+coefficients, and the task asks about 4. The free channel needs 2.0 bits for the 50%
+target on the slow task; the rigid rotor needs 2.14, and the link of every SEA needs
+about 2.15.
+
+One result on the slow task was not expected. The rotor of the SEA at $k_s=1000$ has a
+floor of 0.350 on the slow task and 0.242 on the estimate task. The rotor behind this
+spring knows the slow part of the force less well than it knows the profile as a whole.
+
+## The Fisher side
+
+The force profile is one kind of environmental quantity. A property of the environment,
+such as the stiffness of the ground, enters differently: it changes the covariance of the
+part's thermal record, and what the record says about it is measured by the Fisher
+information $F$. Two links between $F$ and the quantities above are checked here on the
+SEA with $k_s=1000$, for $\theta=\log k_c$ (the logarithm of the ground stiffness) and the
+same window.
+
+**The divergence is half the Fisher information times the step squared.** The
+Kullback-Leibler divergence between the laws of the record on two grounds that differ by
+a step $h$ in $\theta$ is $\tfrac12Fh^2$ to second order. This is a standard result
+[@cover2006elements], checked numerically here with `linear.window_kl` against
+`linear.window_fisher`. For the link, $F=54.25$. The relative error of
+$\mathrm{KL}(\theta\,\|\,\theta+h)$ against $\tfrac12Fh^2$ is
+
+| step $h$ | 0.4 | 0.2 | 0.1 | 0.05 | 0.025 |
+|---|---:|---:|---:|---:|---:|
+| one-sided | 0.509 | 0.224 | 0.105 | 0.051 | 0.025 |
+| mean of $+h$ and $-h$ | 0.095 | 0.023 | 0.0058 | 0.0014 | 0.0004 |
+
+The one-sided error halves with the step, so it is of first order in $h$. The error of
+the mean of the two sides falls by four, so it is of second order. A 10% change of the
+ground's stiffness is therefore described by $F$ to about 10% one-sided and 0.6%
+two-sided. For the rotor, $F=3.345$ and the two-sided error is 0.6% at $h=0.1$ as well,
+with the opposite sign.
+
+**Mutual information against Fisher information.** Put a Gaussian prior on $\theta$ with
+standard deviation $\sigma$. If the record depended on $\theta$ linearly with Gaussian
+noise, the information would be exactly $\tfrac12\ln(1+\sigma^2F)$ nats. For any smooth
+dependence, Efroimovich (1980) proved the upper bound
+$I(\theta;X)\le\tfrac12\ln\!\big(1+\sigma^2E[F(\theta)]\big)$ with the Fisher information
+averaged over the prior. On the rotor (checked numerically; the mutual information is a
+Monte Carlo estimate with a fixed seed, 300 records at each of 9 Gauss-Hermite nodes that
+stand for the prior, and the number after $\pm$ is its standard error):
+
+| $\sigma$ | $I(\theta;X)$, nats | $\tfrac12\ln(1+\sigma^2F(0))$ | $\tfrac12\ln(1+\sigma^2E[F])$ |
+|---|---:|---:|---:|
+| 0.3 | $0.098\pm0.011$ | 0.132 | 0.135 |
+| 1.0 | $0.499\pm0.020$ | 0.735 | 0.788 |
+
+The true information lies below both expressions, and the distance grows as the prior is
+widened: at $\sigma=1$ the local expression overstates the information by about a half.
+The local expression is therefore a ceiling here, and it is tight only for a narrow
+prior. A second, cruder upper bound is the average divergence between pairs of grounds
+drawn from the prior, $I\le E_{\theta,\theta'}\mathrm{KL}(\theta\,\|\,\theta')$. For a
+narrow prior it tends to $\sigma^2F$, twice the local value (checked at $\sigma=0.02$ to
+0.2%). At $\sigma=1$ it is 1.957 nats, four times the true value.
+
+## What this means
+
+For a controller with a limited rate, a body part is described by three things: its
+floor for the task, its task modes, and through them the rate needed for a target. The
+bits held enter only through these. On the legs the body's first channel is close to the
+best possible one when the task is the whole force profile, so the bits held are a fair
+summary there. When the task is narrower than what the body senses, most of the bits
+held are of no use to the task, and the comparison of designs has to be made on the
+floor and the rate for that task.
+
+## Checks
+
+`tests/test_bench_rationality.py` pins:
+
+- the Gram matrix against the mode signal-to-noise ratios and the bits of the relevance
+  note, and the $M=I$ curve against `relevance.distortion_rate`;
+- the end points, monotonicity and concavity of the rate-utility curve;
+- the optimal action built directly from covariance matrices, and 3000 random linear
+  actions that do not beat the curve;
+- the slope $1/\beta_2$, the optimality of the free-energy point, the switching of modes
+  at the thresholds, and the closed form for aligned tasks;
+- the arithmetic-geometric form of the price, the two-channel optimum, and that no body
+  beats the free channel on either task;
+- every number in the three tables of the legs and in the text on bits saved;
+- the divergence against the Fisher information with its orders of error, and the
+  comparison of mutual information with the two Fisher expressions.
+
+## Open
+
+- The action here does not act back on the body. The next step is a task with feedback:
+  the quadratic regulator of the [robustness note](2026-12-14-robustness.qmd), with the
+  rate of the controller's input limited. The sequential rate-distortion results of
+  Tatikonda and Mitter (2004) give the form of the answer.
+- The controller here may use any function of the whole record. A causal controller reads
+  the record sample by sample.
+- Why the rotor of a mid-stiffness SEA knows the slow part of the force less well than
+  the rest. No explanation is offered here; the per-coefficient error of the rotor's
+  estimate against the spring's resonance is the first thing to look at.
+- The mutual information about the ground's stiffness is estimated with the prior
+  replaced by a few nodes. A wide prior on a part with large $F$ (the link) needs more
+  nodes than were used, so only the rotor is reported.
+- The second task is a choice of coefficients. A task defined by the mechanics, such as
+  the motor torque that cancels the contact force at the foot, gives another $M$ and can
+  be run through the same functions.

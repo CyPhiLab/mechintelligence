@@ -1,0 +1,146 @@
+# 2026-12-18: Every approach in one table {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T13 · **Checked by:** `tests/test_bench_compare_all.py`
+:::
+
+**Question.** The [first comparison](2026-11-25-comparison.qmd) computed nine measures on
+three families of bodies. Since then seven more measures from other approaches have been
+worked out, each in its own note, and the gull and the foil have joined the benchmarks.
+When all sixteen measures are computed on all the linear benchmarks, which of them rank
+bodies and parts alike everywhere, and which part ways?
+
+**Short answer.** Three groups of measures rank the items alike in every family where
+they can be compared.
+
+1. *What a record over a window holds:* the book's bits, the finite term that remains of
+   them when the noise goes to zero, what a one-bit message can carry, and a part's
+   Shapley share.
+2. *What one instant holds:* memory capacity, the information in a snapshot, and the
+   capacity of the channel from the input to the part.
+3. *What one time step passes on:* the one-step transfer entropy and Sinha and Vaidya's
+   transfer by freezing, which are the same number.
+
+On the legs and the foil the three groups agree with each other. On the gull they
+disagree: across wrist angles, group 3 ranks the wings in exactly the reverse order of
+groups 1 and 2. Measures about a property of the body (Fisher information) are a fourth
+kind and are unrelated or opposed to all three groups.
+
+## Setting
+
+A *family* is a set of items to be ranked against each other. The three families of the
+first comparison are kept: seven designs of the leg (read at the rotor), the 28 free
+nodes of the Hauser network, and seven coordinates along the vibrissa. Three families
+from the fluid benchmarks are added.
+
+- *Gull, states.* One gliding gull in its default wing shape. The items are its four
+  states: speed, angle of attack, pitch rate and pitch. The input is a vertical gust.
+- *Gull, wrist angles.* Six wrist angles from 100 to 145 degrees at which the gull trims
+  and is stable. The part is the pitch rate. The input is a vertical gust.
+- *Foil.* Seven stream speeds from 2 to 8 m/s, all below the flutter speed. The part is
+  the plunge and pitch of the section. The input is a transverse gust.
+
+The gull is sampled at 100 Hz over 4 s with gusts up to 2 Hz, and the foil at 200 Hz over
+2 s with gusts up to 5 Hz. These follow each body's own time scales.
+
+The nine measures of the first comparison are unchanged. Seven are added.
+
+- *Noise-free term.* If every noise in the body is made $c$ times smaller, the bits grow
+  like $k\log_2(1/c)$ plus a finite term that depends on the design
+  ([information-loss note](2026-12-13-information-loss.qmd)). The finite term is the
+  measure.
+- *Transfer by freezing.* Sinha and Vaidya's one-step information transfer from the
+  input to the part ([note](2026-12-13-information-transfer.qmd)).
+- *One-bit message.* The most bits about the input that a message of one bit, made from
+  the part's record, can carry ([relevance note](2026-12-14-relevance.qmd)).
+- *Rate for 90%.* The size of the message needed to pass on 90% of the bits the part
+  holds (same note).
+- *Added last.* The bits a part adds when every other item of the family is already
+  known ([coordinate-credit note](2026-12-13-coordinate-credit.qmd)). Defined when the
+  items are parts of one body.
+- *Shapley share.* A part's average added bits over every order in which the parts can
+  be counted (same note). Computed exactly for up to eight parts, so the network has
+  none.
+- *Fisher, thermal.* The Fisher information of one step of the part's own thermal
+  motion about a property of the body ([Fisher transfer note](2026-12-13-fisher-transfer.qmd)).
+
+The units differ, so the measures are compared by how they rank the items (Spearman
+correlation, $+1$ for the same order and $-1$ for the reverse). A measure that changes by
+less than 1% across a family is left out there, since its ranking would rest on rounding.
+Empowerment and Zahedi and Ay's $\mathrm{MC}_W$ need a mechanical body with masses,
+dampers and springs, so they are not computed on the gull and the foil. Code:
+`mibook.bench.compare_all`.
+
+```{python}
+#| label: fig-compare-all
+#| fig-cap: "How the measures rank the items of each family (Spearman correlation; blue agrees, orange reverses). A measure that a family cannot define, or that does not vary across it, is left out."
+from mibook import figures
+figures.fig_compare_all();
+```
+
+## Results
+
+**Three groups hold in all six families.** Two measures are put in the same group when
+their rank correlation is at least 0.9 in every family where both are defined, with at
+least two such families.
+
+| Group | Measures | Lowest correlation inside the group |
+|---|---|---|
+| Window record | bits, noise-free term, one-bit message, Shapley share | 0.93 (bits and Shapley share, vibrissa) |
+| One instant | memory capacity, snapshot information, capacity | 0.96 (network) |
+| One step | one-step transfer entropy, transfer by freezing | 1.00 |
+
+The noise-free term follows the bits closely (0.96 or more everywhere) because most
+items are far above their noise: on the gull and the foil the two numbers agree to three
+digits. The transfer by freezing equals the one-step transfer entropy to within the
+small readout noise that the latter adds, as the information-transfer note showed for
+three families; it now holds on six.
+
+**The groups agree on the legs and the foil.** Every input measure ranks the seven leg
+designs in the same order, and likewise the seven stream speeds of the foil. In both
+families one design parameter moves every quantity the same way: a stiffer series spring
+passes more of the contact force to the rotor at every time scale, and a faster stream
+raises the gust's force on the section at every time scale.
+
+**They disagree on the gull.** Across wrist angles the window bits fall from 142 to 139
+while the one-step transfer entropy doubles from 0.98 to 1.97 bits, so the two rank the
+six wings in opposite orders (correlation $-1$). Across the four states of one gull, the
+speed holds the fewest bits over the window (84 against 140 to 191) and the largest
+one-step transfer entropy (1.92 bits). A one-step measure sees only how strongly a gust
+moves a state within one sample. The window bits also count what the state shows of the
+gust later, through the body's motion. On the gull these two differ: a state can respond
+at once and then carry little further trace, or respond slowly and keep a long record.
+This reading is a hypothesis; it has not been checked against the gull's modes.
+
+**Held alone and added last are different rankings.** The gull's pitch rate holds 140
+bits about the gust on its own and adds 0.03 bits once the other three states are known.
+The angle of attack adds 84. On the network the correlation between bits held alone and
+bits added last is 0.71.
+
+**Measures of a property stand apart.** The two Fisher measures agree with each other on
+the network (0.91) and are weakly opposed to the bits about the input (network $-0.24$
+and $-0.26$; vibrissa $-0.46$). $\mathrm{MC}_W$ on the legs is opposed to every input
+measure ($-1$), as in the first comparison.
+
+**A measure can saturate.** The gull and the foil are declared with very small noise.
+There a one-bit message already carries more than 0.99 bits for every item, and the
+memory capacity of the pitch rate is 1 for every wrist angle. These measures stop telling
+items apart. The rate needed for 90% does not saturate and stays in the first group on
+those bodies.
+
+## What this changes in the map
+
+- The time scale a measure looks at (one step, one instant, a window) sorts the input
+  measures better than the approach they come from. This supports a time-scale axis in
+  the [map of approaches](2026-11-25-landscape.qmd).
+- A second axis is what the measure is about: an input, or a property of the body.
+- The legs and the foil cannot tell the input measures apart. The gull, the network and
+  the vibrissa can, so a claim that two measures agree should be checked on those.
+
+## Open
+
+- Explain the gull reversal from its short-period and phugoid modes.
+- The gull and foil numbers depend on the declared noise ($\sigma_T^2=10^{-6}$); repeat
+  with noise set from a physical source.
+- Shapley shares on the network need sampling over orders.
+- The measures of the nonlinear benchmarks are compared in a separate note.

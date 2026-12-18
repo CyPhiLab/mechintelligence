@@ -568,6 +568,38 @@ def fig_compare(res=None):
     return _save(fig, "compare")
 
 
+_ADDED_LABEL = {"design": "noise-free term", "sv": "transfer (freezing)", "ib": "1-bit message",
+                "need": "rate for 90%", "last": "added last", "shap": "Shapley",
+                "fte": "Fisher, thermal"}
+
+
+def fig_compare_all(res=None):
+    """Spearman rank agreement between all measures, in six families of linear benchmarks."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from mibook.bench import compare_all
+    res = compare_all.run() if res is None else res
+    label = {**_MEASURE_LABEL, **_ADDED_LABEL}
+    cmap = LinearSegmentedColormap.from_list("div", [C2, "#ffffff", C1])
+    fig, axes = plt.subplots(2, 3, figsize=(12.6, 9.0))
+    titles = {"legs": "leg designs (rotor)", "network": "Hauser network nodes",
+              "vibrissa": "vibrissa coordinates", "gull parts": "gull, states",
+              "gull wings": "gull, wrist angles", "foil": "foil, stream speeds"}
+    for ax, (fam, r) in zip(axes.ravel(), res.items()):
+        names, rho = r["names"], r["rho"]
+        ax.imshow(rho, cmap=cmap, vmin=-1, vmax=1)
+        lab = [label[m] for m in names]
+        ax.set_xticks(range(len(names)), lab, rotation=60, ha="right")
+        ax.set_yticks(range(len(names)), lab)
+        ax.grid(False)
+        for i in range(len(names)):
+            for j in range(len(names)):
+                ax.text(j, i, f"{rho[i, j]:.1f}".replace("-0.0", "0.0"), ha="center",
+                        va="center", fontsize=5, color=INK)
+        ax.set_title(titles.get(fam, fam))
+    fig.tight_layout()
+    return _save(fig, "compare_all")
+
+
 def fig_regimes(s=None):
     """Where compliance helps or hurts: ratio of each quantity to the stiffest design, as
     log10, signed so that blue always means the compliant design does better."""

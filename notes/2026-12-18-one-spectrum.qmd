@@ -1,0 +1,320 @@
+# 2026-12-18: One spectrum, many measures {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_spectrum.py`
+:::
+
+**Question.** For a linear body with Gaussian noise, the bits a part holds about an
+environmental input are a sum over independent *modes*, each with its own signal-to-noise
+ratio. Other approaches measure the same part with other quantities: memory capacity,
+estimation error, channel capacity, Fisher information, information loss, transfer
+entropy, credit per coordinate. Which of these are computed from the same list of
+signal-to-noise ratios and nothing else? When two measures are both computed from that
+list, when must they rank two bodies the same way, and when can they disagree?
+
+**Short answer.** Nine quantities are functions of the list alone, and three of them are
+one quantity under different names: the linear memory capacity of the record, the
+explained variance of the input, and the variance of the information density are all
+$\sum_i s_i/(1+s_i)$, which is also the slope of the bits held against the logarithm of
+the input amplitude. If one part's list is at least as large as another's in every
+position, every such measure ranks the first part at least as high. Two of these measures
+can therefore disagree only on a pair of parts whose lists cross. On the leg designs no
+pair crosses (0 of 21), so all of these measures give one ranking. On the Hauser network
+120 of 378 pairs cross, and one of them is ranked oppositely by bits held and by memory
+capacity. Fisher information about a body property, one-step transfer entropy, and credit
+per coordinate are not functions of the list. For the last one, turning the coordinates of
+a two-coordinate part by 45 degrees leaves the list unchanged and moves the synergy
+reported by one decomposition from 3.5 to 17.6 bits.
+
+## Setting
+
+The setting is the one of the [note on what a controller must receive](2026-12-14-relevance.qmd).
+The environmental input $W$ is a force profile with $k$ coefficients, independent and
+Gaussian with variance $\sigma_a^2$ (@sec-langevin). A *part* is a choice of state
+coordinates. Its *record* is the sampled history of those coordinates over a window. After
+whitening (rescaling so that the noise has unit variance in every direction) the record is
+
+$$
+z = Zw + n,\qquad n\sim N(0,I),\qquad w\sim N(0,\sigma_a^2 I_k).
+$$
+
+The *spectrum* of the record is the list $s_1\ge s_2\ge\dots\ge s_k\ge 0$ of eigenvalues
+of $\sigma_a^2Z^\top Z$. A rotation of $w$ and a rotation of $z$ turn the record into $k$
+independent scalar channels, the modes:
+
+$$
+x_i=\sqrt{s_i}\,w_i+n_i ,
+$$
+
+with $w_i$ and $n_i$ of unit variance. So $s_i$ is the signal-to-noise ratio of mode $i$.
+A mode is *strong* when $s_i>1$ and *weak* when $s_i<1$. The spectrum depends on the body,
+the part, the input channel, the window and $\sigma_a$. The window, $k$ and $\sigma_a$ are
+settings of a comparison and are the same for every item compared.
+
+## Measures that are functions of the spectrum
+
+Each line below follows from the scalar channels, because every quantity named is
+unchanged by the two rotations and adds over independent modes. The tests compare each
+formula with a direct computation from covariance matrices on a random $Z$.
+
+| measure | formula | used by |
+|---|---|---|
+| information held, $I(X;W)$ | $\tfrac12\sum_i\log_2(1+s_i)$ | the book |
+| linear memory capacity of the record | $\sum_i s_i/(1+s_i)$ | reservoir computing |
+| least mean squared error of the input | $\sigma_a^2\sum_i 1/(1+s_i)$ | estimation |
+| Bayesian Cramér-Rao bound | $\sigma_a^2\sum_i 1/(1+s_i)$ | estimation |
+| Fisher information about the coefficients | eigenvalues $s_i/\sigma_a^2$ | estimation |
+| capacity at input power $P$ | water-filling over $g_i=s_i/\sigma_a^2$ | empowerment |
+| bottleneck and distortion-rate curves | see the note linked above | rate-limited control |
+| number of nonzero modes | $\#\{i: s_i>0\}$ | Geiger and Kubin |
+| design term at low noise | $\tfrac12\sum_i\log_2 s_i$ | Geiger and Kubin, the book |
+| variance of the information density | $\sum_i s_i/(1+s_i)$ nats$^2$ | finite-blocklength coding |
+
+**Memory capacity.** The linear memory capacity of a record about a set of unit-variance
+targets is the sum, over the targets, of the fraction of each target's variance that the
+best linear readout of the record explains. Here the targets are the $k$ coefficients. In
+the mode coordinates the best readout of $w_i$ from $x_i$ explains the fraction
+$\rho_i^2=s_i/(1+s_i)$, the squared correlation of the mode, so the capacity is
+$\sum_i s_i/(1+s_i)$. It lies between 0 and $k$, and one mode never adds more than 1.
+
+**Estimation error.** The best estimate of $w$ from the record has error covariance
+$(Z^\top Z+I/\sigma_a^2)^{-1}$, with eigenvalues $\sigma_a^2/(1+s_i)$. Its trace is the
+least mean squared error (MMSE), $\sigma_a^2\sum_i1/(1+s_i)$. The Fisher information matrix
+about a fixed $w$ is $Z^\top Z$. Adding the prior's $I/\sigma_a^2$ gives the Bayesian
+information, and the trace of its inverse is the Bayesian Cramér-Rao bound (the van Trees
+inequality). For this Gaussian model the bound equals the MMSE.
+
+**Three identities.** Let MC be the memory capacity of the record. Then
+
+$$
+\mathrm{MC}=k-\frac{\mathrm{MMSE}}{\sigma_a^2}
+=\frac{d\,I_{\text{nats}}}{d\ln\sigma_a}
+=\operatorname{Var}\big[\ln\tfrac{p(x\mid w)}{p(x)}\big].
+$$
+
+*Proof.* The first equality is $s/(1+s)=1-1/(1+s)$ summed over modes. For the second,
+multiplying $\sigma_a$ by $c$ multiplies every $s_i$ by $c^2$, and
+$\tfrac{d}{d\ln c}\tfrac12\ln(1+c^2s_i)=c^2s_i/(1+c^2s_i)$. This is the relation between
+information and estimation error for Gaussian channels (the I-MMSE relation of Guo, Shamai
+and Verdú, 2005) written for this record. For the third, the logarithm of
+$p(x_i\mid w_i)/p(x_i)$ for one mode is $\tfrac12\ln(1+s_i)+\tfrac12\big(a_i^2-n_i^2\big)$ with
+$a_i=x_i/\sqrt{1+s_i}$. Both $a_i$ and $n_i$ have unit variance and their correlation is
+$1/\sqrt{1+s_i}$, so $\operatorname{Var}(a_i^2-n_i^2)=4-4/(1+s_i)$ and the variance of the
+mode's term is $s_i/(1+s_i)$. Modes are independent, so the variances add. $\square$
+
+So memory capacity and estimation error are one measure with two scales, and they can
+never rank two parts differently when $k$ is the same. The quantity
+$\ln\big(p(x\mid w)/p(x)\big)$ is the *information density*. Its mean is the information
+held. Its variance says how much the information in one trial scatters around that mean.
+
+**Capacity.** The Gaussian ensemble puts power $\sigma_a^2$ on every coefficient. If the
+input may instead be any law with the same total power $P=k\sigma_a^2$, the most the record
+can hold is the capacity $\max\sum_i\tfrac12\log_2(1+p_ig_i)$ over $p_i\ge0$ with
+$\sum_ip_i=P$, where $g_i=s_i/\sigma_a^2$ is the gain of mode $i$. The best choice is
+*water-filling*: $p_i=\max(\nu-1/g_i,0)$ with the level $\nu$ set by the power
+[@cover2006elements, Ch. 9]. `spectrum.waterfill` agrees with a direct numerical
+optimization to $10^{-6}$ bits. Capacity is never below the bits held, since equal power is
+one of the allowed choices.
+
+**Geiger and Kubin's loss.** Geiger and Kubin [-@geiger2013information] measure the map
+from input to output with no noise. For a linear map $G$ from $k$ coefficients their
+relative information loss is $(k-\operatorname{rank}G)/k$. Whitening is an invertible
+linear map of the record, so $\operatorname{rank}Z=\operatorname{rank}G$, and the relative
+loss is the fraction of modes with $s_i=0$. On the legs every part has all 17 modes
+nonzero and a loss of 0. The finite term of the book's bits at low noise,
+$\tfrac12\sum_i\log_2s_i$, is also a function of the spectrum (15.11 bits for the SEA with
+$k_s=1000$, equal to `approaches.high_snr_split`). The singular values of $G$ itself are
+different numbers. For that leg the largest and smallest singular values of $G$ differ by
+a factor of 41.3, and the square roots of the largest and smallest $s_i$ by a factor of
+2.67, because the spectrum measures the response in units of the noise.
+
+## The same functions on other records
+
+Three measures in the [comparison note](2026-11-25-comparison.qmd) use these same formulas
+on a different record, so their numbers are not comparable with the windowed ones.
+
+- `linear.memory_capacity` reads the part once (a snapshot) and asks about the whole past
+  of a white input (independent samples). That record has at most as many modes as the
+  part has coordinates. For the rotor of the SEA with $k_s=1000$ it has one mode with
+  $s=3.08$, and the capacity is $3.08/4.08=0.755$. The windowed record of the same rotor
+  has 17 modes and a capacity of 12.88.
+- `linear.empowerment` reads the part once, at the end of a horizon, from a known start,
+  and water-fills over the gains of that record. The tests rebuild those gains and recover
+  its value with `spectrum.waterfill`.
+- `linear.white_input_bits` uses the same window with a white input. Its spectrum has one
+  coefficient per input sample. For the same rotor over 400 samples,
+  $\tfrac12\sum\log_2(1+s_i)=36.66$ bits, equal to `white_input_bits`. With no feedback
+  from the body to the input, this mutual information is the directed information over the
+  window, and its growth per sample (0.0934 bits) is `linear.di_rate`.
+
+## Measures that are not functions of the spectrum
+
+**One-step transfer entropy.** This is $I(u_{k-1};y_k\mid y_{k-1})$, the information that
+the last input sample adds about the next reading when only the previous reading is
+known. The directed information conditions on the whole past of the record instead. The
+two agree when the part is the whole state, which is a Markov chain: 2.2242 bits per
+sample for both on the SEA. For the rotor alone the one-step value is
+$9.2\times10^{-7}$ bits per sample against a directed-information rate of 0.0934, because
+a force reaches a position reading only after several samples. This is an argument from
+the definitions. No pair of parts with equal spectra and different one-step transfer
+entropy was constructed.
+
+**Fisher information about a body property.** A property such as a stiffness enters
+through how $Z$ and the noise covariance change with it. The spectrum holds neither
+derivative. A direct counterexample: one body and one part have one spectrum, and
+different properties of that body have different Fisher information. For the pendulum
+body read at its angle (341 samples of thermal motion, readout noise $10^{-4}$), the
+Fisher information is 6.31 about the logarithm of the stiffness and 0.390 about the
+logarithm of the damping.
+
+**Credit per coordinate.** Measures that divide the bits of a part among its coordinates
+depend on how the coordinates sit relative to the modes. Take the SEA with $k_s=1000$ and
+the two-coordinate part (foot position, rotor position). Replace the two readings by their
+difference and sum, each divided by $\sqrt2$, which is a rotation by 45 degrees. The
+readout noise is the same in every direction, so the record has the same law up to this
+rotation and the spectrum is unchanged (checked to a relative $10^{-9}$). The part holds
+37.69 bits either way. The numbers per coordinate change:
+
+| | alone | Shapley value | redundant | synergy |
+|---|---:|---:|---:|---:|
+| foot, rotor | 34.18, 18.63 | 26.62, 11.07 | 18.63 | 3.52 |
+| rotated pair | 17.47, 20.14 | 17.51, 20.18 | 17.47 | 17.56 |
+
+"Alone" is the bits a coordinate holds by itself, the Shapley value is its added bits
+averaged over the orders in which coordinates can join, and the last two columns are the
+shared and the jointly held parts in the decomposition of Martínez-Sánchez, Arranz and
+Lozano-Durán [-@martinez2024decomposing] for Gaussian variables
+(`approaches.surd_gaussian`).
+
+## Dominance
+
+Say that spectrum $s^A$ *dominates* $s^B$ when $s^A_i\ge s^B_i$ for every $i$, both sorted
+from largest to smallest. Two spectra *cross* when neither dominates the other.
+
+**Proposition.** Let $m$ be a measure of the form $m=F(s_1,\dots,s_k)$ with $F$
+nondecreasing in each argument. If $s^A$ dominates $s^B$ then $m(A)\ge m(B)$.
+
+*Proof.* Change the entries of $s^B$ into those of $s^A$ one at a time. Each step raises
+one argument or leaves it alone, so $F$ does not decrease at any step. $\square$
+
+The following measures qualify, each from its formula: bits held, memory capacity, the
+explained fraction of the input's variance (so the MMSE, with the order reversed), the
+trace and every eigenvalue of the Fisher matrix about the coefficients, the number of
+nonzero modes, the low-noise design term, and the capacity at any fixed power (raising a
+gain cannot lower $\sum\tfrac12\log(1+p_ig_i)$ for the powers that were best before).
+
+*Proof sketch for the two curves.* The bottleneck curve at every rate, and the
+distortion-rate curve at every rate with the order reversed, also qualify. Both are
+functions of the spectrum alone, so $B$ may be replaced by a record with the same spectrum
+whose modes are aligned with those of $A$. That record can be made from $A$'s by adding
+independent noise to each mode. Any message computed from the noisier record is also a
+message that can be computed from $A$'s record with private noise, at a rate no larger, so
+$A$'s curves are at least as good. The tests check this on 200 random dominated pairs at
+three rates.
+
+**Consequence.** If two of these measures rank a pair of parts oppositely, the spectra of
+the pair cross. The code counts pairs and reversals for the three families of
+`compare.families()`.
+
+| family | pairs | dominance-ordered | crossing | reversals, bits against memory capacity |
+|---|---:|---:|---:|---:|
+| leg designs (rotor) | 21 | 21 | 0 | 0 |
+| Hauser network nodes | 378 | 258 | 120 | 1 |
+| whisker coordinates | 21 | 11 | 10 | 0 |
+
+Across all pairs of measures among bits, memory capacity, MMSE, capacity, Fisher trace and
+design term, no reversal occurs at a dominance-ordered pair, as the proposition requires.
+
+**Legs.** Every leg design dominates every softer one, and the rigid leg dominates all of
+them. So the agreement of rankings on the legs is a property of the family and says
+nothing about whether the measures agree in general.
+
+| design | bits held | memory capacity | MMSE / prior variance | capacity | effective modes |
+|---|---:|---:|---:|---:|---:|
+| rigid | 37.69 | 16.21 | 0.046 | 37.69 | 17.0 |
+| SEA, $k_s=70$ | 2.27 | 2.66 | 0.843 | 3.75 | 8.9 |
+| SEA, $k_s=200$ | 5.59 | 5.72 | 0.663 | 6.88 | 11.4 |
+| SEA, $k_s=1000$ | 18.63 | 12.88 | 0.242 | 18.74 | 15.5 |
+| SEA, $k_s=3000$ | 29.04 | 15.31 | 0.100 | 29.05 | 16.6 |
+
+In each row the memory capacity is $17\times(1-\text{MMSE fraction})$, the first identity.
+
+**Network.** The one pair that bits and memory capacity rank oppositely is node 4 and
+node 5 (@fig-crossing). Node 5 holds more bits (10.73 against 10.51). Node 4 has the larger
+memory capacity (12.13 against 12.10) and the smaller estimation error. Node 5 has the
+stronger leading modes (largest $s$ of 0.78 against 0.54) and node 4 the more even
+spectrum. The difference comes from the shape of the two per-mode functions: $s/(1+s)$
+bends over sooner than $\tfrac12\log_2(1+s)$, so memory capacity gives less credit to
+making a moderate mode stronger and more to keeping many modes alive. The reversal is
+small here because no mode of either node is strong.
+
+```{python}
+#| label: fig-crossing
+#| fig-cap: "Left: the spectra of nodes 4 and 5 of the Hauser network cross between modes 21 and 22. Right: what one mode adds to the bits held and to the memory capacity, as a function of its signal-to-noise ratio. The two curves separate once a mode is strong."
+from mibook.bench import spectrum
+spectrum.fig_crossing();
+```
+
+Capacity disagrees with bits held more often: 14 of the 378 pairs. Water-filling moves
+the input power onto the best modes, so it favors an uneven spectrum. Node 4 holds 10.51
+bits and node 14 holds 8.76, but the capacity of node 14 is 11.03 bits against 10.92 for
+node 4. Bits held and the Fisher trace reverse on 3 pairs, and bits held and the design
+term on 7.
+
+**Whisker.** Ten pairs cross and none is reversed between bits, memory capacity, MMSE,
+capacity and Fisher trace. Every mode of every coordinate is weak (largest $s$ below
+0.06). For weak modes each formula is close to a multiple of $\sum_is_i$: the memory
+capacity is within 2.4% of $2\ln2$ times the bits held on all seven coordinates. In this
+regime the spectrum acts as a single number, its sum. The design term
+$\tfrac12\sum\log_2s_i$ is the exception. It is set by the weakest modes and reverses one
+pair against each of the other five measures.
+
+## A two-number summary
+
+The *effective number of modes* is the participation ratio of the bits per mode
+$b_i=\tfrac12\log_2(1+s_i)$: $n_{\text{eff}}=(\sum_ib_i)^2/\sum_ib_i^2$. It equals $k$ when
+all modes hold the same and 1 when one mode holds everything. Replace the spectrum by
+$n_{\text{eff}}$ equal modes that hold the same total bits, and compute the memory
+capacity of that flat spectrum. Checked numerically, the largest relative error over the
+items of each family is 2.4% on the legs, 1.3% on the network and 0.004% on the whisker.
+Using the bits with all $k$ modes assumed equal gives 8.8%, 8.2% and 1.0%. So on these
+families the pair (bits held, effective number of modes) predicts memory capacity, and
+through the identities the estimation error, to a few percent. No bound on this error is
+proved.
+
+## What this means
+
+For linear Gaussian bodies, several approaches to how much a part knows about its
+environment are readings of one object, the spectrum of the part's record. They differ in
+how they weigh a strong mode against many moderate ones. A comparison between such
+measures is informative only on pairs whose spectra cross. A family in which every pair is
+dominance-ordered, like the leg designs, cannot separate them. The measures that fall
+outside this picture ask a different question: about a property of the body instead of the
+input, about one step instead of the whole record, or about single coordinates instead of
+the part as a whole.
+
+## Checks
+
+`tests/test_bench_spectrum.py` pins:
+
+- each closed form against a direct covariance computation, and the three identities,
+  including a numerical derivative of the bits with respect to the input amplitude;
+- the mean and variance of the information density by sampling;
+- water-filling against a constrained numerical optimization, and against
+  `linear.empowerment` on that function's own record;
+- the white-input spectrum against `white_input_bits` and `di_rate`, and the snapshot
+  capacity against a sum of squared correlations over 60000 lags;
+- the rank and design term against `approaches.geiger_kubin_loss` and `high_snr_split`;
+- the rotation example, the two Fisher values, and the one-step transfer entropy;
+- the proposition on 200 random dominated pairs, with the two curves at three rates;
+- the pair counts, that no reversal occurs at a dominance-ordered pair, and every number
+  in the tables above.
+
+## Open
+
+- A pair of parts with equal spectra and different one-step transfer entropy, to replace
+  the argument by a counterexample.
+- Whether two measures of this class can be compared by a single inequality on crossing
+  pairs, for example through majorization of the bits per mode.
+- The same classification for nonlinear bodies, where the record is no longer Gaussian and
+  the modes do not exist.

@@ -1,0 +1,84 @@
+"""Every approach in one table on six families of linear benchmarks (threads T12, T13)."""
+import numpy as np
+import pytest
+
+from mibook.bench import compare_all as ca
+
+FAMILIES = ("legs", "network", "vibrissa", "gull parts", "gull wings", "foil")
+
+
+@pytest.fixture(scope="module")
+def res():
+    return ca.run()
+
+
+def _rho(res, fam, a, b):
+    names, rho = res[fam]["names"], res[fam]["rho"]
+    return rho[names.index(a), names.index(b)]
+
+
+def test_six_families_and_the_old_table_is_unchanged(res):
+    assert tuple(res) == FAMILIES
+    row = res["legs"]["rows"]["rigid"]
+    assert row["bits"] == pytest.approx(37.7, abs=0.05)
+    assert row["emp"] == pytest.approx(8.17, abs=0.01)
+
+
+def test_three_groups_rank_alike_in_every_family(res):
+    groups = ca.clusters(res)
+    assert sorted(map(sorted, groups)) == sorted(map(sorted, [
+        ["bits", "design", "ib", "shap"], ["mc", "snap", "cap"], ["te1", "sv"]]))
+    for fam in FAMILIES:
+        assert _rho(res, fam, "bits", "design") >= 0.95
+        assert _rho(res, fam, "te1", "sv") == pytest.approx(1.0)
+        assert _rho(res, fam, "snap", "cap") >= 0.95
+
+
+def test_transfer_by_freezing_is_the_one_step_transfer_entropy(res):
+    """Sinha and Vaidya's one-step transfer from the input and the one-step transfer entropy
+    are the same number, up to the readout noise the latter adds."""
+    for fam in FAMILIES:
+        for row in res[fam]["rows"].values():
+            assert row["sv"] == pytest.approx(row["te1"], rel=0.1, abs=1e-12)
+
+
+def test_one_step_measures_reverse_on_the_gull(res):
+    """Across wrist angles the window bits fall while the one-step transfer entropy rises."""
+    assert _rho(res, "gull wings", "bits", "te1") == pytest.approx(-1.0)
+    assert _rho(res, "gull parts", "bits", "te1") == pytest.approx(-0.8)
+    assert _rho(res, "foil", "bits", "te1") == pytest.approx(1.0)
+    rows = res["gull parts"]["rows"]
+    assert max(rows, key=lambda k: rows[k]["te1"]) == "speed"
+    assert min(rows, key=lambda k: rows[k]["bits"]) == "speed"
+
+
+def test_property_measures_stand_apart_from_input_measures(res):
+    assert _rho(res, "network", "fisher", "fte") > 0.85
+    for fam in ("network", "vibrissa"):
+        assert _rho(res, fam, "bits", "fisher") < -0.2
+    assert _rho(res, "network", "bits", "fte") < -0.2
+    assert _rho(res, "legs", "bits", "mcw") == pytest.approx(-1.0)
+
+
+def test_saturated_measures_are_left_out(res):
+    """With the gull's small declared noise a one-bit message already carries a full bit, so
+    that measure cannot rank anything there."""
+    for fam in ("gull parts", "gull wings", "foil"):
+        assert "ib" not in res[fam]["names"]
+        assert all(r["ib"] > 0.99 for r in res[fam]["rows"].values())
+    assert "mc" not in res["gull wings"]["names"]
+
+
+def test_added_last_is_not_the_bits_held_alone(res):
+    """A part can hold many bits alone and add almost none once the others are known."""
+    rows = res["gull parts"]["rows"]
+    assert rows["pitch_rate"]["bits"] > 100 and rows["pitch_rate"]["last"] < 0.1
+    assert rows["angle_of_attack"]["last"] > 50
+    assert _rho(res, "network", "bits", "last") < 0.8
+
+
+def test_pair_summary_counts(res):
+    ps = ca.pair_summary(res)
+    assert ("te1", "sv") in ps["always"] and ("bits", "design") in ps["always"]
+    assert ("bits", "te1") in ps["reversing"]
+    assert ps["reversing"][("bits", "te1")]["gull wings"] == pytest.approx(-1.0)

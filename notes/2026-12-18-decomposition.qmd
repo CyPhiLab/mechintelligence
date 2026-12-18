@@ -1,0 +1,412 @@
+# 2026-12-18: Redundant, unique and synergistic information in a body {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T13 · **Checked by:** `tests/test_bench_decomposition.py`
+:::
+
+**Question.** Two parts of a body both carry information about the contact force. Some of
+it is the same information twice, some is held by one part only, and some appears only
+when the two parts are read together. A *partial information decomposition* gives each of
+these a number. Several decompositions exist. Do they agree on the book's bodies, what do
+they say there, and what in the mechanics decides the numbers? The same question can be
+asked of a body and its controller: of what the present body state and the motor action
+hold about the next state, how much is shared, how much belongs to the body alone, and
+how much needs both?
+
+**Short answer.**
+
+- For a scalar Gaussian target and two Gaussian sources, the decomposition of Williams and
+  Beer (2010), SURD [@martinez2024decomposing] and the minimum-mutual-information split
+  [@barrett2015exploration] give the same four numbers (proved below). For two sources
+  SURD equals Williams and Beer's decomposition for every target. They separate from the
+  minimum-mutual-information split on a vector target, and SURD separates from Williams
+  and Beer with three sources.
+- For two scalar readings there is a closed form in the two signal-to-noise ratios and the
+  correlation $\rho$ of the two noises. The synergy is zero only when the weaker reading
+  is a noisy copy of the better one. The pair holds more than the sum of its parts only
+  when $\rho$ lies outside an interval $[\rho_-,\rho_+]$ that contains zero.
+- On the leg, the rotor's information is redundant with the link's at every spring
+  stiffness, and synergy stays below 0.01 bits. On the whisker, 8 of 21 pairs hold more
+  together than apart. On the network, 6 of 10 pairs do.
+- For the leg under feedback, the synergy between body state and action is set by the
+  exploration noise in the action and does not depend on the feedback gain. The redundancy
+  grows with the gain. The body's unique share is largest with no feedback and smallest
+  (0.74) at the highest gain and lowest action noise tried.
+
+## Definitions
+
+Let $T$ be the *target* (here the force, or the next state) and $A_1$, $A_2$ two *sources*
+(two parts of the body, or the body state and the action). Write $I_1=I(T;A_1)$,
+$I_2=I(T;A_2)$ and $I_{12}=I(T;A_1,A_2)$ for the mutual informations, in bits. A partial
+information decomposition writes
+
+$$I_1=R+U_1,\qquad I_2=R+U_2,\qquad I_{12}=R+U_1+U_2+\mathrm{Syn}.$$
+
+$R$ is the *redundant* information, available from either source. $U_k$ is *unique* to
+source $k$. $\mathrm{Syn}$ is *synergistic*: available only from the two together. There
+are three equations and four unknowns, so a decomposition is fixed by one more choice,
+usually a formula for $R$. The *pair term* of the
+[coordinate-credit note](2026-12-13-coordinate-credit.qmd) is
+$I_{12}-I_1-I_2=\mathrm{Syn}-R$, whatever the choice. A positive pair term is called *net
+synergy* here.
+
+The *specific information* of a source about one target value $t$ is the divergence of
+the law of the source given $T=t$ from its law overall,
+$i_k(t)=D\big(p(a_k\mid t)\,\|\,p(a_k)\big)$. Its average over $t$ is $I_k$.
+
+Three choices of redundancy:
+
+- **Williams and Beer (2010):** $R=I_{\min}=\mathbb E_t\min\big(i_1(t),i_2(t)\big)$, the
+  smaller specific information at each target value, averaged.
+- **Minimum mutual information (MMI):** $R=\min(I_1,I_2)$. Then only the better source has
+  unique information, $|I_1-I_2|$, and $\mathrm{Syn}=I_{12}-\max(I_1,I_2)$.
+- **SURD:** at each target value, sort the specific informations of all groups of sources
+  and hand the increments to redundancy, unique information and synergy, as described in
+  the [SURD note](2026-12-13-causality-leak-surd.qmd). Then average over the target.
+
+## When the three agree
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition 1 (scalar Gaussian target).** Let $T$ be a scalar Gaussian and let $A_1$,
+$A_2$ be jointly Gaussian with it, each a scalar or a vector. Then
+$I_{\min}=\min(I_1,I_2)$, so Williams and Beer's decomposition is the MMI split.
+:::
+
+*Proof.* A Gaussian source about a scalar Gaussian target can be written as $gT$ plus
+Gaussian noise. One linear combination of its entries holds everything it knows about $T$,
+and the divergence does not change when the source is replaced by that combination. Let
+$s$ be the signal-to-noise ratio of the combination and $u$ the target value in units of
+its standard deviation. Then
+$i(t)=\tfrac12\left[\ln(1+s)-\tfrac{s}{1+s}+u^2\tfrac{s}{1+s}\right]$ nats, and its
+derivative in $s$ is $\tfrac12(s+u^2)/(1+s)^2\ge 0$. So at every target value the source
+with the larger $s$ has the larger specific information. The minimum is therefore taken
+by the same source at every $t$, the one with the smaller mutual information, and its
+average is $\min(I_1,I_2)$. $\square$
+
+@barrett2015exploration proved this, and showed that under the same conditions the
+redundancy measures of Harder, Salge and Polani (2013), of Griffith and Koch (2014) and of
+Bertschinger and coworkers (2014) also reduce to $\min(I_1,I_2)$. The conditions matter: a
+scalar target, and jointly Gaussian variables.
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition 2 (two sources).** With two sources, SURD's redundant, unique and synergistic
+terms equal Williams and Beer's with $I_{\min}$, for any joint law and any target.
+:::
+
+*Proof.* The specific information of the pair is never below that of a single source,
+because dropping a variable cannot raise a divergence. So at each $t$ the sorted list is
+the smaller single source, the larger single source, the pair, and SURD never sets the
+pair aside. SURD gives $\min(i_1,i_2)$ to redundancy, $\max(i_1,i_2)-\min(i_1,i_2)$ to the
+unique information of the larger source, and $i_{12}-\max(i_1,i_2)$ to synergy. Averaging
+gives $R=I_{\min}$, $U_k=I_k-I_{\min}$ and
+$\mathrm{Syn}=I_{12}-I_1-I_2+I_{\min}$, which are Williams and Beer's terms. $\square$
+
+**Check.** `imin_gaussian_quadrature` computes the specific informations from the joint
+covariance and integrates over the target by quadrature. On 40 random Gaussian examples
+with a scalar target (scalar and vector sources) $I_{\min}$ and SURD's terms equal the MMI
+split to $10^{-10}$ bits. On 10 random examples with a two-dimensional target SURD's terms
+equal Williams and Beer's to $10^{-9}$ bits.
+
+## Where they differ
+
+**A vector target.** Let $T=(T_1,T_2)$, $A_1=T_1+N_1$ and $A_2=T_2+N_2$, all four variables
+independent with unit variance. The two sources see different things, and
+$I_1=I_2=0.5$ bits, $I_{12}=1$ bit.
+
+| | $R$ | $U_1$ | $U_2$ | Syn |
+|:--|--:|--:|--:|--:|
+| MMI | 0.5 | 0 | 0 | 0.5 |
+| Williams and Beer, SURD | 0.2704 | 0.2296 | 0.2296 | 0.2704 |
+
+For $I_{\min}$ the value is exact: $R=\tfrac12-\tfrac{1}{2\pi\ln 2}$ bits, because the
+smaller of two independent squared standard normals has mean $1-2/\pi$. The quadrature
+agrees to 0.002 bits with 180 nodes per axis. It converges slowly because the minimum has
+a kink. Both rules report redundancy between two sources that share nothing, which is a
+known objection to both. MMI reports more.
+
+**Three sources.** For three sources Williams and Beer's parts are the 18 *atoms* of a
+lattice. Besides the parts shared by single sources, the lattice has parts shared between
+a source and a pair, such as "what source 0 holds and the pair (1,2) also holds". SURD has
+no such terms. Take the leg (series elastic, $k_s=10^3$ N m/rad) with the sources link
+angle (0), rotor angle (1) and link rate (2), and the mean force over the window as
+target. The total is 2.2221 bits.
+
+| Term | SURD | Williams and Beer |
+|:--|--:|--:|
+| shared by all three | 0.1804 | 0.1804 |
+| shared by link angle and rotor angle | 0.5699 | 0.5699 |
+| shared by link angle and the pair (rotor angle, link rate) | none | 0.0558 |
+| unique to the link angle | 1.4616 | 1.4058 |
+| synergy, all terms | 0.0101 | 0.0101 |
+
+SURD's unique information of the best source is its lead over the second-best single
+source, $I_0-I_1$. Williams and Beer's is its lead over the other two taken together,
+$I_0-I(T;A_1,A_2)$, or zero if that is negative. The difference, 0.0558 bits, is what the
+link angle shares with the pair of the other two. On this example the total
+synergy is the same under both (the lattice atoms that lie under no single source add up to
+0.0101 bits); the note has not shown that this holds in general.
+
+**The leak.** SURD also reports a *leak*, the uncertainty of the target that remains when
+all sources are known. Williams and Beer's decomposition has no such term. For a
+continuous target the leak depends on how finely the target is binned (see the
+[SURD note](2026-12-13-causality-leak-surd.qmd)), and it is not part of $I_{12}$.
+
+## Two scalar parts in closed form
+
+Let the target be a scalar Gaussian $T$ and let two readings be $Y_k=g_kT+N_k$, $k=1,2$,
+with Gaussian noises $N_k$. Define the signal-to-noise ratios
+$s_k=g_k^2\operatorname{var}(T)/\operatorname{var}(N_k)$ and the noise correlation
+$\rho=\operatorname{corr}(N_1,N_2)\cdot\operatorname{sign}(g_1g_2)$. With this sign,
+$\rho>0$ means that the shared noise moves the two readings in the same relative
+direction as the target does. Call the reading with the larger ratio the better one, with
+ratio $s_b$, and the other the weaker one, with ratio $s_w$.
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition 3 (two scalar readings).** The pair has signal-to-noise ratio
+$s_{12}=\dfrac{s_1+s_2-2\rho\sqrt{s_1s_2}}{1-\rho^2}$, and the decomposition (the same
+for all three rules, by Propositions 1 and 2) is, in bits,
+
+$$R=\tfrac12\log_2(1+s_w),\qquad U_b=\tfrac12\log_2\frac{1+s_b}{1+s_w},\qquad U_w=0,$$
+
+$$\mathrm{Syn}=\tfrac12\log_2\!\left[1+\frac{(\sqrt{s_w}-\rho\sqrt{s_b})^2}{(1-\rho^2)(1+s_b)}\right].$$
+
+1. $\mathrm{Syn}\ge0$, with equality only at $\rho=\sqrt{s_w/s_b}$.
+2. The pair term $\mathrm{Syn}-R$ is positive exactly when $\rho>\rho_+$ or $\rho<\rho_-$,
+   where, with $q=\sqrt{(1+s_1)(1+s_2)}$,
+   $$\rho_+=\frac{\sqrt{s_1s_2}}{q-1},\qquad\rho_-=-\frac{\sqrt{s_1s_2}}{q+1}.$$
+:::
+
+*Proof.* For a scalar target and readings $Y=gT+N$ with noise covariance $\Sigma$, the
+signal-to-noise ratio of the best linear combination is
+$\operatorname{var}(T)\,g^\top\Sigma^{-1}g$. Inverting the two-by-two $\Sigma$ gives
+$s_{12}$. Each mutual information is $\tfrac12\log_2(1+s)$, and $R$ and $U_b$ follow from
+the MMI split. For the synergy, $\mathrm{Syn}=I_{12}-I_b=\tfrac12\log_2\frac{1+s_{12}}{1+s_b}$
+and $s_{12}-s_b=(\sqrt{s_w}-\rho\sqrt{s_b})^2/(1-\rho^2)$, which gives the formula and
+item 1. For item 2, $\mathrm{Syn}>R$ means $1+s_{12}>(1+s_1)(1+s_2)$. Multiplying out
+gives $\rho^2(q^2-1)-2\rho\sqrt{s_1s_2}-s_1s_2>0$, a quadratic in $\rho$ with the roots
+$\rho_\pm$. $\square$
+
+What the formula says, in mechanical terms:
+
+- *Synergy is what the weaker part adds last.* $\mathrm{Syn}=I(T;Y_w\mid Y_b)$, the "added
+  last" number of the coordinate-credit note for the weaker part. Redundancy is what the
+  weaker part holds alone.
+- *Redundancy comes from seeing the same force twice.* With independent noises ($\rho=0$)
+  the pair averages two looks at the force. The synergy is then
+  $\tfrac12\log_2\!\big(1+\tfrac{s_w}{1+s_b}\big)$, which is always below the redundancy
+  $\tfrac12\log_2(1+s_w)$. The pair term is negative, in agreement with the proposition of
+  the coordinate-credit note that there is no net synergy without shared noise.
+- *A noisy copy adds nothing.* At $\rho=\sqrt{s_w/s_b}$ the weaker reading equals the
+  better reading passed through more noise. Given the better one it holds nothing about the
+  force, and the synergy is zero.
+- *Net synergy comes from shared noise that can be cancelled.* For $\rho>\rho_+$ the two
+  parts carry nearly the same noise but respond to the force in different proportions, so
+  a difference of the two readings removes most of the noise and keeps some signal. For
+  $\rho<\rho_-$ the noise moves the two readings in opposite directions while the force
+  moves them together, so their sum cancels noise. The limiting case is a part that does
+  not respond to the force at all, $s_w\to0$: it only measures the noise, and
+  $\mathrm{Syn}=\tfrac12\log_2\!\big[1+\tfrac{\rho^2s_b}{(1-\rho^2)(1+s_b)}\big]$ with no
+  redundancy.
+
+Example with $s_1=1$, $s_2=4$: the redundancy is 0.5 bits; the synergy is 0.1315 bits at
+$\rho=0$ and zero at $\rho=0.5$; the thresholds are $\rho_-=-0.4805$ and $\rho_+=0.9250$;
+the pair term is $+0.2061$ bits at $\rho=0.95$ and $+0.1646$ bits at $\rho=-0.6$.
+
+**Check.** On 300 random pairs of readings the closed form equals the decomposition
+computed from the joint covariance (`mmi_pid`) to $10^{-10}$ bits, and the sign of the
+pair term matches the thresholds in every case.
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition 4 (a static body in thermal equilibrium).** Let a body with stiffness matrix
+$K$ carry a constant force $f$ at coordinate $c$, and read its positions at one instant in
+thermal equilibrium. Then the noise correlation between coordinate $c$ and any other
+coordinate $j$ is $\rho_{cj}=\sqrt{s_j/s_c}$. Every pair that contains the contact
+coordinate has zero synergy, and no set of coordinates holds more than the contact
+coordinate alone.
+:::
+
+*Proof.* The positions are $x=K^{-1}e_cf+n$ with thermal noise of covariance
+$\sigma_T^2K^{-1}$ (@sec-langevin). The response of coordinate $j$ is $(K^{-1})_{jc}f$,
+and the noise covariance between $j$ and $c$ is $\sigma_T^2(K^{-1})_{jc}$: the same matrix
+entry gives both. So
+$s_j=\sigma_f^2(K^{-1})_{jc}^2/\big(\sigma_T^2(K^{-1})_{jj}\big)=\rho_{cj}^2s_c$, which is
+the zero-synergy condition of Proposition 3. For the last statement, the best linear
+combination of all positions is $g^\top\Sigma^{-1}x\propto e_c^\top x$, the contact
+coordinate itself. $\square$
+
+This is a static form of the book's result that the contact sets the ceiling
+(@prp-contact). It holds for one snapshot of positions. Records over a window, used next,
+do not obey it, because the thermal noise and the force response then differ in their
+time course.
+
+**Check.** On 20 random stiffness matrices every pair with the contact coordinate has
+synergy below $10^{-10}$ bits and $\rho_{cj}=\sqrt{s_j/s_c}$ holds to $10^{-9}$; a pair
+without the contact coordinate has positive synergy and holds less than the contact
+coordinate alone.
+
+## The three families
+
+The setting is that of the [comparison note](2026-11-25-comparison.qmd): each source is
+the record of one part over the family's window, with the body's thermal noise. The target
+is the mean force over the window, a scalar, so the three decompositions agree
+(Propositions 1 and 2) and the numbers below are the MMI split. This target differs from
+the one in the coordinate-credit note, which used the force profile up to 100 Hz, so the
+bits differ from the tables there.
+
+**The leg: the rotor repeats the link.** Sources: rotor angle and link angle of the series
+elastic leg. The pair holds 2.2211 bits at every stiffness.
+
+| $k_s$ (N m/rad) | 70 | 200 | $10^3$ | $3\times10^3$ | $10^4$ | $10^5$ |
+|:--|--:|--:|--:|--:|--:|--:|
+| redundant | 0.0283 | 0.1217 | 0.7503 | 1.4844 | 2.0129 | 2.2043 |
+| unique to the link | 2.1845 | 2.0901 | 1.4616 | 0.7288 | 0.2018 | 0.0128 |
+| unique to the rotor | 0 | 0 | 0 | 0 | 0 | 0 |
+| synergy | 0.0082 | 0.0093 | 0.0091 | 0.0079 | 0.0064 | 0.0039 |
+
+The force acts on the link, and the rotor feels it only through the spring. All of the
+rotor's information is redundant with the link's, and a stiffer spring moves bits from
+"unique to the link" to "redundant" without changing the total. The synergy is below 0.01
+bits throughout: the rotor is close to a noisy copy of the link, the zero-synergy case of
+Proposition 3. The pair term is negative at every stiffness.
+
+**The network: both.** Sources: pairs among nodes 1, 2, 11, 23 and 26 of the Hauser
+mass-spring network, each node with its two position coordinates. Synergy is positive in
+all 10 pairs and exceeds the redundancy in 6 of them. The largest net synergy is the pair
+of nodes 1 and 26: node 1 holds 0.0296 bits alone, node 26 holds 0.5465, and the synergy is
+0.2118 bits (pair term $+0.1821$). The two strongest nodes, 2 and 26, have redundancy
+0.5465, unique information 0.0330 for node 2 and synergy 0.4613, out of 1.0408 bits.
+
+**The whisker: weak parts that measure the noise.** Sources: pairs among the seven
+coordinates. Eight of the 21 pairs have net synergy: the base angle (dof 0) with dofs 3,
+7, 11, 15 and 19, and dof 3 with dofs 7, 11 and 15. The base angle holds 0.0003 bits
+alone. Paired with dof 11 (0.0310 bits alone) the pair holds 0.0428 bits: redundancy
+0.0003, synergy 0.0118, a ratio above 30. This is the noise-measuring case of Proposition
+3. The base angle barely responds to a slow force at the tip, but its thermal motion is
+correlated with that of the rest of the beam, so reading it lets the noise in the other
+coordinate be partly removed. Dof 3 with dof 11 has redundancy 0.0053 and synergy 0.0144.
+Neighbouring coordinates near the tip behave like the leg: dofs 15 and 19 have redundancy
+0.0311 and synergy 0.0004.
+
+The note has not computed an effective $\rho$ for records over a window, so the link from
+these numbers to Proposition 3 is qualitative.
+
+## Body against controller
+
+**Setting.** The leg under the feedback law of @zahedi2013quantifying as built in
+`bridges.zahedi_ay_linear`: the body state $W$ (four coordinates) is sampled at 4 kHz, a
+sensor reads the rotor angle with a small noise, and the action is
+$A=-\text{gain}\times\text{sensor}+\eta$, a force at the contact port, where $\eta$ is an
+*exploration noise* with standard deviation $\sigma_a$. The next state is
+$W'=A_dW+B_dA+w$ with thermal noise $w$. The target is $W'$ and the two sources are $W$
+and $A$.
+
+**A caveat.** If the action were an exact function of the state, $A$ would add nothing to
+$W$: $I(W';A\mid W)=0$, there would be no synergy and no unique action information under
+any decomposition, and quantities conditioned on $A$ and $W$ together would be degenerate.
+The exploration noise and the sensor noise remove this, and the results below depend on
+$\sigma_a$ for that reason. A second caveat: $W'$ is a vector, so Proposition 1 does not
+apply. The numbers are the MMI split, taken as a definition.
+
+Two conditional quantities need no decomposition: $I(W';W\mid A)$, what the body's own
+state adds beyond the action, and $I(W';A\mid W)$, what the action adds beyond the body.
+They are Zahedi and Ay's $\mathrm{MC_W}$ and $\mathrm{MC_A}$.
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Proposition 5 (the split in Zahedi and Ay's terms).** Whenever $I(W';W)\ge I(W';A)$, the
+MMI split of $I(W';W,A)$ is
+
+- redundant: $I(W';A)$;
+- unique to the body: $I(W';W)-I(W';A)$, which is Zahedi and Ay's $\mathrm{MI_{CA}}$;
+- unique to the action: 0;
+- synergy: $I(W';A\mid W)=\mathrm{MC_A}
+  =\tfrac12\log_2\!\big[1+(\sigma_a^2+\text{gain}^2\epsilon^2)\,B_d^\top Q_d^{-1}B_d\big]$,
+
+with $\epsilon$ the sensor noise and $Q_d$ the thermal noise added in one step. Also
+$I(W';W\mid A)=$ unique to the body $+$ synergy.
+:::
+
+*Proof.* The first three items are the MMI split with the body as the better source, and
+the synergy is $I(W';W,A)-I(W';W)=I(W';A\mid W)$ by the chain rule. Given $W$, the action
+varies only through $\eta$ and the sensor noise, with variance
+$\sigma_a^2+\text{gain}^2\epsilon^2$, and it enters $W'$ through $B_d$ on top of the noise
+$w$. The last identity is the chain rule taken in the other order. $\square$
+
+The condition $I(W';W)\ge I(W';A)$ held at every point computed. It is checked
+numerically and is not proved.
+
+**Gain and action noise** (leg at $k_s=10^3$, bits; the sensor noise is $10^{-6}$):
+
+| gain | $\sigma_a$ | redundant | unique to body | synergy | body's unique share |
+|--:|--:|--:|--:|--:|--:|
+| 0 | 0.01 | 0.000 | 18.397 | 0.000 | 1.000 |
+| 800 | 0.01 | 4.699 | 13.703 | 0.000 | 0.745 |
+| 800 | 0.1 | 1.505 | 16.897 | 0.000 | 0.918 |
+| 800 | 1 | 0.049 | 18.354 | 0.0015 | 0.997 |
+| 800 | 10 | 0.013 | 18.526 | 0.1365 | 0.992 |
+| 800 | 100 | 0.092 | 22.182 | 2.2242 | 0.906 |
+
+- *Synergy* is the same at every gain: 0.0015, 0.1365 and 2.2242 bits at $\sigma_a=1$, 10
+  and 100. It is set by the size of the exploration noise against the thermal noise, as
+  Proposition 5 states. The action and the body state are synergistic to the extent that
+  the action contains something the body state did not determine.
+- *Redundancy* comes from feedback. With small exploration noise the action repeats the
+  sensor reading, so what it says about the next state the body state already says. At
+  $\sigma_a=0.01$ the redundancy rises with the gain: 0, 0.953, 2.744 and 4.699 bits at
+  gains 0, 50, 200 and 800. Exploration noise hides the sensor reading inside the action,
+  and the redundancy falls to 0.013 bits at $\sigma_a=10$.
+- *The body's unique share* of $I(W';W,A)$ is 1 with no feedback and small action noise.
+  Over the grid of gains 0, 50, 200, 800 and noises 0.01 to 100 it is smallest, 0.745, at
+  the highest gain and the smallest noise. Large exploration noise lowers it in another
+  way, through synergy: at $\sigma_a=100$ the share is 0.906 at every gain and the
+  synergy's share is 0.091.
+
+**Across the stiffness sweep** (gain 800, $\sigma_a=0.1$):
+
+| $k_s$ (N m/rad) | 70 | 200 | $10^3$ | $3\times10^3$ | $10^4$ | $10^5$ |
+|:--|--:|--:|--:|--:|--:|--:|
+| $I(W';W)$ | 22.237 | 20.723 | 18.402 | 16.820 | 15.116 | 11.970 |
+| redundant | 3.280 | 2.544 | 1.505 | 0.954 | 0.594 | 0.384 |
+| body's unique share | 0.853 | 0.877 | 0.918 | 0.943 | 0.961 | 0.968 |
+
+Synergy is below $10^{-4}$ bits in this row of the sweep. The redundancy between action
+and body is largest for the softest spring, and the body's unique share rises with
+stiffness. The note has no mechanical account of this trend yet.
+
+## What this means
+
+- On the book's bodies with a scalar target, the choice between Williams and Beer, SURD
+  and MMI does not matter for two parts. All three report: redundancy is what the weaker
+  part holds alone, unique information is the lead of the better part, synergy is what the
+  weaker part adds last.
+- The pair term of the coordinate-credit note is synergy minus redundancy. Its sign is
+  decided by the noise correlation against the two thresholds of Proposition 3.
+- For a body and its controller, the MMI split adds no new quantity to Zahedi and Ay's
+  measures. It gives two of them a second reading: $\mathrm{MI_{CA}}$ as the body's
+  unique information and $\mathrm{MC_A}$ as the synergy of body and action.
+
+## Checks
+
+`tests/test_bench_decomposition.py` pins:
+
+- Propositions 1 and 2 on random Gaussian examples, and the vector-target example (MMI
+  0.5 and 0.5; $I_{\min}$ 0.2704, exact, and by quadrature to 0.002);
+- the leg's three-source lattice: 18 atoms that add up to 2.2221, the atoms 0.1804,
+  0.5699, 0.0558 and 1.4058, and SURD's 1.4616 and total synergy 0.0101;
+- Proposition 3 on 300 random pairs, with the thresholds, and the example values;
+- Proposition 4 on 20 random stiffness matrices;
+- the three family tables and the pairs quoted;
+- Proposition 5 against `bridges.zahedi_ay_linear`, the synergy formula, and the two
+  body-controller tables.
+
+## Open
+
+- An effective noise correlation for records over a window, so that Proposition 3 can be
+  applied to the families number for number.
+- A decomposition that does not reduce to MMI on Gaussians, for example the dependency
+  measure of Kay and Ince (2018), computed on the same pairs. Under MMI, two independent
+  looks at a force count as partly synergistic, which may not match what a designer means
+  by synergy.
+- Body against controller with a scalar target, such as the next link rate, where
+  Proposition 1 applies; and a proof or counterexample for $I(W';W)\ge I(W';A)$.
+- A mechanical account of why the redundancy between action and body falls with spring
+  stiffness.
