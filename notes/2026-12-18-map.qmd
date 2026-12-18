@@ -121,4 +121,6 @@ This frame makes two predictions that can fail.
   and window records of one part to be ordered together.
 - The frame is drawn from linear bodies. Whether the three groups survive on the
   nonlinear benchmarks has not been tested; only the reader axis has.
-- Measures about the body's own next state need their own comparison table.
+- Measures about the body's own next state need their own comparison table. A first
+  check in the all-approaches note finds no fixed relation to the bits about an input:
+  rank correlations of $+1$, $-0.89$ and $-1$ on three families.

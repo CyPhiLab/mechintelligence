@@ -134,6 +134,16 @@ the network (0.91) and are weakly opposed to the bits about the input (network $
 and $-0.26$; vibrissa $-0.46$). $\mathrm{MC}_W$ on the legs is opposed to every input
 measure ($-1$), as in the first comparison.
 
+**Measures about the body's own next state stand apart too.** For the families whose
+parts are single state coordinates, two one-step measures of the body's own thermal
+motion were computed: what a coordinate's present says about its next value, and what
+only the other coordinates add to that (the information leak of the
+[leak note](2026-12-13-causality-leak-surd.qmd)). Their rank correlation with the window
+bits about the input is $+1$ on the vibrissa, $-0.89$ on the legs and $-1$ across the
+gull's wrist angles (for the first of the two), and at most 0.4 in size across the
+gull's states. A coordinate that predicts itself well can hold much or little about the
+input.
+
 **A measure can saturate.** The gull and the foil are declared with very small noise.
 There a one-bit message already carries more than 0.99 bits for every item, and the
 memory capacity of the pitch rate is 1 for every wrist angle. These measures stop telling

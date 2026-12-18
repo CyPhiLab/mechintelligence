@@ -112,3 +112,15 @@ def test_gull_wings_hide_less_of_the_newest_gust_as_the_wrist_opens(res):
         hidden.append(d - rows[f"wrist {w:g}"]["te1"])
     assert hidden[0] == pytest.approx(9.68, abs=0.03)
     assert hidden[1] == pytest.approx(7.97, abs=0.03)
+
+
+def test_next_state_measures_have_no_fixed_relation_to_the_input_bits():
+    """What a coordinate's present says about its own next value ranks with the bits about
+    the input on the vibrissa, against them on the legs and the gull's wrist angles."""
+    r = ca.next_state_agreement()
+    assert set(r) == {"legs", "vibrissa", "gull parts", "gull wings"}
+    assert r["vibrissa"]["own"] == pytest.approx(1.0)
+    assert r["legs"]["own"] == pytest.approx(-0.89, abs=0.01)
+    assert r["gull wings"]["own"] == pytest.approx(-1.0)
+    assert abs(r["gull parts"]["own"]) <= 0.4
+    assert r["legs"]["leak"] == pytest.approx(-0.89, abs=0.01)

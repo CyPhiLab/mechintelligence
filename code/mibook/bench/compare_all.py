@@ -177,6 +177,49 @@ def run() -> dict:
     return out
 
 
+STATE_MEASURES = ("bits", "own", "leak", "total")
+
+
+def next_state_rows(fam: cmp.Family) -> dict | None:
+    """Measures about the part's own next value, for families whose parts are single state
+    coordinates (None otherwise). One step of the stationary thermal motion, no input.
+
+    - own:   I(z_i'; z_i), what the coordinate's present says about its next value;
+    - leak:  I(z_i'; rest | z_i), what only the other coordinates add (the resolution-free
+             part of Lozano-Duran and Arranz's information leak);
+    - total: I(z_i'; z), their sum;
+    - bits:  the window bits about the family's input, for comparison."""
+    rows = {}
+    for label, body, part in fam.items:
+        C = body.part(part) if isinstance(part, str) else np.atleast_2d(part)
+        if C.shape[0] != 1 or np.count_nonzero(C) != 1:
+            return None
+        i = int(np.flatnonzero(C[0])[0])
+        s = body.discretize(1.0 / fam.fs)
+        lk = ap.information_leak(body, [i], i, fam.fs)
+        rows[label] = dict(
+            bits=L.profile_bits(body, part, fam.channel, t_window=fam.t_window, fs=fam.fs,
+                                band_hz=fam.band_hz, sigma_a=fam.sigma_a, eps=fam.eps),
+            own=ap.one_step_cmi(s.Ad, s.Qd, s.P, [i], [i], []), leak=lk["leak"],
+            total=lk["total"])
+    return rows
+
+
+def next_state_agreement() -> dict:
+    """Spearman correlation of the window bits about the input with each next-state measure,
+    per family where the parts are single coordinates."""
+    out = {}
+    for fam in families():
+        rows = next_state_rows(fam)
+        if rows is None:
+            continue
+        X = np.array([[r[m] for m in STATE_MEASURES] for r in rows.values()])
+        rho = np.atleast_2d(spearmanr(X).correlation)
+        out[fam.name] = dict(rows=rows, **{m: float(rho[0, j])
+                                           for j, m in enumerate(STATE_MEASURES) if j})
+    return out
+
+
 def pair_summary(res: dict, agree: float = 0.9, reverse: float = -0.5) -> dict:
     """For every pair of measures: the families where both vary, and their rank correlation
     in each. `always` lists pairs that agree (correlation at least `agree`) in every family
