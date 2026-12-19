@@ -21,6 +21,7 @@ found, what checks it, and where it now lives in the chapters, if anywhere.
 | 2026-12-18 | [Do the three records still sort the measures beyond the linear tier?](2026-12-18-records-beyond-linear.qmd) | exploratory | not yet |
 | 2026-12-18 | [One table for the measures about the body's own next state](2026-12-18-next-state.qmd) | exploratory | not yet |
 | 2026-12-19 | [Which measure has been computed on which body](2026-12-19-coverage.qmd) | exploratory | not yet |
+| 2026-12-19 | [Moving to learn on a second body: a whisker against an object](2026-12-19-whisker-probe.qmd) | exploratory | not yet |
 | 2026-12-14 | [The cost of not knowing the ground](2026-12-14-robustness.qmd) | exploratory | not yet |
 | 2026-12-14 | [How many bits must a controller receive?](2026-12-14-relevance.qmd) | exploratory | not yet |
 | 2026-12-14 | [Any input, any port](2026-12-14-ports.qmd) | exploratory | not yet |

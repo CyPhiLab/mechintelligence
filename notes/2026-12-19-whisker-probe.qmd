@@ -1,0 +1,99 @@
+# 2026-12-19: Moving to learn on a second body: a whisker against an object {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T17 · **Checked by:** `tests/test_bench_probing_whisker.py`
+:::
+
+**Question.** The [moving-to-learn note](2026-12-18-moving-to-learn.qmd) found the best
+way for a motor to move the leg so that the leg's record says the most about the ground's
+stiffness. Every result there came from the leg. Do its two rules for where to put the
+probe in frequency hold on a different body?
+
+The two rules, as stated for the leg:
+
+- *Probe at the ground mode*: put the probe at the mode that holds the largest share of
+  its strain energy in the ground spring. False on the leg for soft series springs.
+- *Probe at the peak of the long-window gain*: put the probe where the information gained
+  per unit input power, computed for an infinitely long record, is largest. True on every
+  leg design, within the window's resolution.
+
+**Short answer.** On the whisker the outcome is reversed. The long-window gain always
+peaks at the object mode, so the two rules name the same frequency, and the best probe
+sits there in 11 of 14 cases. The exceptions are objects about as stiff as the whisker,
+where the object mode is so lightly damped that it needs about a second to ring up. In an
+85 ms window, and for one object also in a 340 ms window, the probe moves to the next
+mode, which is 3.5 times better damped. So the first rule failed on the leg and the
+second fails on the whisker. In all 14 cases the probe sits at one of the body's modes.
+
+## Setting
+
+The body is the vibrissa of the benchmark set, linearized about its straight shape. The
+whisker touches an object at its contact point (60% of its length). The object is a
+spring of stiffness $k_o$ at that point, which adds $k_oJ^{\mathsf T}J$ to the stiffness
+matrix, where $J$ is the model's load vector at the contact point. This spring is a test
+body of our own on top of the published whisker model. The motor is a torque at the
+follicle, and the record is the follicle angle, where the mechanoreceptors sit. The
+unknown is $\theta=\log k_o$. Sampling rate, budget, reading noise and the two windows
+(85 ms and 340 ms) are those of the leg study, and the computation is the same
+(`mibook.bench.probing`, applied through `mibook.bench.probing_whisker`).
+
+The object's stiffness is given as a ratio to the whisker's own stiffness at the contact
+point, $k_w = 1/(JK^{-1}J^{\mathsf T}) = 0.0139$ in the model's units.
+
+## Where the best probe sits
+
+| $k_o/k_w$ | best probe, 85 ms (Hz) | object mode (Hz) | its share of strain energy | its ring-up time $1/(\zeta\omega)$ (s) | probe at the object mode? |
+|---:|---:|---:|---:|---:|:-:|
+| 0.1 | 61.6 | 62.4 | 0.08 | 0.96 | yes |
+| 0.3 | 66.7 | 67.2 | 0.20 | 0.97 | yes |
+| 1 | 157.6 | 80.2 | 0.39 | 0.98 | no |
+| 3 | 172.3 | 100.5 | 0.38 | 0.78 | no |
+| 10 | 219.2 | 216.3 | 0.42 | 0.08 | yes |
+| 30 | 604.1 | 600.6 | 0.39 | 0.02 | yes |
+| 100 | 767.6 | 761.9 | 0.30 | 0.01 | yes |
+
+The object mode is the mode with the largest share of its strain energy in the object
+spring. In every row the long-window gain has its largest peak at that mode: no other mode
+lies nearer the peak. In every row the best probe lies within half the window's
+resolution ($1/2T$, 5.9 Hz) of some mode of the body.
+
+With the longer window of 340 ms the probe returns to the object mode for $k_o=k_w$
+(80.3 Hz) but stays at the second mode for $k_o=3k_w$ (171.0 Hz).
+
+## Why the probe leaves the object mode
+
+At $k_o/k_w$ of 1 and 3 the object mode has a damping ratio of 0.0020 and needs 0.8 to 1 s
+to ring up, longer than either window. A sinusoid at that frequency builds up the
+response, and with it the information, only slowly within the window. The next mode up
+(155.5 Hz and 170.6 Hz) is 3.5 times better damped and, at $k_o=3k_w$, holds 0.28 of its
+strain energy in the object spring, so it gives more within the window although its
+long-window gain is smaller.
+
+The softest objects (0.1 and 0.3) have an equally slow object mode, yet the probe stays on
+it. There the next mode holds little of the object's strain energy, so it is no
+competitor. The stiffest objects raise the object mode's damping ratio (0.009 to 0.028),
+and the mode rings up within the window. A slow object mode alone does not move the probe:
+it takes a slow object mode and a nearby mode that also feels the object. This is an
+explanation from the numbers in the table, not a derivation.
+
+## What this changes
+
+- Neither rule of the leg note holds on both bodies. What holds on both is weaker: the
+  best probe is a sinusoid at one of the body's modes.
+- Which mode is chosen depends on how much of the object or ground the mode feels, how
+  well damped it is relative to the window, and how strongly the motor drives it and the
+  record sees it. A rule that predicts the choice from these numbers before computing the
+  probe is still owed.
+- For a whisking animal the result says that the best whisk for judging an object's
+  stiffness is at a resonance of the whisker on the object, and that for objects about as
+  stiff as the whisker a brief whisk does better at a higher, better damped resonance.
+  The whisker's damping here is assumed (there is no published value), so this depends
+  on that assumption.
+
+## Open
+
+- A predictive rule for which mode the probe chooses, from the share, the damping, the
+  window, and the motor's and the record's coupling to each mode.
+- The tip as a second reading, and the contact point as a parameter.
+- The other leg-only studies (cost of probing, two unknowns, design directions) on the
+  whisker.

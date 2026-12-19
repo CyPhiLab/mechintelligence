@@ -52,7 +52,7 @@ Other studies on the linear bodies, by body:
 | [arrival](2026-12-18-arrival.qmd): how fast bits arrive and how long they stay | ● | ● | ● | |
 | [limited controller](2026-12-18-limited-controller.qmd): rate against cost | ● | | | |
 | [design directions](2026-12-18-design-directions.qmd), [governing groups](2026-12-18-groups-that-govern.qmd) | ● | | | |
-| [moving to learn](2026-12-18-moving-to-learn.qmd): best probe for a property | ● | | | |
+| [moving to learn](2026-12-18-moving-to-learn.qmd), [whisker probe](2026-12-19-whisker-probe.qmd): best probe for a property | ● | | ● | |
 | [two unknowns](2026-12-18-two-unknowns.qmd): cost of not knowing the ground | ● | | | |
 
 ## Bodies beyond the linear tier
@@ -76,8 +76,8 @@ one.
 - The foil appears only in the input table. It has no next-state measures and no study
   of its own.
 - The gull has no study beyond the two comparison tables.
-- Every study of design, cost and probing uses the legs alone, so none of their results
-  has been checked on a second body.
+- Every study of design and cost uses the legs alone. Probing has a second body (the
+  whisker against an object), where one of the leg's rules fails.
 - The beam counter has one measure. It has not been compared with any other.
 - Benchmarks named in the roadmap and not yet built: the logarithmic spiral arm, a
   many-legged robot, a Fin Ray gripper.

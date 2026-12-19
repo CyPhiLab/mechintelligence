@@ -4,6 +4,7 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: the best probe for an object's stiffness on a whisker, against the leg's rules (`mibook.bench.probing_whisker`).
 - New note: an index of which measure has been computed on which benchmark, with the gaps.
 - Tests now pin the numbers that several 2026-12-18 notes quoted without a check.
 - New research note: one table for eleven measures about the body's own next state,

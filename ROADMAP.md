@@ -740,8 +740,17 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   pays only if the result is used for longer than a time that ranges from 32 s to 1457
   s across designs. Spreading effort in proportion to information keeps 55 to 73% of
   the gain with one unknown and is never better there.
+- Second body (2026-12-19, `mibook.bench.probing_whisker`, note 2026-12-19
+  whisker-probe): the vibrissa pressed against an object spring, probed by a torque at
+  the follicle. The long-window gain always peaks at the object mode; the best probe sits
+  there in 11 of 14 cases (7 stiffness ratios, 2 windows). For objects 1 and 3 times as
+  stiff as the whisker the object mode needs about a second to ring up and the probe
+  takes the next mode, 3.5 times better damped. So "probe at the ground mode" failed on
+  the leg and "probe at the peak of the long-window gain" fails on the whisker; on both,
+  the probe is a sinusoid at one of the body's modes.
 - Next step: a tracking task; a probe designed for two unknowns; count the
-  information that longer standing adds for free.
+  information that longer standing adds for free; a rule that predicts which mode the
+  probe chooses.
 
 ## Findings log
 
@@ -830,6 +839,11 @@ written up.
   and 4 cm: window, general against linear reader, 1.00 and -0.03; window against one
   step 0.83 and -0.57. `tests/test_bench_records_study.py`; note 2026-12-18
   records-beyond-linear.
+- **2026-12-19.** Probing a whisker against an object. Whisker stiffness at contact
+  0.0139. Best probe at 85 ms against object mode (Hz): ratio 1, 157.6 against 80.2;
+  ratio 3, 172.3 against 100.5; elsewhere within 6 Hz of the object mode. Object-mode
+  ring-up 0.78 to 0.98 s at ratios up to 3. `tests/test_bench_probing_whisker.py`; note
+  2026-12-19 whisker-probe.
 - **2026-12-18.** Next-state measures in one table. No group at 0.9; closest pair
   excess entropy and $\mathrm{MC}_W$ (lowest 0.89). Incoming transfer entropy minus leak
   from -0.08 to +5.0 bits. $\mathrm{MC}_W$ of the leg with series stiffness 1000: 18.40 =
