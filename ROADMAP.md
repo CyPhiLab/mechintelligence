@@ -612,8 +612,8 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   Rényi error bound over the order; its public code maximizes Shannon mutual information
   (binning or nearest neighbours, CMA-ES), which is what `bench.groups.itpi_groups` does
   with another optimiser. Running their code on the leg samples is still owed.
-  Efroimovich's inequality: the bound in the limited-controller note is now a proof
-  sketch from it; the original (in Russian) is not checked.
+  Efroimovich (1979), read in the original: the bound in the limited-controller note is
+  his Theorem 1 (Eq. 5) for a Gaussian prior, and the note now cites it.
 - Measures about the body's own next state, in one table (note 2026-12-18 next-state,
   `bench.compare_state`): eleven measures on six families form no group at the 0.9 rule.
   Exact: total = self-prediction + leak; the leak equals Sinha and Vaidya's transfer from
