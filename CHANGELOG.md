@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: one table for eleven measures about the body's own next state,
+  with the identities between them and their limit at a small time step
+  (`mibook.bench.compare_state`).
 - Corrected: the exact finite-window Fisher information (`linear.window_fisher`) lost
   accuracy at small reading noise. Two numbers in the finite-answers note moved in the
   fourth digit, and the moving-to-learn note no longer needs to avoid it.

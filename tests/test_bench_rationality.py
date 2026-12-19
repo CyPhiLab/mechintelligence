@@ -256,7 +256,7 @@ def test_kl_is_half_fisher_step_squared():
 
 def test_kl_against_fisher_on_the_rotor():
     r = ra.kl_vs_fisher(1e3, "rotor")
-    assert abs(r["F"] - 3.345) < 1e-3
+    assert abs(r["F"] - 3.3456) < 1e-4
     assert np.allclose(r["rel_sym"], [-0.0923, -0.0241, -0.0061, -0.0015, -0.0004], atol=1e-4)
     # The error of the mean of the two sides is of second order: at small h it falls by four
     # as h halves.
@@ -272,7 +272,7 @@ def test_small_prior_kl_bound_is_sigma_squared_fisher():
 
 def test_wide_prior_information_falls_below_the_fisher_expressions():
     r = ra.fisher_information_bound(1e3, "rotor", sigma=1.0, n_quad=9, n_mc=300, seed=0)
-    assert abs(r["mi"] - 0.499) < 2e-3 and abs(r["se"] - 0.020) < 2e-3
+    assert abs(r["mi"] - 0.487) < 2e-3 and abs(r["se"] - 0.020) < 2e-3
     assert abs(r["local"] - 0.735) < 1e-3 and abs(r["bound"] - 0.788) < 1e-3
     assert abs(r["kl_bound"] - 1.957) < 2e-3
     assert r["mi"] + 5 * r["se"] < r["local"] < r["bound"] < r["kl_bound"]
@@ -280,7 +280,7 @@ def test_wide_prior_information_falls_below_the_fisher_expressions():
 
 def test_moderate_prior_information_is_below_the_local_value():
     r = ra.fisher_information_bound(1e3, "rotor", sigma=0.3, n_quad=9, n_mc=300, seed=0)
-    assert abs(r["mi"] - 0.098) < 1e-3 and abs(r["se"] - 0.011) < 1e-3
+    assert abs(r["mi"] - 0.101) < 1e-3 and abs(r["se"] - 0.011) < 1e-3
     assert abs(r["local"] - 0.132) < 1e-3 and abs(r["bound"] - 0.135) < 1e-3
     assert r["mi"] + 2.5 * r["se"] < r["local"] < r["bound"]
 

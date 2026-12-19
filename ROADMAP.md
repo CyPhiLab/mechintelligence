@@ -592,15 +592,33 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   linear reader also reorders them. The note gives the reduction of thirteen approaches in one
   table and two predictions that can fail. To decide with the author: whether this
   frame replaces the seven draft axes of the landscape note in the opening chapter.
+- Stationary covariance fixed (2026-12-19): the general Lyapunov solver was off on the
+  vibrissa (diagonal up to 180%) and the whisker (5%); `LinearBody.stationary_cov` now
+  uses $\sigma_T^2E^{-1}$ for thermal noise. Pins that moved: negative direct couplings on
+  the whisker 749 to 800 of 1250; two whisker rows of the arrival note; SEA 70 rotor-only
+  regret formula 2.50 to 2.63 (hold) and 1.53 to 1.63 (force), its Fisher anisotropy 9.0 to 9.6; the limited controller's
+  prior-width information 0.499 to 0.487 and 0.098 to 0.101 (inside one standard error).
+  The T11 window checks on the leg moved by 2e-4 and 3e-3, the size of the
+  `window_fisher` round-off above. With `window_fisher` corrected (findings log,
+  2026-12-19) they agree to 5e-6, and their tolerances are 1e-5.
+- Numbers owed a test: a script that looks for each decimal in a note's prose among its
+  test file and module finds many unmatched table entries in four 2026-12-18 notes
+  (beyond-linear about 36, design-directions about 30, records-beyond-linear about 21,
+  one-spectrum about 16; some are rounded or tolerance values). Pin them or mark the
+  tables as computed and unpinned.
+- Measures about the body's own next state, in one table (note 2026-12-18 next-state,
+  `bench.compare_state`): eleven measures on six families form no group at the 0.9 rule.
+  Exact: total = self-prediction + leak; the leak equals Sinha and Vaidya's transfer from
+  all other coordinates at once; $\mathrm{MC}_W$ is the sum of per-coordinate totals
+  corrected by two total correlations. False: the sum of pairwise transfers equals the
+  leak. Every one-step measure in bits grows like $\log_2(1/\Delta t)$ or falls to zero;
+  rates into a noisy coordinate and differences between like bodies stay finite.
 - Next step: a same-spectrum counterexample for one-step transfer entropy; an effective
   noise correlation for window records, to link the family results to the closed form;
-  `linear.window_fisher` is not reliable at very small readout noise: on the
-  pendulum (whole state, 100 samples at 1 kHz, stiffness) it gives 8.29, 26.39, 8.51,
-  8.46 and 8.22 at readout noise 1e-9, 1e-7, 1e-5, 1e-4 and 1e-3, and it failed on the
-  vibrissa. It differences two KL divergences of order $h^2F$, so round-off dominates.
-  To do: compute it from filter sensitivities or check it against
-  $\tfrac12\operatorname{tr}[(S^{-1}\partial S)^2]$, then recheck the numbers that
-  used it below a readout noise of about 1e-5.
+  done (2026-12-19, findings log): `linear.window_fisher` now computes the Fisher
+  information from the Kalman filter's derivative and is accurate at small readout noise
+  (8.4685 at every readout noise from 1e-9 to 1e-7 on the pendulum case that gave 8.29
+  and 26.39); the numbers that used it were rechecked.
 
 **T14. How design shapes information.** *Active.*
 
@@ -728,9 +746,10 @@ written up.
   by 3.6%, 120%, 7% and 0.1% at eps = 1e-9, 1e-7, 1e-6 and 1e-5 (pendulum, whole state,
   40 samples), and by 58%, 33%, 2% and 0.07% for its angle alone (100 samples). The SEA
   legs stayed within 0.3% at h = 1e-3 but were off by up to 32% at h = 1e-4. On the
-  vibrissa the routine failed at every eps: in the body's own coordinates its stationary
-  covariance has negative eigenvalues and misses the sampled Lyapunov equation by 5%,
-  because position variances of about 1e-9 sit next to velocity variances of about 1e5.
+  vibrissa the routine failed at every eps: the general Lyapunov solver gave it a
+  stationary covariance with negative eigenvalues that missed the sampled Lyapunov
+  equation by 5%, because position variances of about 1e-9 sit next to velocity variances
+  of about 1e5 (`stationary_cov` now uses the closed form, entry under T13).
   The routine now sums the Fisher information of each innovation,
   E(de^T S^-1 de) + 1/2 tr((S^-1 dS)^2),
   from the Kalman filter and its exact derivative, in state coordinates balanced by
@@ -745,9 +764,9 @@ written up.
   unchanged at the precision quoted. `tests/test_bench_linear.py` (stacked reference,
   Markov chain, smoothness in eps, soft rotor), `tests/test_bench_t11.py` (tolerances
   tightened to 1e-5), `tests/test_bench_rationality.py`; notes 2026-11-22 finite-answers
-  and 2026-12-18 moving-to-learn. Other routines that sample the vibrissa (`window_kl`,
-  `profile_bits` and their users) still work in its raw coordinates and have not been
-  rechecked.
+  and 2026-12-18 moving-to-learn. On the rotor in the limited-controller test,
+  F = 3.3456 (the note's 3.346), and the error of the mean of the two sides now falls by
+  four as h halves, to within 1%.
 - **2026-12-18.** Beyond the linear tier. Nearest-neighbour estimator (k = 4), bias in
   bits at N = 500, 2000, 8000: joint dimension 4, -0.22, -0.06, +0.02; dimension 6,
   -0.75, -0.42, -0.16. Legs: low by 2 to 5%. Bistable lattice, force amplitude 1, 2, 4:
@@ -802,6 +821,11 @@ written up.
   and 4 cm: window, general against linear reader, 1.00 and -0.03; window against one
   step 0.83 and -0.57. `tests/test_bench_records_study.py`; note 2026-12-18
   records-beyond-linear.
+- **2026-12-18.** Next-state measures in one table. No group at 0.9; closest pair
+  excess entropy and $\mathrm{MC}_W$ (lowest 0.89). Incoming transfer entropy minus leak
+  from -0.08 to +5.0 bits. $\mathrm{MC}_W$ of the leg with series stiffness 1000: 18.40 =
+  16.38 - 0.07 + 2.09. SEA leg, bits per doubling of the sampling rate: 4.00; gull 3.00.
+  `tests/test_bench_compare_state.py`; note 2026-12-18 next-state.
 - **2026-12-18.** Every approach in one table. Sixteen measures on six families. Lowest
   rank correlation inside each group: window record 0.93, one instant 0.96, one step
   1.00. Bits against one-step transfer entropy: legs 1.0, network 0.88, vibrissa 0.46,
@@ -826,7 +850,7 @@ written up.
   rigid 9.11 bits, SEA 1000 13.12, SEA 70 and 200 cannot; a free first channel needs
   8.5. Reading the link saves 3.74 bits at k_s = 1000. Slow task: the rigid leg holds
   37.69 bits, 8.87 usable. Thresholds beta_2: rigid 0.524 to 0.527, SEA 70 1.15 to 14.0.
-  Information about log k_c from the rotor at prior width 1: 0.499 +- 0.020 nats
+  Information about log k_c from the rotor at prior width 1: 0.487 +- 0.020 nats
   against 0.735 from 1/2 ln(1 + sigma^2 F). `tests/test_bench_rationality.py`; note
   2026-12-18 limited-controller.
 
@@ -882,7 +906,7 @@ written up.
   sum over 120 steps is the window information (9.940 bits); the per-step value climbs to
   the directed-information rate (0.0933 against 0.0934). Between coordinates, the transfer
   can be negative although the coupling is direct: -0.0118 and -0.0123 bits across the
-  SEA's spring, 594 of 1296 direct couplings on the Hauser network, 749 of 1250 on the
+  SEA's spring, 594 of 1296 direct couplings on the Hauser network, 800 of 1250 on the
   whisker. So their Thm. 8 holds only in one direction. On a sampled body no one-step
   transfer is zero; from 16 to 64 kHz it falls 4-fold along direct couplings and 16-fold
   along chains of two, while the conditional transfer entropy falls 4-fold for both.

@@ -79,7 +79,19 @@ class LinearBody:
         return E
 
     def stationary_cov(self) -> np.ndarray:
-        """Solves A P + P A^T + G G^T = 0. Equals sigma_T^2 E^{-1} for thermal noise."""
+        """Solves A P + P A^T + G G^T = 0. Equals sigma_T^2 E^{-1} for thermal noise.
+
+        With thermal noise, symmetric H, D, K and a positive definite K, the closed form
+        sigma_T^2 E^{-1} is used: on a stiff body (the vibrissa) the general solver loses
+        accuracy and its diagonal can be off by more than 100%."""
+        sym = lambda M: np.allclose(M, M.T)
+        if (self.noise_intensity is None and sym(self.H) and sym(self.D) and sym(self.K)
+                and np.all(np.linalg.eigvalsh(self.K) > 0)):
+            n = self.n
+            P = np.zeros((2 * n, 2 * n))
+            P[:n, :n] = self.sigma_T2 * np.linalg.inv(self.K)
+            P[n:, n:] = self.sigma_T2 * np.linalg.inv(self.H)
+            return 0.5 * (P + P.T)
         P = sla.solve_continuous_lyapunov(self.A, -self.GG)
         return 0.5 * (P + P.T)
 

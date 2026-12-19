@@ -60,7 +60,7 @@ being penalized. All costs are in units of each design's cost with no control.
 between the rigid leg and the SEAs. The ratio of its two eigenvalues is 1.11 (rigid) to
 1.25 (SEA): the whole body resolves the two properties about equally. With 340 ms the
 rigid leg's entries are 283.6 and 314.1, four times larger. The rotor of an SEA is
-lopsided: for $k_s=70$ and $k_s=1000$ the eigenvalue ratio of $F$ is 9.0 and 10.3, with
+lopsided: for $k_s=70$ and $k_s=1000$ the eigenvalue ratio of $F$ is 9.6 and 10.3, with
 damping the poorly resolved property.
 
 **Whole body, 85 ms.** "cos body" is the cosine between the worst direction and the
@@ -95,7 +95,7 @@ task the rotor's record is less lopsided and the task decides again (cosines 0.3
 | design | hold: formula | cos body | cos task | force: formula | cos body | cos task |
 |---|---:|---:|---:|---:|---:|---:|
 | rigid | 8.57e-4 | 0.974 | 1.000 | 1.17e-3 | 0.952 | 1.000 |
-| SEA 70 | 2.50 | 0.994 | 0.683 | 1.53 | 0.996 | 0.818 |
+| SEA 70 | 2.63 | 0.994 | 0.676 | 1.63 | 0.996 | 0.816 |
 | SEA 200 | 1.47 | 0.996 | 0.703 | 0.868 | 0.997 | 0.820 |
 | SEA 1000 | 0.201 | 0.999 | 0.396 | 0.118 | 0.979 | 0.589 |
 | SEA 3000 | 2.59e-2 | 0.988 | 0.252 | 1.21e-2 | 0.900 | 0.583 |
