@@ -590,8 +590,9 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   records-beyond-linear, `bench.records_study`): on the bistable lattice the record
   still separates the measures; on the hopper at a 4 cm spread of ground height the
   linear reader also reorders them. The note gives the reduction of thirteen approaches in one
-  table and two predictions that can fail. To decide with the author: whether this
-  frame replaces the seven draft axes of the landscape note in the opening chapter.
+  table and two predictions that can fail. It is a working frame for the
+  comparisons, not a chapter plan. "Who reads it" is split into what the reader can
+  compute and what it sees (2026-12-19); "role of the number" is kept beside the three.
 - Stationary covariance fixed (2026-12-19): the general Lyapunov solver was off on the
   vibrissa (diagonal up to 180%) and the whisker (5%); `LinearBody.stationary_cov` now
   uses $\sigma_T^2E^{-1}$ for thermal noise. Pins that moved: negative direct couplings on

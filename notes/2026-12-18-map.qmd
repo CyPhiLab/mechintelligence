@@ -15,8 +15,9 @@ measure computed so far.
 1. *What is it about?* An environmental input, a property of the body or the
    environment, the body's own next state, or a task.
 2. *Which record does it read?* One step, one instant, a window, or a steady rate.
-3. *Who reads it?* Any reader, a linear readout, a reader with a limited rate, or a
-   single coordinate among others.
+3. *Who reads it?* This has two parts. What can the reader compute: any function, a
+   linear readout, or anything within a limited rate? And what does it see: the whole
+   state, one coordinate, or one coordinate when the others are also read?
 
 Measures that give the same three answers are the same function of the same numbers, and
 they rank bodies alike. Measures that differ in the first answer are unrelated or
@@ -79,7 +80,15 @@ agreement depends on the body. On the legs and the foil every record gives one r
 On the gull the one-step measures reverse, because unobserved states hide the newest
 gust from a reader who knows only one state's past.
 
-**Who reads.** On linear bodies a linear readout loses nothing, and the limit on the
+**Who reads.** The reader is whatever turns the record into an estimate: a controller,
+a downstream part, an experimenter. A measure is the best result over some class of
+readers. The class has two independent parts, what the reader can compute and what it
+sees. The [next-state note](2026-12-18-next-state.qmd) shows the second part at work:
+self-prediction and total predictability differ only in whether the reader sees one
+coordinate or the whole state, and on the network they rank the nodes with correlation
+0.45.
+
+On linear bodies a linear readout loses nothing, and the limit on the
 reader is its rate. A reader with a small rate ranks parts differently from a reader
 with no limit when the bits sit in many weak modes. Off the linear tier the kind of
 reader matters more than its rate. On the bistable lattice a linear readout reports
@@ -102,10 +111,13 @@ feedback gain.
 
 ## A simpler frame
 
-Replace the seven draft axes by the three questions above, with resolution as a setting
-that must be declared and held fixed in any comparison. The remaining draft axes become
+A working frame for sorting the comparisons: the three questions above, with resolution
+as a setting that must be declared and held fixed in any comparison. The draft axes of
+the landscape note map onto it as follows. The remaining draft axes become
 values of these: "time" is the record; "who reads it" is the reader; "direction of flow"
-and "reference" are covered by what the measure is about.
+and "reference" are covered by what the measure is about. The draft axis "role of the
+number" (a measured quantity, a bound, a cost) has no place among the three questions and
+is kept beside them: the limited-controller and robustness results are bounds and costs.
 
 This frame makes two predictions that can fail.
 
