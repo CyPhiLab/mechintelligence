@@ -253,3 +253,18 @@ def test_remaining_numbers_of_the_note(dirs):
     v = dirs[1e3, "rotor"]["eigvecs"][:, 0]
     contact_mode = unit(np.array([-1.0, 0, 0, 0, 1, 0, 0]))          # k_i / m_l
     assert abs(v @ contact_mode) == pytest.approx(0.934, abs=2e-3)
+
+
+def test_group_table_of_the_note(groups):
+    """Shares of the two leading eigenvectors, the count for 99% of the trace and the closest
+    known group, for each part (the table in the note)."""
+    names = list(d.KNOWN_GROUPS)
+    want = {"rotor": (0.914, 0.075, 3, 0.954), "link": (0.826, 0.162, 3, 0.628),
+            "spring": (0.878, 0.079, 4, 0.826)}
+    for part, (s1, s2, k, cos) in want.items():
+        g = groups[part]
+        share = g["eigvals"] / g["eigvals"].sum()
+        assert share[:2] == pytest.approx([s1, s2], abs=1e-3)
+        assert int(np.searchsorted(np.cumsum(share), 0.99) + 1) == k
+        assert names[int(np.argmax(np.abs(g["cos"][0])))].startswith("sampling")
+        assert np.abs(g["cos"][0]).max() == pytest.approx(cos, abs=2e-3)

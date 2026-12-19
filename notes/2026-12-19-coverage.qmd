@@ -1,0 +1,83 @@
+# 2026-12-19: Which measure has been computed on which body {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T13 · **Checked by:** the tests of the notes it lists
+:::
+
+**Question.** After the comparisons of 2026-12-18, which approaches have been computed on
+which benchmarks, and where are the gaps? This note is an index. It adds no results.
+
+## Linear benchmarks
+
+The [table of every approach](2026-12-18-all-approaches.qmd) computes sixteen measures on
+six families (`mibook.bench.compare_all`). A filled circle means the measure is computed
+and varies across the family's items, so it enters the rank comparison. An open circle
+means it is computed but is the same for every item (a one-bit message already carries a
+full bit on the gull and the foil, for example), so it cannot rank them. An empty cell
+means it is not computed on that family.
+
+| Measure | Record | Legs (7) | Network (28) | Vibrissa (7) | Gull states (4) | Gull wings (6) | Foil (7) |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| bits held about the input | window | ● | ● | ● | ● | ● | ● |
+| noise-free term (Geiger and Kubin) | window | ● | ● | ● | ● | ● | ● |
+| one-bit message (bottleneck) | window | ● | ● | ● | ○ | ○ | ○ |
+| rate for 90% of the bits | window | ● | ● | ● | ● | ● | ● |
+| Shapley share | window | | | ● | ● | | |
+| bits added last | window | | ● | ● | ● | | |
+| directed-information rate | rate | ● | ● | ● | ● | ● | ● |
+| memory capacity | instant | ● | ● | ● | ● | ○ | ● |
+| snapshot information | instant | ● | ● | ● | ● | ● | ● |
+| capacity | instant | ● | ● | ● | ● | ● | ● |
+| one-step transfer entropy | one step | ● | ● | ● | ● | ● | ● |
+| transfer by freezing (Sinha and Vaidya) | one step | ● | ● | ● | ● | ● | ● |
+| empowerment | one step | ● | ● | ● | | | |
+| $\mathrm{MC}_W$ (Zahedi and Ay) | one step | ● | ○ | ○ | | | |
+| Fisher information about a property | window | | ● | ● | | | |
+| Fisher transfer entropy | one step | | ● | ○ | | | |
+
+The network has no Shapley share because exact Shapley values need every subset of its 28
+nodes. The legs, the gull and the foil have no property declared for the Fisher measures.
+
+The measures about the body's own next state are in a [second
+table](2026-12-18-next-state.qmd) (`mibook.bench.compare_state`): eleven measures on the
+legs (rotor and link), the network (14 nodes), the vibrissa and the gull (states and
+wrist angles). The foil is not in it.
+
+Other studies on the linear bodies, by body:
+
+| Study | Legs | Network or chain | Vibrissa or whisker | Gull |
+|---|:-:|:-:|:-:|:-:|
+| [one spectrum](2026-12-18-one-spectrum.qmd): measures as functions of mode signal-to-noise ratios | ● | ● | ● | |
+| [decomposition](2026-12-18-decomposition.qmd): Williams and Beer, SURD, MMI; body against controller | ● | | | |
+| [arrival](2026-12-18-arrival.qmd): how fast bits arrive and how long they stay | ● | ● | ● | |
+| [limited controller](2026-12-18-limited-controller.qmd): rate against cost | ● | | | |
+| [design directions](2026-12-18-design-directions.qmd), [governing groups](2026-12-18-groups-that-govern.qmd) | ● | | | |
+| [moving to learn](2026-12-18-moving-to-learn.qmd): best probe for a property | ● | | | |
+| [two unknowns](2026-12-18-two-unknowns.qmd): cost of not knowing the ground | ● | | | |
+
+## Bodies beyond the linear tier
+
+Here every quantity comes from samples, with a nearest-neighbour estimate beside a linear
+one.
+
+| Body | What was computed | Notes |
+|---|---|---|
+| bistable lattice | bits held, at increasing drive; window, instant and one-step records with both estimators | [beyond-linear](2026-12-18-beyond-linear.qmd), [records](2026-12-18-records-beyond-linear.qmd) |
+| rimless wheel | bits held by distance rolled and final speed | [beyond-linear](2026-12-18-beyond-linear.qmd) |
+| hopper (three leg models) | bits held about ground height; $\mathrm{MC}_W$ on three features; the three records | [contact bodies](2026-12-18-contact-bodies.qmd), [records](2026-12-18-records-beyond-linear.qmd) |
+| simplest walker | bits held about the slope by the period and length of one step | [contact bodies](2026-12-18-contact-bodies.qmd) |
+| beam counter | bits held about the number of cycles applied | [hysteron memory](2026-12-18-hysteron-memory.qmd) |
+
+## Gaps
+
+- Beyond the linear tier only the bits held, the three records and $\mathrm{MC}_W$ (on
+  the hopper) have been computed. Transfer by freezing, the noise-free term, Shapley
+  shares, the bottleneck and the Fisher measures have not.
+- The foil appears only in the input table. It has no next-state measures and no study
+  of its own.
+- The gull has no study beyond the two comparison tables.
+- Every study of design, cost and probing uses the legs alone, so none of their results
+  has been checked on a second body.
+- The beam counter has one measure. It has not been compared with any other.
+- Benchmarks named in the roadmap and not yet built: the logarithmic spiral arm, a
+  many-legged robot, a Fin Ray gripper.

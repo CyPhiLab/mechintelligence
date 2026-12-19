@@ -602,11 +602,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   The T11 window checks on the leg moved by 2e-4 and 3e-3, the size of the
   `window_fisher` round-off above. With `window_fisher` corrected (findings log,
   2026-12-19) they agree to 5e-6, and their tolerances are 1e-5.
-- Numbers owed a test: a script that looks for each decimal in a note's prose among its
-  test file and module finds many unmatched table entries in four 2026-12-18 notes
-  (beyond-linear about 36, design-directions about 30, records-beyond-linear about 21,
-  one-spectrum about 16; some are rounded or tolerance values). Pin them or mark the
-  tables as computed and unpinned.
+- Numbers in the 2026-12-18 notes checked against their tests (2026-12-19). Allowing for
+  rounding, most were pinned. New checks cover the rest of the comparison, arrival,
+  estimator, design and probing tables. Left unpinned: numbers quoted from papers,
+  numbers that repeat another note, sums of pinned numbers, and a few standard errors.
+  Found and fixed on the way: a stale regret value (2.50 for 2.63) in the two-unknowns
+  note. Index of what has been computed where: note 2026-12-19 coverage.
 - Measures about the body's own next state, in one table (note 2026-12-18 next-state,
   `bench.compare_state`): eleven measures on six families form no group at the 0.9 rule.
   Exact: total = self-prediction + leak; the leak equals Sinha and Vaidya's transfer from

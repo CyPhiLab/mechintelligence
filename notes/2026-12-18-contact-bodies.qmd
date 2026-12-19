@@ -25,8 +25,9 @@ doubles its period?
   4 cm. By the linear estimate the order is the same up to 1 cm and then changes at each
   larger spread. So here the ranking of designs does depend on the estimator.
 - Morphological computation, estimated on three features, puts the muscle-fibre leg above
-  the linearized muscle (2.13 against 1.26 bits). We recall this as the order of
-  Ghazi-Zahedi et al. (2016); it has not been checked against the paper here.
+  the linearized muscle (2.13 against 1.26 bits). This is the order Ghazi-Zahedi et al.
+  (2016, Table 1) report, with a binned estimator on deterministic models: about 7.2 bits
+  for the muscle-fibre leg and about 5.0 for the linearized muscle and the DC motor.
   It puts the passive spring above both, which is the reverse of its place by information
   held about the ground.
 - Walker. The period and length of one step hold up to 1.7 bits about the slope with no

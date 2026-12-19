@@ -221,3 +221,15 @@ def test_two_parameters():
     b = P.leg_builder(None)
     F = P.two_parameter_fisher(b, np.zeros(P.n_samples(P.T_SHORT)))
     assert np.allclose(F, P.two_parameter_fisher(b))
+
+
+def test_mode_table_of_the_note(whole):
+    """Both natural frequencies and the ground mode's share of strain energy (the note's
+    table of designs)."""
+    modes = {70.0: (13.3, 92.2), 200.0: (22.3, 92.9), 1e3: (47.2, 97.9), 3e3: (67.7, 118.3),
+             1e4: (76.7, 190.6)}
+    share = {70.0: 0.99, 200.0: 0.98, 1e3: 0.84, 3e3: 0.59, 1e4: 0.92}
+    for ks, fm in modes.items():
+        sh = whole[ks]["shape"]
+        assert sorted(sh["f_modes"]) == pytest.approx(fm, abs=0.06)
+        assert sh["ground_share"] == pytest.approx(share[ks], abs=0.006)

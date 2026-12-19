@@ -124,3 +124,14 @@ def test_next_state_measures_have_no_fixed_relation_to_the_input_bits():
     assert r["gull wings"]["own"] == pytest.approx(-1.0)
     assert abs(r["gull parts"]["own"]) <= 0.4
     assert r["legs"]["leak"] == pytest.approx(-0.89, abs=0.01)
+
+
+def test_numbers_quoted_in_the_note(res):
+    """The lowest correlations inside the groups and the property-measure correlations."""
+    assert _rho(res, "vibrissa", "bits", "shap") == pytest.approx(0.93, abs=5e-3)
+    assert _rho(res, "network", "mc", "cap") == pytest.approx(0.96, abs=5e-3)
+    assert min(_rho(res, f, "bits", "design") for f in FAMILIES) == pytest.approx(0.964, abs=1e-3)
+    assert _rho(res, "network", "fisher", "fte") == pytest.approx(0.91, abs=5e-3)
+    assert _rho(res, "network", "bits", "fisher") == pytest.approx(-0.24, abs=5e-3)
+    assert _rho(res, "network", "bits", "fte") == pytest.approx(-0.26, abs=5e-3)
+    assert _rho(res, "vibrissa", "bits", "fisher") == pytest.approx(-0.46, abs=5e-3)

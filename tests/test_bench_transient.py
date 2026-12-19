@@ -321,3 +321,13 @@ def test_arrival_time_and_final_bits_do_not_always_rank_alike():
     assert rows["node16"][1] < rows["node1"][1] and rows["node16"][0] > rows["node1"][0]
     assert rows["node1"][0] == pytest.approx(0.0041, abs=1e-4)
     assert rows["node1"][1] == pytest.approx(0.207, rel=1e-2)
+
+
+def test_chain_numbers_quoted_in_the_note():
+    """The static law for the far node, the record levelling off by 0.25 s while the chain's
+    slowest mode still rings, as quoted in the arrival note."""
+    law = ch.static_law(1e4, 5.0, np.full(11, 1e4), np.full(11, 0.5), 11)
+    assert law == pytest.approx(0.4762, abs=1e-4)
+    assert min(-np.linalg.eigvals(_chain().A).real) == pytest.approx(0.096, abs=5e-4)
+    n = int(0.25 * FS)                                   # samples in 0.25 s
+    assert min(c[n - 1] / c[-1] for c in _chain_curves()) >= 0.998

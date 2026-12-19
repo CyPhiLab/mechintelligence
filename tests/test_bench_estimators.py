@@ -189,3 +189,19 @@ def test_ksg_understates_the_pair_at_high_information(wheel):
     d = wheel["ksg_dist"] - wheel["ksg_both"]
     np.testing.assert_allclose(d[4:], [0.031, 0.177, 0.500], atol=0.06)
     assert np.all(d[:4] < 0)
+
+
+def test_numbers_quoted_in_the_note(lattice, wheel):
+    """R^2 columns below the barrier, the wheel's implied R^2, and the ranking of the two
+    wheel records at the two lowest slope spreads."""
+    lo = lattice["levels"] <= 0.5
+    np.testing.assert_allclose(lattice["r2"][lo], [0.02, 0.06, 0.23, 0.47, 0.64], atol=0.01)
+    np.testing.assert_allclose(lattice["r2_ksg"][lo], [0.04, 0.05, 0.26, 0.48, 0.66], atol=0.01)
+    np.testing.assert_allclose(wheel["r2_ksg"], [0.37, 0.75, 0.975, 0.995, 0.997, 0.998, 0.999],
+                               atol=0.006)
+    np.testing.assert_allclose([wheel["ksg_rate"][0], wheel["ksg_dist"][0],
+                                wheel["lmmse_rate"][0], wheel["lmmse_dist"][0]],
+                               [0.28, 0.19, 0.22, 0.14], atol=0.006)
+    np.testing.assert_allclose([wheel["ksg_rate"][1], wheel["ksg_dist"][1],
+                                wheel["lmmse_rate"][1], wheel["lmmse_dist"][1]],
+                               [0.72, 0.66, 0.54, 0.64], atol=0.006)

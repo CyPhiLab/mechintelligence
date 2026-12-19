@@ -4,6 +4,8 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New note: an index of which measure has been computed on which benchmark, with the gaps.
+- Tests now pin the numbers that several 2026-12-18 notes quoted without a check.
 - New research note: one table for eleven measures about the body's own next state,
   with the identities between them and their limit at a small time step
   (`mibook.bench.compare_state`).

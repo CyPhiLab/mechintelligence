@@ -106,7 +106,7 @@ task the rotor's record is less lopsided and the task decides again (cosines 0.3
 not a usable number at 85 ms. Some tuning errors within 5 standard deviations make the
 closed loop unstable, so the exact expected regret is infinite, and for $k_s=70$ and 200
 the errors are so wide that the Riccati solver fails; the formula there exceeds the cost
-of no control at all (2.50 and 1.47 in the hold task). For the stiff designs the formula
+of no control at all (2.63 and 1.47 in the hold task). For the stiff designs the formula
 is within 8% (ratio 1.074 for $k_s=10^4$, hold). With 340 ms the rotor of SEA 1000 is
 enough for the hold task (ratio 0.992).
 
