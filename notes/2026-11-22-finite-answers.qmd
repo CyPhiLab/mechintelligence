@@ -196,13 +196,14 @@ parameter, Whittle's formula already includes it; Ljung's split needs an extra t
 original sources of @whittle1953analysis and @ibragimov1978gaussian remain unread.
 
 **2. Finite windows, without Whittle's formula.** The information over a finite window is
-now computed exactly in time linear in the window (`linear.window_fisher`): the relative
-entropy between the part's motion at $\theta\pm h$ comes from two Kalman filters and the
-joint covariance of one body's state and the other body's estimate. It agrees with the
-book's stacked computation (71.213 against 71.213; 3.3453 against 3.3456). On the SEA
+now computed exactly in time linear in the window (`linear.window_fisher`). The Kalman
+filter of the part's motion turns the record into innovations, which are independent; the
+Fisher information is the sum over samples of what each innovation says about $\theta$,
+through how the filter's prediction and the innovation's variance change with it. It
+agrees with the book's stacked computation (71.213 against 71.213; 3.3456 against 3.3456). On the SEA
 ($k_s=10^3$) the slope between windows of 0.1 and 0.4 s agrees with the spectral rate to
 four digits for every case, for example 8,398.1 against 8,398.1 per second about the link's
-mass at the link and 31.13 against 31.15 at the rotor. As the sampling rate doubles from 2 to
+mass at the link and 31.15 against 31.15 at the rotor. As the sampling rate doubles from 2 to
 16 kHz, the exact finite-window rate about the link's mass at the link grows by 4.00 per
 hertz, while the rotor's (31.1) and the ground stiffness's (635.5 and 43.2) stay put.
 

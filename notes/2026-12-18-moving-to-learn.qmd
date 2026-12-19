@@ -55,8 +55,10 @@ is linear in $u$). $M$ is symmetric and positive semidefinite. So under the budg
 input is $\sqrt E$ times the leading eigenvector of $M$, and it adds $E\lambda_{\max}(M)$.
 
 The reading noise is $\varepsilon=10^{-6}$, which is 1% of the foot's thermal standard
-deviation. At the book's usual $10^{-9}$ the fast routine `linear.window_fisher` returns a
-small negative $F_0$ for the rotor of the softest SEA, so this note does not use that value.
+deviation. An earlier version of `linear.window_fisher` returned a small negative $F_0$ at the
+book's usual $10^{-9}$ for the rotor of the softest SEA, because of round-off. The routine
+now computes the Fisher information directly and gives $0.01411$ there, against $0.01407$ at
+$10^{-6}$ (the [findings log](../ROADMAP.md) has the details).
 $G'$ comes from central differences in $\theta$ and the whitening by $\Sigma^{-1/2}$ from the
 Kalman filter of the thermal motion.
 

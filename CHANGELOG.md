@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- Corrected: the exact finite-window Fisher information (`linear.window_fisher`) lost
+  accuracy at small reading noise. Two numbers in the finite-answers note moved in the
+  fourth digit, and the moving-to-learn note no longer needs to avoid it.
 - New research note: whether the record a measure reads still sorts the measures on the
   bistable lattice and the hopper (`mibook.bench.records_study`).
 - New research note: the cost of not knowing the ground when its stiffness and damping are

@@ -596,17 +596,110 @@ def window_kl(b0, b1, part, n_t: int, fs: float, eps: float = 0.0,
     return 0.5 * total
 
 
+def _theta_shift(body, param: str, delta: float, log: bool):
+    theta = body.params[param]
+    return body.with_params(**{param: theta * np.exp(delta) if log else theta + delta})
+
+
+def state_scaling(body) -> np.ndarray:
+    """Diagonal scaling t of the state that balances the rows and columns of A (LAPACK's
+    balancing, powers of two). In the coordinates z = x / t the positions and velocities of
+    a body have comparable sizes, so sampling and the stationary covariance lose less to
+    round-off. A change of coordinates leaves every information measure unchanged."""
+    _, (t, _) = sla.matrix_balance(body.A, permute=False, separate=True)
+    return t
+
+
+def _sampled_in(body, t: np.ndarray, dt: float) -> Sampled:
+    """`Sampled` for the body in the scaled coordinates z = x / t."""
+    A = body.A / t[:, None] * t[None, :]
+    GG = body.GG / t[:, None] / t[None, :]
+    P = None
+    if is_stable(A):
+        P = sla.solve_continuous_lyapunov(A, -GG)
+        P = 0.5 * (P + P.T)
+    return Sampled(Ad=sla.expm(A * dt), Bd=None, Qd=discrete_noise(A, GG, dt), P=P, dt=dt)
+
+
 def window_fisher(body, param: str, part="whole", n_t: int = 400, fs: float = 4000.0,
-                  eps: float = 0.0, rel_step: float = 1e-3, log: bool = True,
+                  eps: float = 0.0, rel_step: float = 1e-4, log: bool = True,
                   prior: np.ndarray | None = None) -> float:
     """Exact Fisher information about a parameter from the part's thermal motion over n_t
-    samples: [KL(theta || theta + h) + KL(theta || theta - h)] / h^2, to second order in h."""
+    samples, in time linear in n_t.
+
+    The record y_0..y_{n_t-1} is Gaussian with zero mean. Written through the innovations
+    e_k of the Kalman predictor and their covariances S_k, its Fisher information is
+
+        F = sum_k [ E(de_k^T S_k^-1 de_k) + 1/2 tr((S_k^-1 dS_k)^2) ],
+
+    with d the derivative in theta (in log theta when `log`). Every term is non-negative,
+    so no nearly equal numbers are subtracted. The filter runs in Joseph form, which keeps
+    its error covariance positive semidefinite, together with the exact derivatives of the
+    covariance and the gain. E(de de^T) comes from the covariance of the joint state (true
+    state, estimate, derivative of the estimate). Only the sampled matrices Ad, Qd and the
+    stationary covariance P are differentiated numerically, by central differences with
+    step `rel_step` (in log theta, or relative to theta when `log` is False).
+
+    An earlier version took [KL(theta || theta+h) + KL(theta || theta-h)] / h^2 from
+    `window_kl`. Each divergence is of order h^2 F, made of terms of order one, and at
+    small reading noise eps its round-off was amplified by 1/h^2.
+
+    The work is done in the balanced coordinates of `state_scaling`, which keeps the
+    sampled model of stiff bodies with very different position and velocity scales (the
+    vibrissa) consistent with its stationary law.
+    """
+    C = body.part(part) if isinstance(part, str) else np.atleast_2d(part)
     theta = body.params[param]
     h = rel_step if log else rel_step * max(abs(theta), 1e-12)
-    up = body.with_params(**{param: theta * np.exp(h) if log else theta + h})
-    dn = body.with_params(**{param: theta * np.exp(-h) if log else theta - h})
-    return (window_kl(body, up, part, n_t, fs, eps, prior)
-            + window_kl(body, dn, part, n_t, fs, eps, prior)) / h ** 2
+    dt = 1.0 / fs
+    t = state_scaling(body)                 # one scaling for all three bodies
+    C = C * t[None, :]
+    s = _sampled_in(body, t, dt)
+    sp = _sampled_in(_theta_shift(body, param, h, log), t, dt)
+    sm = _sampled_in(_theta_shift(body, param, -h, log), t, dt)
+    A, Q = s.Ad, s.Qd
+    dA = (sp.Ad - sm.Ad) / (2 * h)
+    dQ = (sp.Qd - sm.Qd) / (2 * h)
+    if prior is None:
+        if s.P is None:
+            raise ValueError("unstable body: it has no stationary law. Pass a prior on the "
+                             "initial state (prior_rest, prior_declared).")
+        Sig, dSig = s.P.copy(), (sp.P - sm.P) / (2 * h)
+    else:
+        Sig = np.asarray(prior, float) / t[:, None] / t[None, :]
+        dSig = np.zeros_like(A)
+    m, d = C.shape[0], A.shape[0]
+    R = eps ** 2 * np.eye(m)
+    Z = np.zeros((3 * d, 3 * d))          # covariance of (x, xhat, dxhat)
+    Z[:d, :d] = Sig
+    T = np.zeros((3 * d, 3 * d))
+    N = np.zeros((3 * d, 3 * d))
+    N[:d, :d] = Q
+    total = 0.0
+    for _ in range(n_t):
+        S = C @ Sig @ C.T + R
+        S = 0.5 * (S + S.T)
+        dS = C @ dSig @ C.T
+        cho = sla.cho_factor(S, lower=True)
+        K = sla.cho_solve(cho, C @ Sig @ A.T).T                    # A Sig C^T S^-1
+        dK = sla.cho_solve(cho, (dA @ Sig @ C.T + A @ dSig @ C.T - K @ dS).T).T
+        X = sla.cho_solve(cho, dS)
+        Edd = C @ Z[2 * d:, 2 * d:] @ C.T
+        total += np.trace(sla.cho_solve(cho, Edd)) + 0.5 * np.trace(X @ X)
+        AK = A - K @ C
+        dAK = dA - dK @ C
+        T[:d, :d] = A
+        T[d:2 * d, :d], T[d:2 * d, d:2 * d] = K @ C, AK
+        T[2 * d:, :d], T[2 * d:, d:2 * d], T[2 * d:, 2 * d:] = dK @ C, dAK, AK
+        G = np.vstack([np.zeros((d, m)), K, dK])
+        Z = T @ Z @ T.T + N + G @ R @ G.T
+        Z = 0.5 * (Z + Z.T)
+        KRK = K @ R @ dK.T
+        Sn = AK @ Sig @ AK.T + K @ R @ K.T + Q
+        dSn = dAK @ Sig @ AK.T
+        dSn = dSn + dSn.T + AK @ dSig @ AK.T + KRK + KRK.T + dQ
+        Sig, dSig = 0.5 * (Sn + Sn.T), 0.5 * (dSn + dSn.T)
+    return float(total)
 
 
 # ---------------------------------------------------------------------------------------

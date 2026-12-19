@@ -721,6 +721,33 @@ Order is chosen together at the start of a session. Status is one of *active*, *
 Newest first. Each entry gives the finding, the test that pins it, and where it is
 written up.
 
+- **2026-12-19.** `linear.window_fisher` was inaccurate at small reading noise. It took
+  [KL(theta || theta+h) + KL(theta || theta-h)] / h^2 with h = 1e-3. Each divergence is
+  about h^2 F, a sum of terms of order one, so round-off was multiplied by 1/h^2 = 1e6.
+  Against a 256-bit computation on the stacked record covariance, the old values were off
+  by 3.6%, 120%, 7% and 0.1% at eps = 1e-9, 1e-7, 1e-6 and 1e-5 (pendulum, whole state,
+  40 samples), and by 58%, 33%, 2% and 0.07% for its angle alone (100 samples). The SEA
+  legs stayed within 0.3% at h = 1e-3 but were off by up to 32% at h = 1e-4. On the
+  vibrissa the routine failed at every eps: in the body's own coordinates its stationary
+  covariance has negative eigenvalues and misses the sampled Lyapunov equation by 5%,
+  because position variances of about 1e-9 sit next to velocity variances of about 1e5.
+  The routine now sums the Fisher information of each innovation,
+  E(de^T S^-1 de) + 1/2 tr((S^-1 dS)^2),
+  from the Kalman filter and its exact derivative, in state coordinates balanced by
+  `linear.state_scaling`. Every term is non-negative and the cost is still linear in the
+  window. It agrees with the 256-bit reference to within 6e-8 on the pendulum, the SEA
+  with k_s = 70 and the vibrissa at eps = 1e-9, 1e-6 and 1e-4, and with the Markov-chain
+  formula for the whole state to 1e-10. Published numbers that moved: rotor of the SEA
+  (k_s = 1e3) about log k_c, 3.3453 to 3.3456, now equal to the stacked value; window
+  slope about the link's mass at the rotor, 31.13 to 31.15, now equal to the spectral
+  rate; rotor of the softest SEA at eps = 1e-9, -0.011 to 0.01411. The others (71.213,
+  8,398.1, 635.5, 43.2, 4.00 per hertz, F = 54.25 and its table, 6.31 and 0.390) are
+  unchanged at the precision quoted. `tests/test_bench_linear.py` (stacked reference,
+  Markov chain, smoothness in eps, soft rotor), `tests/test_bench_t11.py` (tolerances
+  tightened to 1e-5), `tests/test_bench_rationality.py`; notes 2026-11-22 finite-answers
+  and 2026-12-18 moving-to-learn. Other routines that sample the vibrissa (`window_kl`,
+  `profile_bits` and their users) still work in its raw coordinates and have not been
+  rechecked.
 - **2026-12-18.** Beyond the linear tier. Nearest-neighbour estimator (k = 4), bias in
   bits at N = 500, 2000, 8000: joint dimension 4, -0.22, -0.06, +0.02; dimension 6,
   -0.75, -0.42, -0.16. Legs: low by 2 to 5%. Bistable lattice, force amplitude 1, 2, 4:

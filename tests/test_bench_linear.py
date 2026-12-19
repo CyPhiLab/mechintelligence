@@ -130,3 +130,118 @@ def test_network_is_stable_and_informative():
     whole = L.profile_bits(net, sigma_a=1.0)
     node = L.profile_bits(net, "node0", sigma_a=1.0, eps=1e-12)
     assert 0 < node <= whole
+
+
+# -- Fisher information over a finite window --------------------------------------------------
+
+def _arb(M):
+    import flint
+    return flint.arb_mat([[flint.arb(float(x)) for x in row] for row in np.atleast_2d(M)])
+
+
+def _stacked_cov(body, C, n_t, fs, eps, t):
+    """Covariance of the stacked record (y_0, ..., y_{n_t-1}) in 256-bit arithmetic, from
+    the sampled model: Cov(x_i, x_j) = Ad^(i-j) Sigma_j with Sigma_{j+1} = Ad Sigma_j Ad^T + Qd,
+    Sigma_0 the stationary law. States are in the balanced coordinates x / t."""
+    import flint
+    s = L._sampled_in(body, t, 1.0 / fs)
+    Ca, Aa, Qa = _arb(C * t[None, :]), _arb(s.Ad), _arb(s.Qd)
+    Sig = _arb(s.P)
+    m = C.shape[0]
+    S = flint.arb_mat(n_t * m, n_t * m)
+    cols = []                                   # cols[j] = Sigma_j C^T, pushed forward
+    for i in range(n_t):
+        cols = [Aa * X for X in cols] + [Sig * Ca.transpose()]
+        for j, X in enumerate(cols):
+            B = Ca * X                          # Cov(y_i, y_j), j <= i
+            for a in range(m):
+                for c in range(m):
+                    S[i * m + a, j * m + c] = B[a, c]
+                    S[j * m + c, i * m + a] = B[a, c]
+        Sig = Aa * Sig * Aa.transpose() + Qa
+    e2 = flint.arb(eps) ** 2
+    for i in range(n_t * m):
+        S[i, i] += e2
+    return S
+
+
+def stacked_fisher(body, param, C, n_t, fs, eps, h=1e-4):
+    """Reference: 1/2 tr[(S^-1 dS)^2] on the stacked record covariance S, with dS by a
+    central difference in log(param) and every step after sampling in 256-bit arithmetic."""
+    import flint
+    flint.ctx.prec = 256
+    t = L.state_scaling(body)
+    th = body.params[param]
+    Sp = _stacked_cov(body.with_params(**{param: th * np.exp(h)}), C, n_t, fs, eps, t)
+    Sm = _stacked_cov(body.with_params(**{param: th * np.exp(-h)}), C, n_t, fs, eps, t)
+    X = _stacked_cov(body, C, n_t, fs, eps, t).solve((Sp - Sm) * flint.arb(0.5 / h))
+    Y = X * X
+    return float((sum((Y[i, i] for i in range(Y.nrows())), flint.arb(0)) / 2).mid())
+
+
+def _fisher_cases():
+    from mibook.bench import t11
+    from mibook import parameters as pm
+    pend, sea, vib = bench.make("pendulum"), t11.leg(70.0), bench.make("vibrissa")
+    rotor = t11.positions(sea, pm.part_rows(70.0, "rotor"))
+    return {
+        "pendulum-whole": (pend, "k", pend.part("whole"), 40, 1000.0),
+        "pendulum-angle": (pend, "k", pend.part("angle"), 100, 1000.0),
+        "sea70-whole": (sea, "k_c", sea.part("whole"), 40, 4000.0),
+        "sea70-rotor": (sea, "k_c", rotor, 100, 4000.0),
+        "vibrissa-whole": (vib, "k_f", vib.part("whole"), 4, 1000.0),
+        "vibrissa-follicle": (vib, "k_f", vib.part("follicle"), 40, 1000.0),
+    }
+
+
+@pytest.mark.parametrize("eps", [1e-9, 1e-6, 1e-4])
+@pytest.mark.parametrize("case", list(_fisher_cases()))
+def test_window_fisher_matches_the_stacked_covariance(case, eps):
+    pytest.importorskip("flint")
+    body, param, C, n_t, fs = _fisher_cases()[case]
+    ref = stacked_fisher(body, param, C, n_t, fs, eps)
+    assert L.window_fisher(body, param, C, n_t, fs, eps) == pytest.approx(ref, rel=1e-6)
+
+
+@pytest.mark.parametrize("fs", [1000.0, 4000.0])
+def test_window_fisher_whole_state_is_a_markov_chain(fs):
+    # Read without noise, the whole state is a Markov chain: F = F(x_0) + (n_t - 1) times the
+    # Fisher information of one step x_{k+1} | x_k ~ N(Ad x_k, Qd).
+    b, h, n_t = bench.make("pendulum"), 1e-4, 40
+    t = L.state_scaling(b)
+    s = [L._sampled_in(b.with_params(k=b.params["k"] * np.exp(e)), t, 1 / fs) for e in (0, h, -h)]
+    dA, dQ, dP = [(getattr(s[1], a) - getattr(s[2], a)) / (2 * h) for a in ("Ad", "Qd", "P")]
+    Pi, Qi = np.linalg.inv(s[0].P), np.linalg.inv(s[0].Qd)
+    step = np.trace(Qi @ dA @ s[0].P @ dA.T) + 0.5 * np.trace(Qi @ dQ @ Qi @ dQ)
+    exact = 0.5 * np.trace(Pi @ dP @ Pi @ dP) + (n_t - 1) * step
+    assert L.window_fisher(b, "k", "whole", n_t, fs, 0.0) == pytest.approx(exact, rel=1e-10)
+
+
+def test_window_fisher_falls_smoothly_with_reading_noise():
+    # The divergence-difference formula used before gave 8.29, 26.4, 8.51, 8.46, 8.22 here.
+    b = bench.make("pendulum")
+    F = [L.window_fisher(b, "k", "whole", n_t=100, fs=1000.0, eps=e)
+         for e in (1e-9, 1e-7, 1e-5, 1e-4, 1e-3)]
+    assert np.all(np.diff(F) <= 1e-12 * F[0])
+    assert F[0] == pytest.approx(8.46846, rel=1e-5)
+    assert F[-1] == pytest.approx(8.22200, rel=1e-5)
+
+
+def test_window_fisher_agrees_with_the_divergences_at_large_noise():
+    # At eps = 1e-3 round-off is small and [KL(+h) + KL(-h)] / h^2 is accurate.
+    b, h = bench.make("pendulum"), 1e-3
+    th = b.params["k"]
+    kl = sum(L.window_kl(b, b.with_params(k=th * np.exp(e)), "whole", 100, 1000.0, 1e-3)
+             for e in (h, -h)) / h ** 2
+    assert L.window_fisher(b, "k", "whole", 100, 1000.0, 1e-3) == pytest.approx(kl, rel=1e-5)
+
+
+def test_window_fisher_is_positive_on_a_part_that_holds_little():
+    # The rotor of the softest SEA (ks = 70) about log k_c over 85 ms at 4 kHz. The
+    # divergence-difference formula gave -0.011 at eps = 1e-9 (moving-to-learn note).
+    from mibook.bench import t11
+    from mibook import parameters as pm
+    b = t11.leg(70.0)
+    C = t11.positions(b, pm.part_rows(70.0, "rotor"))
+    assert L.window_fisher(b, "k_c", C, 341, 4000.0, 1e-9) == pytest.approx(0.01411, abs=1e-5)
+    assert L.window_fisher(b, "k_c", C, 341, 4000.0, 1e-6) == pytest.approx(0.01407, abs=1e-5)

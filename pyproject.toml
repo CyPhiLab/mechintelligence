@@ -23,7 +23,7 @@ physics = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.0", "quarto-cli==1.11.9"]
+dev = ["pytest>=8.0", "quarto-cli==1.11.9", "python-flint>=0.6"]
 
 [tool.setuptools.packages.find]
 where = ["code"]
