@@ -18,10 +18,11 @@ with d the derivative in theta. F_0 is what the body learns by standing; u^T M u
 the motor adds. M is symmetric and positive semidefinite, so under the budget the best
 input is sqrt(E) times the leading eigenvector of M and it adds E lambda_max(M).
 
-Reading noise. `linear.window_fisher` can return small negative values at eps = 1e-9 on
-parts that hold almost nothing (the rotor of the softest SEA). Everything here uses
-eps = 1e-6, which is 1% of the foot's thermal standard deviation (1e-4); `fisher_dense`
-recomputes F(u) from the stacked covariance as an independent check.
+Reading noise. Everything here uses eps = 1e-6, which is 1% of the foot's thermal
+standard deviation (1e-4); `fisher_dense` recomputes F(u) from the stacked covariance as an
+independent check. `passive_fisher` differences divergences with a step of 1e-2, which keeps
+round-off small at this eps: on the rotor of the softest SEA it is within 0.2% of
+`linear.window_fisher`.
 """
 from __future__ import annotations
 

@@ -256,8 +256,11 @@ def test_kl_is_half_fisher_step_squared():
 
 def test_kl_against_fisher_on_the_rotor():
     r = ra.kl_vs_fisher(1e3, "rotor")
-    assert abs(r["F"] - 3.346) < 1e-3
-    assert np.allclose(r["rel_sym"], [-0.0925, -0.0244, -0.0063, -0.0017, -0.0006], atol=1e-4)
+    assert abs(r["F"] - 3.3456) < 1e-4
+    assert np.allclose(r["rel_sym"], [-0.0923, -0.0241, -0.0061, -0.0015, -0.0004], atol=1e-4)
+    # The error of the mean of the two sides is of second order: at small h it falls by four
+    # as h halves.
+    assert np.all(np.abs(r["rel_sym"][2:] / r["rel_sym"][1:-1] - 0.25) < 0.01)
 
 
 def test_small_prior_kl_bound_is_sigma_squared_fisher():
