@@ -216,13 +216,13 @@ def test_tables_of_the_note(rows):
             cos_least_resolved=[0.952, 0.669, 0.645, 0.887, 0.959, 0.984, 0.978],
             cos_most_sensitive=[1.000, 0.994, 0.994, 0.995, 0.998, 0.999, 0.999]),
         ("hold", "rotor"): dict(
-            formula=[8.572e-4, 2.498, 1.466, 0.2009, 2.594e-2, 4.064e-3, 1.661e-3],
+            formula=[8.572e-4, 2.631, 1.466, 0.2009, 2.594e-2, 4.064e-3, 1.661e-3],
             cos_least_resolved=[0.974, 0.994, 0.996, 0.999, 0.988, 0.984, 0.943],
-            cos_most_sensitive=[1.000, 0.683, 0.703, 0.396, 0.252, 0.384, 0.743]),
+            cos_most_sensitive=[1.000, 0.676, 0.703, 0.396, 0.252, 0.384, 0.743]),
         ("force", "rotor"): dict(
-            formula=[1.168e-3, 1.532, 0.8683, 0.1181, 1.214e-2, 1.747e-3, 1.271e-3],
+            formula=[1.168e-3, 1.632, 0.8683, 0.1181, 1.214e-2, 1.747e-3, 1.271e-3],
             cos_least_resolved=[0.952, 0.996, 0.997, 0.979, 0.900, 0.591, 0.355],
-            cos_most_sensitive=[1.000, 0.818, 0.820, 0.589, 0.583, 0.815, 0.959]),
+            cos_most_sensitive=[1.000, 0.816, 0.820, 0.589, 0.583, 0.815, 0.959]),
     }
     for (task, part), cols in table.items():
         for name, vals in cols.items():
@@ -234,7 +234,7 @@ def test_tables_of_the_note(rows):
     J0 = [rows[("hold", "whole", ks)]["J0"] for ks in D]
     assert J0 == pytest.approx([0.395, 0.992, 0.970, 0.808, 0.593, 0.421, 0.392], abs=1e-3)
     aF = [rows[("hold", "rotor", ks)]["anisotropy_F"] for ks in D]
-    assert aF[1] == pytest.approx(9.0, abs=0.1) and aF[3] == pytest.approx(10.3, abs=0.1)
+    assert aF[1] == pytest.approx(9.6, abs=0.1) and aF[3] == pytest.approx(10.3, abs=0.1)
     aW = [rows[("hold", "whole", ks)]["anisotropy_F"] for ks in D]
     assert aW[0] == pytest.approx(1.11, abs=0.01) and max(aW) == pytest.approx(1.25, abs=0.01)
     aH = [rows[("hold", "whole", ks)]["anisotropy_H"] for ks in D]

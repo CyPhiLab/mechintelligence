@@ -130,7 +130,7 @@ On larger bodies, negative transfer is common:
 | Body | Direct couplings | With negative transfer |
 |:--|:--|:--|
 | Hauser network (50 Hz) | 1296 | 594 |
-| whisker (4 kHz) | 1250 | 749 |
+| whisker (4 kHz) | 1250 | 800 |
 
 ## Sampled bodies: the distinction is a rate
 
@@ -190,7 +190,7 @@ nothing of what the rotor holds about the force.
 - the copy example ($-0.4992$ bits, conditional transfer entropy $0.7426$), the two
   negative pairs of the SEA and their values, and positive conditional transfer entropy on
   every SEA pair;
-- the counts of negative direct couplings, 594 of 1296 (network) and 749 of 1250
+- the counts of negative direct couplings, 594 of 1296 (network) and 800 of 1250
   (whisker);
 - the factor-of-4 and factor-of-16 scalings from 16 kHz to 64 kHz;
 - the input-to-part results: one step equal to the one-step transfer entropy, the sum over

@@ -1,0 +1,260 @@
+# 2026-12-18: One table for the measures about the body's own next state {.unnumbered}
+
+::: {.callout-note appearance="minimal" icon="false"}
+**Status:** exploratory · **Thread:** T12, T13 · **Checked by:** `tests/test_bench_compare_state.py`
+:::
+
+**Question.** The [table of every approach](2026-12-18-all-approaches.qmd) compared
+measures about an input. Several approaches ask a different question: what does the
+body's present say about its own next value? The [map](2026-12-18-map.qmd) lists a
+comparison of these as open. When they are computed on the same benchmarks, which of them
+rank the items alike, which are equal by an identity, and which can be compared across
+bodies without naming a sampling rate?
+
+**Short answer.**
+
+1. No two of the eleven measures rank the items alike in every family under the rule
+   used for the input measures (rank correlation at least 0.9 in every shared family).
+   The closest pairs are the excess entropy with $\mathrm{MC}_W$ (lowest correlation
+   0.89) and the excess entropy with the total predictability (0.83).
+2. Four relations are exact: the chain rule, the leak as a transfer from all other
+   coordinates at once, the equality of everything on a body with two states, and
+   $\mathrm{MC}_W$ as a sum of per-coordinate numbers corrected by two total
+   correlations. The sum of pairwise transfers is not the leak.
+3. Every one-step measure in bits either grows like $\log_2(1/\Delta t)$ or falls to zero
+   as the time step $\Delta t$ shrinks. What stays finite is a rate in bits per second
+   for the measures that fall to zero, and the difference of a growing measure between
+   two bodies with the same kind of noise.
+4. No next-state measure follows the bits about the input in every family.
+
+## Setting
+
+The body is linear and is moved only by its own thermal noise. Sampled at a step
+$\Delta t$, its state $z$ obeys $z' = A_d z + w$, where $z'$ is the state one step later
+and $w$ is Gaussian noise with covariance $Q_d$. The state itself is Gaussian with the
+stationary covariance $P$. For a state coordinate $i$, "the rest" means every coordinate
+except $i$. All numbers are exact Gaussian formulas, in bits.
+
+The measures, per coordinate $i$:
+
+- *Self-prediction* $I(z_i'; z_i)$: what the coordinate's present says about its next
+  value.
+- *Total predictability* $I(z_i'; z)$: what the whole present state says about it.
+- *Leak* $I(z_i'; \text{rest}\mid z_i)$: what only the other coordinates add
+  [@lozano2022information; [leak note](2026-12-13-causality-leak-surd.qmd)]. The *leak
+  fraction* is the leak divided by the total.
+- *Incoming transfer entropy*: the sum over $j\neq i$ of $I(z_i'; z_j \mid \text{every
+  coordinate but } j)$, the conditional transfer entropy from $j$ to $i$.
+- *Incoming transfer by freezing*: the same sum with Sinha and Vaidya's transfer
+  [@sinha2018information; [transfer note](2026-12-13-information-transfer.qmd)].
+- *Outgoing* versions of both sums, with $i$ as the source and every other coordinate
+  as the destination.
+- *Excess entropy* of the coordinate's own time series: the mutual information between
+  its last two samples and its next two.
+- $\mathrm{MC}_W = I(z'; z)$ for the whole state, Zahedi and Ay's measure for the
+  passive body [@zahedi2013quantifying]. It is one number per body.
+- *Fisher, one step*: the Fisher information of one step of the coordinate about a
+  property of the body [@prokopenko2015fisher], where the family names a property.
+
+The families are those of the input table with every item a single state coordinate.
+
+| Family | Items | Sampling rate |
+|---|---|---|
+| Legs, rotor | rotor angle of the seven leg designs | 4000 Hz |
+| Legs, link | link angle of the six designs with a series spring | 4000 Hz |
+| Network | $x$ position of 14 free nodes of the Hauser network (every other node) | 50 Hz |
+| Vibrissa | seven coordinates along the vibrissa | 4000 Hz |
+| Gull states | speed, angle of attack, pitch rate, pitch | 100 Hz |
+| Gull wings | pitch rate at six wrist angles | 100 Hz |
+
+The network uses a subset of nodes because the transfer sums need one computation per
+pair of coordinates. The foil is left out because its part has two coordinates. Entropy
+production is left out: the code has no per-coordinate version for the thermal motion.
+Code: `mibook.bench.compare_state`.
+
+One numerical point matters for the vibrissa. The general solver for the stationary
+covariance loses accuracy on this stiff body: the relation $A_dPA_d^{\mathsf T}+Q_d=P$
+then fails by more than 50% on some diagonal entries. This note uses the closed form
+$P=\sigma_T^2E^{-1}$ ($E$ the energy matrix), which satisfies the relation to $10^{-8}$.
+Since this note, the book's engine uses the closed form for every body with thermal noise
+and a positive definite stiffness, so other notes now get the same covariance.
+
+## Which measures rank the items alike
+
+Two measures are grouped when their Spearman rank correlation is at least 0.9 in every
+family where both vary, with at least two such families. Under this rule there is no
+group. Lowering the threshold to 0.8 gives one group: self-prediction, total
+predictability, excess entropy and $\mathrm{MC}_W$.
+
+| Pair | Families shared | Lowest correlation | Where |
+|---|---|---|---|
+| excess entropy, $\mathrm{MC}_W$ | 3 | 0.89 | legs, rotor |
+| excess entropy, total | 6 | 0.83 | gull wings (0.97 or more elsewhere) |
+| leak, incoming transfer entropy | 6 | 0.14 | legs, link (0.99 or more elsewhere) |
+| leak, incoming transfer by freezing | 6 | $-0.18$ | vibrissa (1.00 elsewhere, to two digits) |
+| self-prediction, total | 5 | 0.45 | network |
+| outgoing transfer entropy, outgoing transfer by freezing | 6 | $-1$ | legs, link |
+
+Three things can be read from the table.
+
+*The leak and its two sums are nearly one measure.* The leak agrees with each incoming
+sum in five families of six. Each sum fails in one family, and the two fail in different
+families.
+
+*Self-prediction and total predictability are different on a body with many coupled
+parts.* On the network their correlation is 0.45: a node whose own position predicts
+its next position well may or may not be well predicted by the whole state.
+
+*The two outgoing sums oppose each other.* Their correlation is $-1$ on the links and
+$-0.84$ on the network, and $+0.83$ across the gull's wrist angles. The cause is the
+sign: Sinha and Vaidya's transfer can be negative, which happens when freezing the
+source raises the uncertainty of the destination. For the rotor of the stiffest leg the
+outgoing transfer entropy is 1.58 bits and the outgoing transfer by freezing is $-2.47$.
+
+## Identities
+
+**Chain rule (proved).** $I(z_i'; z) = I(z_i'; z_i) + I(z_i'; \text{rest}\mid z_i)$:
+total is self-prediction plus leak. This is the chain rule of mutual information. The
+largest error over all 44 rows is below $10^{-8}$ bits.
+
+**The leak is a transfer from all the others at once (proved).** Sinha and Vaidya's
+transfer from a set of source coordinates to $z_i$ compares the variance of $z_i'$ given
+$z_i$ with the same variance when the sources are frozen. If the sources are all other
+coordinates, freezing them leaves only the noise, so the transfer is
+$\tfrac12\log_2[\operatorname{Var}(z_i'\mid z_i)/Q_{d,ii}]$, which is the leak. Checked
+on the leg and the gull to $10^{-8}$.
+
+**A body with two states (proved).** With one other coordinate, the sum over $j$ has
+one term and conditioning on "every coordinate but $j$" is conditioning on $z_i$. So
+the incoming transfer entropy, the incoming transfer by freezing and the leak are the
+same number. Checked on the rigid leg.
+
+**The sums of pairwise transfers are not the leak (false in general).** Over the rows
+of the six families, the incoming transfer entropy minus the leak ranges from $-0.08$
+to $+5.0$ bits. On the fifth vibrissa coordinate (`dof15`) the sum is 6.76 bits
+against a leak of 2.29: each neighbour, given all the others, is informative, and
+adding these terms counts shared information several times. The transfer by freezing
+errs the other way. Its sum minus the leak ranges from $-4.67$ to 0 and was never
+positive in these rows (checked numerically; no proof).
+
+**$\mathrm{MC}_W$ from the per-coordinate totals (proved).** The *total correlation* of
+a Gaussian with covariance $S$ is $\mathrm{TC}(S)=\tfrac12\sum_i\log_2S_{ii}
+-\tfrac12\log_2\det S$; it is zero when the coordinates are independent. Since
+$I(z_i';z)=\tfrac12\log_2(P_{ii}/Q_{d,ii})$ and $I(z';z)=\tfrac12\log_2\det P
+-\tfrac12\log_2\det Q_d$,
+$$\mathrm{MC}_W=\sum_i I(z_i';z)-\mathrm{TC}(P)+\mathrm{TC}(Q_d).$$
+For the leg with a series stiffness of 1000 the terms are $18.40 = 16.38-0.07+2.09$. The
+same 18.40 comes from the book's $\mathrm{MC}_W$ function and from the passive case of
+the Zahedi and Ay calculation in `mibook.bridges`.
+
+**Excess entropy (proved and false).** With a window of one sample the excess entropy
+of a coordinate is its self-prediction. A longer window can only add, so the excess
+entropy is at least the self-prediction (true in every row). It is not bounded by the
+total predictability: the difference ranges from $-2.0$ to $+3.3$ bits. A coordinate's
+own past can say more about its next two values than the present state says about its
+next one.
+
+## The limit of a small time step
+
+**Whole state (proved).** Given $z$, the next state $z'$ has the covariance of the
+noise, and $z'$ itself has covariance $P$, so
+$$I(z';z)=\tfrac12\log_2\det P-\tfrac12\log_2\det Q_d .$$
+The formula agrees with the mutual information computed from the joint covariance of
+$(z,z')$ to $10^{-7}$ bits.
+
+As $\Delta t\to0$, $P$ does not change and $Q_d$ shrinks. A coordinate that receives
+noise directly (a velocity) has $Q_{d,ii}\approx N_{ii}\Delta t$, with $N$ the noise
+intensity. A coordinate that only integrates a noisy one (a position) has $Q_{d,ii}
+\approx N\Delta t^3/3$. So $I(z';z)$ grows by $\tfrac12$ bit per noisy coordinate and
+$\tfrac32$ bits per integrating coordinate for each doubling of the sampling rate. This
+is a proof sketch for a mechanical body with noise on every velocity; the slopes below
+are checked numerically. The leg with a series spring (two positions, two velocities)
+gains 4.00 bits per doubling. The gull (three noisy states and the pitch, which
+integrates the pitch rate) gains 3.00. This is the resolution problem of the
+[leak note](2026-12-13-causality-leak-surd.qmd) in another form: the number depends on
+how finely time is cut.
+
+**Per coordinate (checked numerically on the leg).** Bits gained per doubling of the
+sampling rate, from 4000 Hz up to about 4 MHz:
+
+| Measure | Position | Velocity |
+|---|---|---|
+| total | 1.5 | 0.5 |
+| self-prediction | 1.0 | 0.5 |
+| leak, incoming transfer entropy, incoming transfer by freezing | 0.5 | 0, value falls like $\Delta t$ |
+| outgoing transfer entropy, outgoing transfer by freezing | 0, value falls like $\Delta t$ | 0.5 |
+| excess entropy (window of two) | 2.0 | 0.5 |
+
+So every measure in the table, read in bits per step, either diverges or goes to zero.
+The leak fraction of a position stays between 0 and 1 but moves slowly toward
+$\tfrac13$ (the ratio of the slopes 0.5 and 1.5), a value that no longer depends on the
+body.
+
+**What stays finite.**
+
+- *Rates.* A measure that falls like $\Delta t$ has a finite rate in bits per second.
+  For the two velocities of the leg (rotor, link) the leak rate is 600 and 578 bits/s,
+  the incoming transfer entropy rate 655 and 630, and the incoming rate by freezing 481
+  and 464. These rates exist only for flows into a coordinate that receives noise
+  directly.
+- *Differences between bodies with the same noise structure.* For two legs with a
+  series spring, of stiffness 70 and $10^5$, the difference of $\mathrm{MC}_W$ is 10.26
+  bits at 4000 Hz and converges to 10.48, which equals the closed form
+  $\Delta[\tfrac12\log_2\det P-\log_2\det N_v]$ with $N_v$ the velocity block of the
+  noise intensity. Between a leg with a spring and the rigid leg, which has one
+  coordinate fewer, the difference grows by 2 bits per doubling and never settles.
+
+A ranking of bodies by a one-step measure is therefore free of the sampling rate only
+when the bodies have the same number of noisy and integrating coordinates, or when the
+measure is a rate into a noisy coordinate.
+
+## Relation to the bits about the input
+
+Rank correlation of each measure with the window bits about the family's input:
+
+| Measure | Legs, rotor | Legs, link | Network | Vibrissa | Gull states | Gull wings |
+|---|---|---|---|---|---|---|
+| self-prediction | $-0.89$ | (constant) | $-0.03$ | $1.00$ | $-0.4$ | $-1.00$ |
+| total | $-0.89$ | $-0.43$ | $-0.29$ | $1.00$ | $-0.2$ | $-1.00$ |
+| leak | $-0.89$ | $-0.43$ | $-0.06$ | $0.96$ | $0.4$ | $-0.37$ |
+| leak fraction | $0.61$ | $-0.43$ | $-0.02$ | $-1.00$ | $0.4$ | $1.00$ |
+| incoming transfer entropy | $-0.89$ | $0.43$ | $-0.10$ | $0.96$ | $0.4$ | $-0.37$ |
+| incoming by freezing | $-0.89$ | $-0.43$ | $-0.07$ | $-0.11$ | $0.4$ | $-0.37$ |
+| outgoing transfer entropy | $0.64$ | $0.43$ | $0.46$ | $0.68$ | $0.0$ | $-0.83$ |
+| outgoing by freezing | $0.11$ | $-0.43$ | $-0.64$ | $-1.00$ | $0.4$ | $-1.00$ |
+| excess entropy | $-0.89$ | $-0.43$ | $-0.30$ | $1.00$ | $-0.2$ | $-0.83$ |
+| $\mathrm{MC}_W$ | $-1.00$ | $-0.43$ | | | | $-0.83$ |
+| Fisher, one step | | $0.43$ | $0.20$ | | | |
+
+No measure has a correlation of 0.5 or more in every family where it varies. The
+outgoing transfer entropy comes closest, with positive values in four families, zero
+across the gull's states and $-0.83$ across wrist angles. $\mathrm{MC}_W$ is negative
+in all three families where it varies ($-0.43$ at best). On the gull's states the two
+kinds of measure describe different things: the pitch has the largest total
+predictability (10.45 bits, of which 5.25 is self-prediction and 5.19 leak) and the
+angle of attack the smallest (1.10), while the angle of attack holds the most bits about
+the gust (191) and the speed the fewest (84).
+
+## What this changes in the map
+
+- The measures about the body's own next state do not form groups the way the input
+  measures did. The nearest thing to a group is "how predictable is this coordinate"
+  (total, excess entropy, $\mathrm{MC}_W$).
+- The leak, taken as one transfer from everything else, is the quantity the pairwise
+  transfers approximate. Summing pairwise terms overcounts with conditioning and
+  undercounts with freezing.
+- A one-step measure in bits needs a declared sampling rate. The map should list for
+  each such measure whether a rate or a difference between like bodies removes the
+  dependence.
+- The statement that next-state measures stand apart from the input measures now rests
+  on eleven measures and six families.
+
+## Open
+
+- Prove or refute that the summed transfer by freezing never exceeds the leak.
+- The per-coordinate slopes were checked on the leg only. On the gull the pitch rate had
+  not reached its limiting slope at the smallest step that stayed numerically accurate.
+- A per-coordinate entropy production for bodies that are not in thermal equilibrium
+  (the gull) is not computed.
+- Repeat with the excess entropy over longer windows, where it should approach
+  $\mathrm{MC}_W$ for the whole state.

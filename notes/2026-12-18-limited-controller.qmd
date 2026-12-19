@@ -248,7 +248,7 @@ $\mathrm{KL}(\theta\,\|\,\theta+h)$ against $\tfrac12Fh^2$ is
 The one-sided error halves with the step, so it is of first order in $h$. The error of
 the mean of the two sides falls by four, so it is of second order. A 10% change of the
 ground's stiffness is therefore described by $F$ to about 10% one-sided and 0.6%
-two-sided. For the rotor, $F=3.345$ and the two-sided error is 0.6% at $h=0.1$ as well,
+two-sided. For the rotor, $F=3.346$ and the two-sided error is 0.6% at $h=0.1$ as well,
 with the opposite sign.
 
 **Mutual information against Fisher information.** Put a Gaussian prior on $\theta$ with
@@ -262,8 +262,8 @@ stand for the prior, and the number after $\pm$ is its standard error):
 
 | $\sigma$ | $I(\theta;X)$, nats | $\tfrac12\ln(1+\sigma^2F(0))$ | $\tfrac12\ln(1+\sigma^2E[F])$ |
 |---|---:|---:|---:|
-| 0.3 | $0.098\pm0.011$ | 0.132 | 0.135 |
-| 1.0 | $0.499\pm0.020$ | 0.735 | 0.788 |
+| 0.3 | $0.101\pm0.011$ | 0.132 | 0.135 |
+| 1.0 | $0.487\pm0.020$ | 0.735 | 0.788 |
 
 The true information lies below both expressions, and the distance grows as the prior is
 widened: at $\sigma=1$ the local expression overstates the information by about a half.

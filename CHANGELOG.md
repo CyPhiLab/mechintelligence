@@ -4,6 +4,9 @@ Newest first. Each release is tagged in the repository.
 
 ## Unreleased
 
+- New research note: one table for eleven measures about the body's own next state,
+  with the identities between them and their limit at a small time step
+  (`mibook.bench.compare_state`).
 - New research note: whether the record a measure reads still sorts the measures on the
   bistable lattice and the hopper (`mibook.bench.records_study`).
 - New research note: the cost of not knowing the ground when its stiffness and damping are

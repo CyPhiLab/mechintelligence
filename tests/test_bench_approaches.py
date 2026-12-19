@@ -140,7 +140,7 @@ def test_sv_transfer_can_be_negative(sea_pairs):
 def test_sv_negative_on_many_direct_couplings():
     """Negative transfer is common on larger bodies: about half the direct couplings."""
     for name, fs, n_neg, n_direct in (("hauser_linear", 50.0, 594, 1296),
-                                      ("vibrissa", 4000.0, 749, 1250)):
+                                      ("vibrissa", 4000.0, 800, 1250)):
         r = ap.sv_coordinate_pairs(make(name), fs)
         assert int(r["direct"].sum()) == n_direct
         assert int(np.sum(r["direct"] & (r["transfer"] < 0))) == n_neg
