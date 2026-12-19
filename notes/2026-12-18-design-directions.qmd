@@ -230,8 +230,9 @@ designer would name first, are weak directions of this metric.
 
 ## Comparison with dimensionless learning
 
-Yuan and Lozano-Durán (2025) pick, among all dimensionless products, those that carry
-the most mutual information about a chosen output. Their method needs samples of the
+Yuan and Lozano-Durán [-@yuan2025dimensionless] pick, among all dimensionless products,
+those that carry the most mutual information about a chosen output (strictly, those that
+minimize an error bound built from it). Their method needs samples of the
 inputs and of that output, and an estimate of mutual information from the samples.
 
 A simple version of the idea was run here. The output is the rotor's bits. Sixty designs

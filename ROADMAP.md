@@ -608,6 +608,12 @@ Order is chosen together at the start of a session. Status is one of *active*, *
   numbers that repeat another note, sums of pinned numbers, and a few standard errors.
   Found and fixed on the way: a stale regret value (2.50 for 2.63) in the two-unknowns
   note. Index of what has been computed where: note 2026-12-19 coverage.
+- Citations checked (2026-12-19). Yuan and Lozano-Durán (2025) read: the paper minimizes a
+  Rényi error bound over the order; its public code maximizes Shannon mutual information
+  (binning or nearest neighbours, CMA-ES), which is what `bench.groups.itpi_groups` does
+  with another optimiser. Running their code on the leg samples is still owed.
+  Efroimovich's inequality: the bound in the limited-controller note is now a proof
+  sketch from it; the original (in Russian) is not checked.
 - Measures about the body's own next state, in one table (note 2026-12-18 next-state,
   `bench.compare_state`): eleven measures on six families form no group at the 0.9 rule.
   Exact: total = self-prediction + leak; the leak equals Sinha and Vaidya's transfer from

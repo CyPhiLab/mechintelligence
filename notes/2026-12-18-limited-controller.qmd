@@ -254,9 +254,14 @@ with the opposite sign.
 **Mutual information against Fisher information.** Put a Gaussian prior on $\theta$ with
 standard deviation $\sigma$. If the record depended on $\theta$ linearly with Gaussian
 noise, the information would be exactly $\tfrac12\ln(1+\sigma^2F)$ nats. For any smooth
-dependence, Efroimovich (1980) proved the upper bound
-$I(\theta;X)\le\tfrac12\ln\!\big(1+\sigma^2E[F(\theta)]\big)$ with the Fisher information
-averaged over the prior. On the rotor (checked numerically; the mutual information is a
+dependence the same expression, with the Fisher information averaged over the prior,
+is an upper bound: $I(\theta;X)\le\tfrac12\ln\!\big(1+\sigma^2E[F(\theta)]\big)$.
+*Proof sketch.* Efroimovich's inequality (1979) bounds the entropy power of the posterior
+from below, $\tfrac{1}{2\pi e}e^{2h(\theta\mid X)}\ge 1/(J+E[F])$, where $J=1/\sigma^2$ is
+the Fisher information of the prior. Then
+$I=h(\theta)-h(\theta\mid X)\le\tfrac12\ln(2\pi e\sigma^2)-\tfrac12\ln\big(2\pi e/(J+E[F])\big)$,
+which is the bound. The inequality is quoted from the literature and has not been checked
+against the original paper here; the numbers below are consistent with it. On the rotor (checked numerically; the mutual information is a
 Monte Carlo estimate with a fixed seed, 300 records at each of 9 Gauss-Hermite nodes that
 stand for the prior, and the number after $\pm$ is its standard error):
 

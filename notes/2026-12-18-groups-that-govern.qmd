@@ -240,15 +240,21 @@ gradient with the stiffness ratio is −0.166 and 0.396.
 
 ## Dimensionless learning from samples
 
-Yuan and Lozano-Durán (2025) choose dimensionless inputs
-$\Pi=\exp(a\cdot\theta)$, with $a$ in the null space of $D$, so that the mutual
-information between $\Pi$ and a chosen output is as large as possible. The core of the
+Yuan and Lozano-Durán [-@yuan2025dimensionless] choose dimensionless inputs
+$\Pi=\exp(a\cdot\theta)$, with $a$ in the null space of $D$, that minimize a lower bound
+on the error of any model predicting a chosen output. The bound is
+$e^{-I_\alpha(\Pi_o;\Pi)}c(\alpha,p,h)$, with $I_\alpha$ the Rényi mutual information of
+order $\alpha$, taken at the order in $[1/(1+p),10]$ that makes it largest (their Eq. 1
+and Methods). With the order and the output fixed, this is the same as making the mutual
+information between $\Pi$ and the output as large as possible, and their published code
+does that with the Shannon mutual information, estimated by binning (50 bins) or by
+nearest neighbours ($k=5$), and a CMA-ES search over exponents in $[-2,2]$. The core of the
 method was implemented here. The output is the bits a part holds. The designs are 200
 draws from the same box as (b). The mutual information is estimated with the
 nearest-neighbour estimator of the bench (`ksg_bits`, 4 neighbours). The search starts
 from 300 random exponent vectors and the coordinate axes and polishes the best three
-with the Nelder-Mead method. The authors' own estimator and optimiser were not used, so
-this is a test of the idea and not of their code.
+with the Nelder-Mead method. This matches their code in what it maximizes; it differs in the optimiser (random starts
+and Nelder-Mead in place of CMA-ES) and in $k$. Their code itself was not run here.
 
 **One group.** The table compares the leading group of each method at $k_s=1000$. The
 first number is the absolute cosine with the leading active direction (b). The second is
